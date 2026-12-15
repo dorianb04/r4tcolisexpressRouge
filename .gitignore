@@ -11,3 +11,7 @@ tfplan
 crash.log
 crash.*.log
 *plan.out
+
+
+# APM dependencies
+apm_modules/

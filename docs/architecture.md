@@ -1,7 +1,7 @@
 # Architecture technique — R4T Colis Express
 
 > Version 0.1 du 15/12/2026, établie à partir de la spécification 0.3.0 (`docs/specification.md`).
-> Schéma : `docs/architecture.drawio` (source modifiable), rendu en `docs/images/architecture.svg` et `docs/images/architecture.png`.
+> Schéma 0.2 du 15/12/2026, aligné sur le Terraform (`infra/`) et la matrice RACI (`docs/raci.md`) : `docs/architecture.drawio` (source modifiable), rendu en `docs/images/architecture.svg` et `docs/images/architecture.png`. Il porte six principes, les frontières de confiance, le fil d'or numéroté et, sur chaque brique, la personne redevable (A) avec son numéro d'activité.
 
 ![Architecture de la tour de contrôle des décisions](images/architecture.png)
 
@@ -12,20 +12,33 @@ Décidés par l'équipe le 15/12/2026 (journal, D-018).
 | Sujet | Choix | Raison |
 |---|---|---|
 | Langage du back-end | Python | OR-Tools pour les tournées ; documentation de Microsoft-Decision-1.1 en Python |
-| Hébergement | Azure Container Apps | Une seule plateforme pour l'application web, l'API, le simulateur de flotte et le collecteur d'imprévus (tâche planifiée) |
+| Hébergement | Azure Container Apps | Une seule plateforme pour les applications web, l'API, le simulateur de flotte et le collecteur d'imprévus (tâche planifiée) |
 | Temps réel | Fabric Real-Time Intelligence (Eventstream, Eventhouse) | Le « Uber » de la tour de contrôle, natif Fabric. Repli : la base SQL, si la capacité F4 ne suit pas |
 | Agents | Foundry Agent Service | Agents gérés ; traces et évaluations de chaque exécution dans le portail Foundry, utiles à la gouvernance |
 | Lecture des mails | Work IQ, avec repli sur Microsoft Graph | Work IQ est une brique IQ ; Graph suffit si les crédits manquent |
 | Système de référence | Base SQL Fabric existante, enrichie sans rien casser (D-009) | Les applications existantes continuent de créer les colis et d'imprimer les étiquettes |
 | Infrastructure | Terraform du dépôt, étendu par les agents | Région Sweden Central : celle du dépôt, et une région recommandée pour Microsoft-Decision-1.1 |
 
+**Choisi le 15/12 par le responsable technique (RACI 2.1), à consigner au journal : Fabric Apps (Rayfin) porte le registre des paramètres versionnés.** Le registre couvre les seuils du modèle de décision, le seuil de la garde, la grille tarifaire et le calendrier (NFR-009). Il est tenu par Nora (RACI 1.2) :
+
+- chaque modification crée une nouvelle version, sans régénérer le code ;
+- l'application est interne, en SSO Fabric, avec des règles d'accès par rôle ;
+- elle n'écrit que dans sa propre base, jamais dans la base de référence ;
+- l'API lit la version active, et chaque décision journalisée cite la version utilisée (NFR-008).
+
+Rayfin reste hors du chemin des colis, pour trois raisons ([documentation Fabric Apps](https://learn.microsoft.com/fabric/apps/overview), [fonctions et ressources externes](https://learn.microsoft.com/fabric/apps/functions-connect-external-resources)) :
+
+- une fois déployée, l'application n'accepte que l'authentification Fabric (Entra ID) : elle ne peut pas servir les destinataires, les expéditeurs ni les partenaires ;
+- ses fonctions appellent les ressources externes sous l'identité du propriétaire de l'élément, et seulement pour SQL, le stockage, Fabric, Foundry ou Azure DevOps : elles ne peuvent pas appeler notre API métier avec l'identité de l'utilisateur ;
+- Microsoft la déconseille pour les procédures stockées et les transactions en plusieurs étapes, qui sont au cœur de la base existante et des approbations.
+
 ## Composants
 
 - **Utilisateurs et canaux :** la tour de contrôle, les agents de quai et les chauffeurs (application mobile), les destinataires et expéditeurs (page de suivi), le support, les partenaires (API) et les applications existantes.
 - **Azure, notre application :**
-  - l'**application web** (carte de la tour de contrôle, suivi, mobile) ;
-  - l'**API métier**, qui tient le dossier de preuve et l'API partenaires ;
-  - le **moteur de décisions**, qui porte le registre, les règles et les seuils ;
+  - trois **applications web**, une par frontière de confiance : `tour` (tour de contrôle, superviseurs, support ; Entra ID), `terrain` (chauffeurs et agents de quai, sur mobile ; Entra ID) et `suivi` (page publique, par numéro de suivi) ;
+  - l'**API métier**, seule porte d'écriture : elle vérifie le jeton, le rôle et le droit sur le colis demandé, et tient le dossier de preuve et l'API partenaires ;
+  - le **moteur de décisions**, qui porte le registre des décisions et applique les règles et les seuils de la version active des paramètres ;
   - l'**optimiseur de tournées** ;
   - le **collecteur d'imprévus** et le **simulateur de flotte** ;
   - **Azure Maps**, pour les itinéraires et les heures d'arrivée ;
@@ -37,8 +50,9 @@ Décidés par l'équipe le 15/12/2026 (journal, D-018).
   - **Foundry IQ** pour les documents ;
   - les **traces et évaluations**.
 - **Microsoft Fabric :**
-  - **Eventstream** et **Eventhouse** pour les positions et les imprévus ;
+  - **Eventstream** et **Eventhouse** pour les positions des camions, conservées un jour ;
   - la **base SQL**, système de référence ;
+  - **Fabric Apps** (Rayfin), le registre des paramètres versionnés, lu par l'API ;
   - l'**agent de données** (Fabric IQ) ;
   - un **tableau de bord du SLA** (Power BI, tranche 5).
 - **Externe et Microsoft 365 :** l'API d'imprévus des coachs, le site du client (SLA et barème), la boîte mail du client.
@@ -46,11 +60,11 @@ Décidés par l'équipe le 15/12/2026 (journal, D-018).
 
 ## Les flux du fil d'or
 
-1. **Prise en charge.** Le quai et les chauffeurs enregistrent scans, tentatives et preuves par l'application web. L'API écrit dans la base SQL et range les photos dans le stockage des preuves.
+1. **Prise en charge.** Le quai et les chauffeurs enregistrent scans, tentatives et preuves par l'application `terrain`. L'API écrit dans la base SQL et range les photos dans le stockage des preuves.
 2. **Date limite.** L'API demande au moteur de décisions la date limite contractuelle (DEC-001) : une règle déterministe, sans modèle.
 3. **Tournées.** Le moteur de décisions confie le plan de tournée à l'optimiseur, qui interroge Azure Maps (mode camion, trafic).
 4. **Positions en direct.** Le simulateur de flotte envoie les positions des camions à Eventstream toutes les 30 secondes. Eventhouse les conserve, et l'API les lit pour la carte de la tour de contrôle.
-5. **Imprévu.** Toutes les 2 minutes, le collecteur interroge l'API des coachs et pousse chaque imprévu dans Eventstream. Le moteur de décisions le qualifie avec Microsoft-Decision-1.1 (DEC-004).
+5. **Imprévu.** Toutes les 2 minutes, le collecteur interroge l'API des coachs et enregistre chaque imprévu dans la base SQL, sans doublon. Le moteur de décisions le qualifie avec Microsoft-Decision-1.1 (DEC-004).
 6. **Replanification.** L'agent « Tour de contrôle » explique l'impact et présente la replanification calculée par l'optimiseur. Elle n'est appliquée qu'après validation du responsable de la tour de contrôle.
 7. **Information.** Les destinataires touchés reçoivent une nouvelle date et un choix (date ou point relais) par le canal simulé, jamais vers une adresse réelle.
 8. **Réclamations.** Les mails sont lus par Work IQ. Microsoft-Decision-1.1 les trie (DEC-006), puis l'agent « Support » prépare une réponse fondée sur le dossier, Foundry IQ et l'agent de données. La garde (DEC-007) bloque toute promesse non autorisée.
@@ -119,6 +133,7 @@ Spécification et critères d'acceptation, puis agents GitHub Copilot et HVE, te
 - Accès à Foundry et à Microsoft-Decision-1.1 dans la souscription (région Sweden Central).
 - Crédits Work IQ ; à défaut, Microsoft Graph.
 - Eventstream et Eventhouse sur la capacité F4.
+- Fabric Apps (Rayfin) activé sur le tenant, et sa consommation sur la capacité F4.
 - Compte Azure Maps.
 - Clé de l'API d'imprévus, communiquée le jour J.
 
