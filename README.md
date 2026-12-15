@@ -3,6 +3,14 @@
 Welcome to the Ready4Tech hackathon. Follow this guide to create your
 Microsoft Fabric environment and prepare the challenge data.
 
+## Loading simulation
+
+The responsive transport simulator is documented in
+[`docs/simulateur-chargement.md`](docs/simulateur-chargement.md), including local
+startup, Entra/SQL prerequisites, security controls and explicit simulation limits.
+The proposed business policies are in
+[`docs/regles-transport-saisonnier.md`](docs/regles-transport-saisonnier.md).
+
 ## Step 1: Deploy the environment
 
 - [Option 1: Deploy with Terraform](#option-1-deploy-with-terraform)

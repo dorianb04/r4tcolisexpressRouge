@@ -125,6 +125,37 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: python -m pytest tests/unit tests/acceptance -q --junitxml=test-results.xml
 
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: steps.detect.outputs.present == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: src/terrain/package-lock.json
+
+      - name: Mobile frontend and browser tests
+        if: steps.detect.outputs.present == 'true'
+        env:
+          R4T_ENVIRONMENT: local
+          R4T_AUTH_MODE: local
+          R4T_SIMULATION_DB_URL: sqlite:////tmp/r4t-simulation-ci.db
+          PYTHONPATH: src/api
+        run: |
+          cd src/terrain
+          npm ci --ignore-scripts
+          npm run build
+          npx playwright install --with-deps chromium
+          cd ../..
+          python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 > /tmp/r4t-api.log 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid"' EXIT
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:8000/readyz && break
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8000/readyz
+          cd src/terrain
+          npm run test:e2e
+
       - name: Container builds
         run: |
           for dockerfile in src/*/Dockerfile; do

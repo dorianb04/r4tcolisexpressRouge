@@ -114,6 +114,12 @@ locals {
     api = merge(local.common_env, local.fabric_env, {
       R4T_APP                  = "api"
       PORT                     = tostring(var.app_port)
+      R4T_AUTH_MODE            = "entra"
+      R4T_TENANT_ID            = var.tenant_id
+      R4T_API_AUDIENCE         = var.simulation_api_client_id
+      R4T_SPA_CLIENT_ID        = var.simulation_spa_client_id
+      R4T_API_SCOPE            = format("api://%s/Simulation.Access", var.simulation_api_client_id)
+      R4T_SIMULATION_DB_URL    = format("mssql+pyodbc://%s/%s?driver=ODBC+Driver+18+for+SQL+Server&Encrypt=yes&TrustServerCertificate=no", fabric_sql_database.this.properties.server_fqdn, fabric_sql_database.this.properties.database_name)
       KUSTO_QUERY_URI          = fabric_eventhouse.this.properties.query_service_uri
       KQL_DATABASE_NAME        = fabric_kql_database.positions.display_name
       PROOFS_BLOB_ENDPOINT     = azurerm_storage_account.proofs.primary_blob_endpoint

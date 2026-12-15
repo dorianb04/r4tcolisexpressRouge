@@ -1,0 +1,165 @@
+import type { PublicClientApplication } from "@azure/msal-browser";
+
+export interface Config {
+  auth_mode: "local" | "entra";
+  tenant_id: string;
+  client_id: string;
+  scope: string;
+  policy_version: string;
+}
+export interface Robot {
+  id: string; name: string; max_kg: number; max_side_cm: number; fragile: boolean;
+}
+export interface Vehicle {
+  id: string; name: string; length_cm: number; width_cm: number;
+  height_cm: number; payload_kg: number; reference_cost_cents: number;
+}
+export interface Parcel {
+  id: string; length_cm: number; width_cm: number; height_cm: number;
+  weight_kg: number; revenue_cents: number; due: string; occasion: string | null;
+  sla_refund_percent?: 25 | 50 | 75 | 100 | null;
+  reports: number; available: boolean; damage_hold: boolean; fragile: boolean;
+  can_rotate: boolean; can_tilt?: boolean; stackable?: boolean;
+  max_supported_load_kg?: number; stop: number;
+}
+export interface PlanRequest {
+  depot_id?: string; next_presentation_date?: string | null;
+  robot_id: string; vehicle_id: string; mode: "normal" | "sensitive";
+  service_date: string; parcels: Parcel[];
+  additional_cost_cents: number;
+  planning_source?: "provided" | "fictitious-calendar";
+}
+export interface RuleCheck {
+  id: string; title: string; status: "passed" | "blocked" | "pending";
+  detail: string; parcel_ids: string[];
+}
+export interface DailyBudget {
+  depot_id: string; service_date: string; mode: "normal" | "sensitive";
+  reference_cents: number; cap_cents: number; limit_cents: number;
+  committed_cents: number; remaining_cents: number; envelope_percent: number;
+  opened_by: string; opened_at: string;
+}
+export interface Placement {
+  id: string; x: number; y: number; z: number; length: number; width: number;
+  height: number; stop: number; priority: number; fragile: boolean; weight_kg: number;
+  stackable: boolean; tilted: boolean; supported_load_kg: number; max_supported_load_kg: number;
+  supports: string[];
+  priority_reason?: string;
+}
+export interface SlaSummary {
+  potential_loss_cents: number | null; known_loss_cents: number;
+  unpriced: number; at_risk: number; unknown_delivery?: number;
+  scenario_ceiling_cents?: number;
+}
+export interface SlaExposure extends SlaSummary {
+  version: string; deferral_days?: number;
+  next_presentation_date?: string | null;
+  selected_loss_cents: number | null; deferred_loss_cents: number | null;
+  selected_ceiling_cents?: number; deferred_ceiling_cents?: number;
+  rows: {
+    id: string; selected: boolean; due: string; assumed_delivery: string | null;
+    late_days: number | null; rate_percent: 25 | 50 | 75 | 100 | null;
+    transport_price_cents: number; loss_cents: number | null;
+    ceiling_cents?: number; ceiling_rate_percent?: 25 | 50 | 75 | 100;
+  }[];
+}
+export interface PlanMetrics {
+  selected: number; excluded: number; weight_kg: number; floor_percent: number;
+  reference_cents: number; extra_cents: number; cost_cents: number;
+  margin_cents: number; extra_percent: number; revenue_cents?: number;
+  volume_percent?: number; loaded_volume_m3?: number; vehicle_volume_m3?: number;
+  stacked?: number; max_height_cm?: number; floor_only_selected?: number;
+}
+export interface ModeSummary {
+  metrics: PlanMetrics; sla: SlaSummary; blockers: string[]; exclusive_ids: string[];
+}
+export interface SimulationPlan {
+  id: string; version: number; status: "proposed" | "approved" | "loading" | "complete" | "cancelled";
+  request: PlanRequest; loaded: string[];
+  events: { action: string; actor: string; parcel_id: string | null; at: string }[];
+  execution?: {
+    assigned_ids: string[]; conflicting_ids: string[]; reserved: boolean;
+    budget: DailyBudget | null; projected_cents: number | null; rule_checks: RuleCheck[];
+  };
+  result: {
+    policy_version: string; packing_version?: string;
+    robot: Robot; vehicle: Vehicle; placements: Placement[];
+    excluded: { id: string; reason: string; priority: number; arbitration: boolean;
+      priority_reason?: string }[];
+    load_order: string[]; blockers: string[]; limitations: string[];
+    unload_order?: string[]; rule_checks?: RuleCheck[];
+    metrics: PlanMetrics;
+    sla?: SlaExposure;
+    comparison?: {
+      normal: ModeSummary; sensitive: ModeSummary; same_selection: boolean; shared_count: number;
+    };
+    optimizer?: { method: string; optimality_proven: boolean; objective: string };
+  };
+}
+
+let identity: PublicClientApplication | undefined;
+let configuration: Config;
+let initialization: Promise<Config> | undefined;
+
+export function initialize(): Promise<Config> {
+  initialization ??= initializeIdentity();
+  return initialization;
+}
+
+async function initializeIdentity(): Promise<Config> {
+  configuration = await request<Config>("/api/config", undefined, false);
+  if (configuration.auth_mode === "entra") {
+    const { PublicClientApplication } = await import("@azure/msal-browser");
+    identity = new PublicClientApplication({
+      auth: {
+        clientId: configuration.client_id,
+        authority: `https://login.microsoftonline.com/${configuration.tenant_id}`,
+        redirectUri: window.location.origin,
+      },
+      cache: { cacheLocation: "memoryStorage" },
+    });
+    await identity.initialize();
+    const result = await identity.handleRedirectPromise();
+    if (result) identity.setActiveAccount(result.account);
+    if (!identity.getActiveAccount()) {
+      const accounts = identity.getAllAccounts();
+      if (accounts.length === 1) identity.setActiveAccount(accounts[0]);
+    }
+  }
+  return configuration;
+}
+
+export function signedIn(): boolean {
+  return configuration.auth_mode === "local" || Boolean(identity?.getActiveAccount());
+}
+
+export async function signIn(): Promise<void> {
+  await identity?.loginRedirect({ scopes: [configuration.scope] });
+}
+
+export async function request<T>(
+  path: string, body?: unknown, authenticated = true,
+): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (authenticated && identity) {
+    const account = identity.getActiveAccount();
+    if (!account) throw new Error("Connectez-vous pour accéder au simulateur.");
+    const result = await identity.acquireTokenSilent({
+      account, scopes: [configuration.scope],
+    });
+    headers.Authorization = `Bearer ${result.accessToken}`;
+  }
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const response = await fetch(path, {
+    method: body === undefined ? "GET" : "POST", headers,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(20_000),
+    credentials: "same-origin",
+  });
+  if (!response.ok) {
+    const data: { detail?: unknown } = await response.json().catch(() => ({}));
+    throw new Error(typeof data.detail === "string" ? data.detail
+      : `Action refusée (${response.status}). Vérifiez les données ou reconnectez-vous.`);
+  }
+  return response.json() as Promise<T>;
+}

@@ -41,6 +41,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Require simulation identity configuration before deployment
+        env:
+          SIMULATION_API_CLIENT_ID: ${{ vars.SIMULATION_API_CLIENT_ID }}
+          SIMULATION_SPA_CLIENT_ID: ${{ vars.SIMULATION_SPA_CLIENT_ID }}
+        run: |
+          if [ -f src/api/app/planner.py ] && { [ -z "${SIMULATION_API_CLIENT_ID}" ] || [ -z "${SIMULATION_SPA_CLIENT_ID}" ]; }; then
+            echo "::error::Configurer SIMULATION_API_CLIENT_ID et SIMULATION_SPA_CLIENT_ID dans dev avant toute modification Azure (docs/simulateur-chargement.md)."
+            exit 1
+          fi
+
       - uses: ./.github/actions/terraform-init
         with:
           github-vars: ${{ toJSON(vars) }}

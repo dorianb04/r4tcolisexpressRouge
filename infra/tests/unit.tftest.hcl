@@ -194,6 +194,16 @@ run "security_baseline_without_keys" {
     condition     = length(azurerm_user_assigned_identity.workload) == 4
     error_message = "Each technical role (api, web, collector, simulator) has its own managed identity."
   }
+
+  assert {
+    condition     = anytrue([for env in azurerm_container_app.this["api"].template[0].container[0].env : env.name == "R4T_AUTH_MODE" && env.value == "entra"])
+    error_message = "The deployed simulation must never use local authentication."
+  }
+
+  assert {
+    condition     = anytrue([for env in azurerm_container_app.this["api"].template[0].container[0].env : env.name == "R4T_SIMULATION_DB_URL" && startswith(env.value, "mssql+pyodbc://")])
+    error_message = "Deployed simulations require shared SQL persistence, not ephemeral SQLite."
+  }
 }
 
 run "specification_requirements" {

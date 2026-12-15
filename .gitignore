@@ -15,3 +15,18 @@ crash.*.log
 
 # APM dependencies
 apm_modules/
+
+# Application build outputs and local simulation state
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.db
+*.db-shm
+*.db-wal
+.env
+test-results/
+playwright-report/
+*.tsbuildinfo
