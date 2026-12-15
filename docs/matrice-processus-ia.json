@@ -1,0 +1,257 @@
+{
+  "snapshot": "2026-12-15T23:35:48+01:00",
+  "semantics": {
+    "scope": "Réinvention IA des processus, pas simple présence du legacy",
+    "axes": "Impact et effort relatifs estimés ; pas de durée ni de gain mesuré",
+    "within_quadrant_order": "Sans signification quantitative",
+    "status": {
+      "I": "Processus E2E vérifié",
+      "V": "Brique / prototype testé",
+      "C": "En cours, non vérifié E2E",
+      "N": "Non implémenté constaté"
+    },
+    "recommendation": "Indépendante de la maturité ; contour violet ; P1 consolider, P2 préparer"
+  },
+  "processes": [
+    {
+      "id": 1,
+      "name": "Prospection et comptes",
+      "quadrant": "C",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Aucun chantier de prospection IA identifié dans les sources consultées.",
+      "sources": "S1/S2/S4"
+    },
+    {
+      "id": 2,
+      "name": "Tarification et devis",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Pas de tarification selon la capacité réelle. Une grille envisagée n'est pas un moteur de devis livré.",
+      "sources": "S1/S2"
+    },
+    {
+      "id": 3,
+      "name": "Promesse réalisable",
+      "quadrant": "B",
+      "status": "N",
+      "priority": "P2",
+      "reason": "RUPTURE",
+      "evidence": "Pas de promesse commerciale calculée avant acceptation. Dépend des capacités, calendriers, engagements et règles SLA fiables.",
+      "sources": "S1/S2/S3"
+    },
+    {
+      "id": 4,
+      "name": "Commande et expédition",
+      "quadrant": "C",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "La création de colis existe dans le legacy fourni. La prise de commande IA proposée dans l'analyse n'est pas démontrée.",
+      "sources": "S1/S2"
+    },
+    {
+      "id": 5,
+      "name": "Planification enlèvements",
+      "quadrant": "B",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Les opérations de garde ne démontrent pas un planificateur conjoint de collectes. Le prototype de chargement ne couvre pas l'enlèvement.",
+      "sources": "S3/S5"
+    },
+    {
+      "id": 6,
+      "name": "Réception et contrôle",
+      "quadrant": "D",
+      "status": "C",
+      "priority": "",
+      "reason": "",
+      "evidence": "Garde et contrôles dans le chantier opérations. Aucun parcours E2E vérifié ni inspection physique automatique démontrée.",
+      "sources": "S3/S6"
+    },
+    {
+      "id": 7,
+      "name": "Tri et stockage",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "La garde et le chargement sont adjacents, mais aucun moteur de tri ou d'allocation d'emplacements WMS n'est démontré.",
+      "sources": "S1/S3/S5"
+    },
+    {
+      "id": 8,
+      "name": "Chargement véhicules",
+      "quadrant": "B",
+      "status": "V",
+      "priority": "P1",
+      "reason": "PROTOTYPE",
+      "evidence": "Mise à jour S5 du 16/12/2026 à 00:08 +01:00, rapportée par la session propriétaire : les quatre défauts sont corrigés dans seasonal-draft-0.2 (départ utile confirmé, accessibilité par arrêt, réservation globale unique, budget cumulé dépôt/jour) ; 97 pytest et 12 parcours Playwright passent selon cette session, sans rejeu ici. Prototype local non commité, non déployé, sans intégration active aux commandes Fabric ni robot réel ; SLA conditionnel. Processus toujours partiel.",
+      "sources": "S5"
+    },
+    {
+      "id": 9,
+      "name": "Tournées et transferts",
+      "quadrant": "B",
+      "status": "C",
+      "priority": "",
+      "reason": "",
+      "evidence": "Mobility, Maps, positions simulées et propositions approuvées en cours. Aucun optimiseur routier industriel ni chaîne E2E vérifiée.",
+      "sources": "S3/S5"
+    },
+    {
+      "id": 10,
+      "name": "Remise premier passage",
+      "quadrant": "B",
+      "status": "C",
+      "priority": "P1",
+      "reason": "SERVICE",
+      "evidence": "Remise, contrôles et preuves dans le chantier opérations/terrain. Relier choix destinataire et exécution ; pas de bénéfice réel mesuré.",
+      "sources": "S3"
+    },
+    {
+      "id": 11,
+      "name": "Gestion des imprévus",
+      "quadrant": "B",
+      "status": "V",
+      "priority": "P1",
+      "reason": "SOCLE IA",
+      "evidence": "Qualification et explication IA exercées sur scénarios fictifs. L'action métier de replanification n'est pas exécutée ; intégration opérations en cours.",
+      "sources": "S3/S4"
+    },
+    {
+      "id": 12,
+      "name": "Retours et refus",
+      "quadrant": "B",
+      "status": "C",
+      "priority": "",
+      "reason": "",
+      "evidence": "Opérations de retour présentes dans le chantier suivi. La collecte optimisée des retours et le parcours complet ne sont pas prouvés.",
+      "sources": "S3"
+    },
+    {
+      "id": 13,
+      "name": "International / partenaires",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Corpus juridique et données export présents ; pas de processus documentaire international ou douanier automatisé démontré.",
+      "sources": "S1/S4"
+    },
+    {
+      "id": 14,
+      "name": "Suivi proactif",
+      "quadrant": "A",
+      "status": "C",
+      "priority": "P1",
+      "reason": "GAIN RAPIDE",
+      "evidence": "API tracking filtrée et portail suivi/tour/terrain en construction. Finaliser une prochaine action fiable sur événements prouvés ; notifications réelles exclues.",
+      "sources": "S3"
+    },
+    {
+      "id": 15,
+      "name": "Réclamations support",
+      "quadrant": "A",
+      "status": "V",
+      "priority": "P1",
+      "reason": "SOCLE IA",
+      "evidence": "Classification et brouillon avec recherche, citations, garde et audit exercés. Aucun envoi réel, corpus des 46 mails non évalué, raccordement au dossier requis.",
+      "sources": "S4"
+    },
+    {
+      "id": 16,
+      "name": "Indemnisation",
+      "quadrant": "A",
+      "status": "N",
+      "priority": "P2",
+      "reason": "RÈGLES",
+      "evidence": "Calcul SLA et indemnité complet non réalisé. Prochain incrément borné envisageable avec règles déterministes, prix du transport, profil client et preuves de dates ; pas de remboursement autonome.",
+      "sources": "S1/S4/S5"
+    },
+    {
+      "id": 17,
+      "name": "Prévision et capacité",
+      "quadrant": "B",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Sélection saisonnière à distinguer d'une prévision de demande. Pas de modèle prédictif validé sur historique représentatif.",
+      "sources": "S1/S5"
+    },
+    {
+      "id": 18,
+      "name": "Maintenance flotte",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Pas de maintenance prédictive ni de télémétrie technique adaptée identifiée.",
+      "sources": "S1/S2"
+    },
+    {
+      "id": 19,
+      "name": "Achats / sous-traitance",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Pas de réservation ou comparaison automatisée de capacités partenaires démontrée.",
+      "sources": "S1/S2"
+    },
+    {
+      "id": 20,
+      "name": "Planning RH / formation",
+      "quadrant": "C",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Pas de processus RH augmenté identifié. Aucun profilage de chauffeur à introduire.",
+      "sources": "S1/S2"
+    },
+    {
+      "id": 21,
+      "name": "Facturation et finance",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Pas de rapprochement prestations/factures ni de marge réelle démontrée. Budgets cloud et simulation logistique ne sont pas la comptabilité métier.",
+      "sources": "S1/S2/S5"
+    },
+    {
+      "id": 22,
+      "name": "Qualité et conformité",
+      "quadrant": "D",
+      "status": "V",
+      "priority": "",
+      "reason": "",
+      "evidence": "Briques de garde et audit IA exercées ; preuve de passage en construction. Ne prouve ni conformité réglementaire globale ni traitement complet des sinistres.",
+      "sources": "S3/S4"
+    },
+    {
+      "id": 23,
+      "name": "Stratégie réseau / CO2",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Pas de simulation stratégique du réseau ni de mesure des émissions validée identifiée.",
+      "sources": "S1/S2"
+    },
+    {
+      "id": 24,
+      "name": "SI / données / gouvernance",
+      "quadrant": "B",
+      "status": "V",
+      "priority": "",
+      "reason": "",
+      "evidence": "Modèles IA provisionnés, socle Azure observé et registre Fabric présent. Code de gouvernance testé ; SQL/Functions authentifiés et activation initiale non vérifiés. APIM non provisionné, aucune Container App métier observée.",
+      "sources": "S2/S4/S7"
+    }
+  ]
+}

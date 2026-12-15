@@ -1,0 +1,139 @@
+# R4T — Matrice des processus : impact, effort et réalisation
+
+> Photographie du 15 décembre 2026, vers 23 h 30–23 h 40, heure de Paris. L'heure exacte de génération figure dans le visuel et le fichier de données. Les sessions continuent de travailler : ce document n'est pas un suivi en temps réel.
+
+> Mise à jour ciblée du 16 décembre à 00 h 08 : corrections du prototype de chargement rapportées par sa session propriétaire (S5). Le statut reste partiel ; les autres processus conservent leur photographie initiale.
+
+![Matrice des 24 processus métier : impact et effort, maturité hackathon et recommandations](images/matrice-processus-ia.svg)
+
+**[Ouvrir la source modifiable draw.io](matrice-processus-ia.drawio)** · [Image PNG](images/matrice-processus-ia.png) · [Visuel SVG vectoriel](images/matrice-processus-ia.svg) · [Données et preuves par processus](matrice-processus-ia.json) · [Analyse métier complète](analyse-metier-et-ia.md)
+
+## Comment lire la matrice
+
+Les quatre quadrants adaptent le principe d'une matrice marketing sans reprendre la BCG : nous ne disposons ni de parts de marché ni de rentabilité par processus pour parler de « vaches à lait » ou de « poids morts ».
+
+- **Leviers immédiats** : impact métier potentiel élevé, refonte relativement limitée si les dépendances sont disponibles.
+- **Paris de transformation** : impact élevé, mais changements plus structurants dans l'exécution, les données ou l'organisation.
+- **Gains de confort** : améliorations plus circonscrites et accessibles.
+- **Chantiers à cibler** : travaux structurants dont le bénéfice est moins directement différenciant pour la crise décrite chez R4T.
+
+**L'axe horizontal représente un effort relatif de refonte et d'intégration, pas un nombre de jours.** Il tient compte des données, interfaces, changements opérationnels et équipements nécessaires. Le classement porte sur un premier périmètre métier utile, pas sur l'industrialisation exhaustive ni sur le seul temps restant de hackathon. L'impact vertical combine promesses tenues, remises réussies, coûts évités et confiance. Ce sont des jugements qualitatifs proposés, non des mesures ou des devis. L'ordre des cartes dans un quadrant ne constitue pas un classement supplémentaire.
+
+### Fond de couleur : état constaté
+
+| Code | Fond | Signification et limite |
+|---|---|---|
+| **I** | Vert | Processus livré et vérifié de bout en bout sur un périmètre explicite. **Aucun des 24 n'est classé ainsi à cet instant.** |
+| **V** | Bleu | Une brique ou un prototype a été exercé/testé. Le processus reste **partiel**, éventuellement local, non intégré ou non déployé. |
+| **C** | Ambre | Réalisation en cours signalée par une session ; pas de preuve de parcours complet. |
+| **N** | Gris | Réinvention non implémentée constatée dans le périmètre consulté ; peut être spécifiée ou exister sous forme de legacy. Ce n'est pas une preuve d'absence universelle. |
+
+**Bilan de cette photographie : 0 processus E2E vérifié, 5 avec une brique/prototype testé, 5 en cours, 14 non implémentés constatés.** Ces nombres décrivent le portefeuille, pas un pourcentage d'achèvement.
+
+Le niveau V ne signifie jamais « conformité obtenue », « prêt pour la production » ou « résultat économique démontré ». Les vérifications locales de tests rapportées par les autres sessions sont attribuées à ces sessions ; elles n'ont pas toutes été rejouées ici.
+
+### Contour violet : recommandation indépendante
+
+Un processus peut être à la fois bleu ou ambre **et** recommandé. La recommandation ne remplace donc pas sa couleur de maturité.
+
+- **P1** : consolider maintenant le parcours utile et ses garde-fous.
+- **P2** : préparer après disponibilité du socle et des données.
+
+| Processus recommandé | Pourquoi | Prochain périmètre utile et condition |
+|---|---|---|
+| **14 — Suivi proactif · P1** | Gain rapide, dossier et portail déjà en construction. | Afficher un dernier fait prouvé, une estimation distincte de l'engagement et une prochaine action. Démontrer les changements dans l'application, sans notification à une personne réelle. |
+| **10 — Remise au premier passage · P1** | Valeur directe pour le coût de service et la satisfaction. | Relier le choix autorisé du destinataire à la tentative et à sa preuve, plutôt que multiplier les écrans. |
+| **11 — Gestion des imprévus · P1** | Brique IA consultative déjà exercée et forte valeur du fil d'or. | Relier qualification, impact sur les colis, proposition faisable, approbation et information ; ne jamais confondre explication et replanification exécutée. |
+| **15 — Réclamations · P1** | Recherche documentaire, citations et garde déjà disponibles. | Réponse factuelle sur dossier fictif intégré ou transmission humaine complète. Ne pas revendiquer l'évaluation sur 46 mails tant que le corpus autorisé et ses labels humains manquent. |
+| **08 — Chargement · P1** | Prototype local réutilisable ; quatre défauts corrigés et tests réussis selon la session propriétaire. | Consolider l'intégration aux commandes et vérifier le parcours opérationnel. Aucun déploiement Azure, calcul routier ou pilotage de robot réel ; SLA conditionnel. |
+| **16 — Indemnisation · P2** | Incrément borné explicable et différenciant pour la confiance. | Calcul déterministe simulé sur quelques cas, après ajout des prix, profils et dates fiables. Le SLA complet n'est pas livré ; un LLM ne calcule pas le contrat et ne rembourse pas seul. |
+| **03 — Promesse réalisable · P2** | Plus forte rupture commerciale : promettre ce que le réseau peut exécuter. | Comparer des options réalisables avant acceptation, après fiabilisation des capacités et des calendriers. Ce n'est pas un « quick win » sans ces prérequis. |
+
+## Qualification des 24 processus
+
+Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motifs détaillés et les références S1 à S7 sont aussi conservés dans le JSON.
+
+| N° | Processus | État | Périmètre réellement constaté / manque principal |
+|---|---|---|---|
+| 01 | Prospection et gestion des comptes | N | Aucun chantier de prospection IA identifié. |
+| 02 | Tarification et devis | N | Pas de moteur de devis relié à la capacité réelle. |
+| 03 | Promesse de livraison réalisable | N · P2 | Pas de promesse commerciale calculée avant acceptation ; dépend de capacités et règles fiables. |
+| 04 | Commande et préparation de l'envoi | N | Création legacy fournie, mais pas de prise de commande IA démontrée. |
+| 05 | Planification des enlèvements | N | Pas de planificateur conjoint de collectes démontré ; une opération de garde n'en tient pas lieu. |
+| 06 | Réception et contrôle | C | Garde/contrôles en construction ; vision et inspection physique automatiques non démontrées. |
+| 07 | Tri et stockage | N | Pas de moteur de tri ni d'emplacements WMS démontré. |
+| 08 | Chargement des véhicules | V · P1 | Prototype local testé ; quatre défauts corrigés selon S5 au 16/12 à 00 h 08. Toujours non déployé, sans commandes Fabric actives ni robot réel. |
+| 09 | Tournées et transferts | C | Mobility/Maps et propositions en cours ; pas de planification routière industrielle ni d'E2E vérifié. |
+| 10 | Livraison / premier passage | C · P1 | Remise et preuves en cours dans le chantier opérations/terrain. |
+| 11 | Gestion des imprévus | V · P1 | Qualification/explication IA exercées ; aucune action de replanification métier exécutée démontrée. |
+| 12 | Retours et refus | C | Opérations de retour en construction ; pas de collecte optimisée et intégrée démontrée. |
+| 13 | International et partenaires | N | Références documentaires présentes, pas de chaîne internationale automatisée démontrée. |
+| 14 | Suivi proactif | C · P1 | Tracking filtré et portail en construction, sans déploiement métier cloud observé. |
+| 15 | Réclamations et support | V · P1 | Classification et brouillon ancré exercés ; envoi, intégration et évaluation du corpus complet manquants. |
+| 16 | Indemnisation et sinistres | N · P2 | Moteur SLA/indemnité complet non réalisé ; données financières et preuves nécessaires. |
+| 17 | Prévision de demande et capacité | N | La sélection saisonnière ne constitue pas une prévision de demande validée. |
+| 18 | Maintenance de flotte | N | Pas de maintenance prédictive démontrée. |
+| 19 | Achats et sous-traitance | N | Pas de mobilisation automatique de capacités partenaires démontrée. |
+| 20 | Planning RH et formation | N | Pas de processus RH augmenté identifié ; pas de profilage de chauffeurs à introduire. |
+| 21 | Facturation et finance | N | Budgets cloud/simulation ne prouvent ni facturation ni marge métier réelle. |
+| 22 | Qualité et conformité | V | Garde et audit IA exercés, pas de conformité globale ni de chaîne sinistres complète démontrée. |
+| 23 | Stratégie réseau et environnement | N | Pas de simulation stratégique ou mesure CO2 validée identifiée. |
+| 24 | SI, données et gouvernance | V | Socle et modèles présents ; registre présent mais fonctions authentifiées/activation non validées ; APIM et applications métier non provisionnés à cet instant. |
+
+## Sources et niveau de preuve
+
+### S1 — Dépôt principal et analyse
+
+- [Analyse métier initiale](analyse-metier-et-ia.md), [spécification](specification.md), [architecture](architecture.md), [règles saisonnières](regles-transport-saisonnier.md), brief et archives fournis.
+- `origin/main` observé à `8480c08b8c6ba34630e87647fd7821f9865e1a5f` après récupération, sans fusion dans cette branche.
+- Le [processus cible sur cette révision](https://github.com/dorianb04/r4tcolisexpressRouge/blob/8480c08b8c6ba34630e87647fd7821f9865e1a5f/docs/processus-metier-colis.md) indique explicitement ne pas décrire des fonctionnalités déjà implémentées.
+
+### S2 — Changements des sessions et code
+
+Les aperçus de changements ont été consultés pour les sessions « Suivi colis temps réel », « Dernières modifications », « Règles transport saisonnier » et « Détection des colis endommagés ». Les différences ne sont pas toutes fusionnées dans main ; les fichiers non suivis ne sont pas nécessairement représentés dans un aperçu de branche.
+
+- Branche IA `noelmors-microsoft-dernieres-modifications`, tête observée `f64d20a733b897f7615a2ea52ffd48fd5bd5ec11`. Fonctionnalités principales dans `de9d4ecac97cff2d90dbaf8f151bc125b120a4da` et `fa43d8d`.
+- Branche suivi `noelmors-microsoft-suivi-colis-temps-reel`, tête observée `05a504be0cb0262c3ed2b9f9d192a1ba8909bd57` intégrant le socle IA/APIM ; nouveau code opérations encore non commité selon la session.
+- Le nom « Détection des colis endommagés » ne prouve pas une détection IA : l'aperçu observé portait sur de la documentation et de la passation d'architecture.
+
+### S3 — Chantier suivi / opérations
+
+État explicitement communiqué par sa session pendant le recoupement : en cours, non livré ; modèles et persistance additive, opérations de garde/contrôle/chargement/remise/rappel/retour, lecture tracking filtrée, mobility et portail. Aucun test fonctionnel encore exécuté à cette minute, aucun déploiement métier Azure, aucune URL cloud fonctionnelle. Cette déclaration étaye le code en cours, pas sa correction.
+
+### S4 — Chantier IA et gouvernance
+
+État communiqué par la session propriétaire et corroboré par la lecture des documents de sa branche :
+
+- [Périmètre et limites IA](https://github.com/dorianb04/r4tcolisexpressRouge/blob/de9d4ecac97cff2d90dbaf8f151bc125b120a4da/docs/ia-nora.md) ;
+- [Registre des paramètres](https://github.com/dorianb04/r4tcolisexpressRouge/blob/de9d4ecac97cff2d90dbaf8f151bc125b120a4da/docs/registre-parametres.md) ;
+- modules `src/r4t_ai/`, adaptateur et tests présents dans l'aperçu de changements.
+
+La session rapporte un corpus Search de six sources / 176 chunks et des essais fictifs réussis pour le brouillon support avec garde/audit et l'explication d'incident. Ces essais n'exécutent aucun remboursement, envoi ni replanification métier. Les 46 mails étiquetés ne sont pas évalués. Le registre est hébergé, mais les fonctions/SQL authentifiés, les rôles et l'activation initiale ne sont pas validés. Les contrôles hors ligne ne lèvent pas ces limites.
+
+### S5 — Chargement saisonnier
+
+État communiqué par la session propriétaire : prototype React/FastAPI local, persistance SQLite, sélection saisonnière et placement 3D ; code encore non commité au moment de la réponse, non déployé, pas de raccordement actif aux commandes Fabric.
+
+**Mise à jour du 16/12/2026 à 00 h 08, rapportée par la session propriétaire :** les quatre défauts précédemment reproduits sont corrigés dans le prototype `seasonal-draft-0.2` : dernier départ utile fondé sur la prochaine présentation explicitement confirmée, accessibilité au déchargement par arrêt, réservation unique globale des colis entre plans et budget cumulé dépôt/jour. Un panneau pédagogique présente ces quatre contrôles et des lots distincts permettent de démontrer les conflits.
+
+La session rapporte **97 tests pytest et 12 parcours Playwright ordinateur/mobile réussis** ; ils n'ont pas été rejoués ici. Les changements restent non commités sur `noelmors-microsoft-regles-transport-saisonnier`. Ne plus présenter ces quatre défauts comme non traités dans le code courant. Le processus reste **partiel** : aucun déploiement Azure, raccordement actif aux commandes Fabric, calcul routier ou robot réel ; SLA toujours conditionnel.
+
+### S6 — Avaries et inspection
+
+L'aperçu de la session de ce nom ne suffit pas à démontrer une inspection physique ou une vision automatisée. Aucune capacité de ce type n'est colorée comme réalisée sur cette seule base.
+
+### S7 — Lectures directes Azure et Fabric
+
+Lectures effectuées en mode consultation sur le périmètre du hackathon, sans modifier la souscription active ni déployer de ressource :
+
+- inventaire du groupe `rg-dev-swc-r4t-clxp-0f36` : capacité Fabric, compte Foundry/projet, Search, registre de conteneurs, environnement Container Apps, stockage, identités et supervision présents ;
+- `az containerapp list` sur ce groupe : **liste vide** ; aucun service métier Container Apps confirmé ;
+- inventaire ARM : **aucune ressource APIM dans ce groupe** à cette minute ;
+- déploiements du compte Foundry : `decision`, `embeddings`, `llm` en état `Succeeded` ; cela ne prouve pas une intégration métier fonctionnelle ;
+- API Fabric, liste des éléments du workspace hackathon : base colis, AppBackend du registre, base distincte du registre et UserDataFunction présents.
+
+Le détail Search/agents et les essais de bout de brique sont rapportés par S4 ; ils n'ont pas tous été rejoués dans cette session. La présence d'un AppBackend et d'une fonction ne démontre ni l'authentification applicative ni une lecture/écriture SQL autorisée.
+
+## Décision suggérée
+
+**Terminer un fil d'or prouvé — imprévu → décision approuvée → suivi utile → remise — avant d'ajouter de nouveaux agents.** Réutiliser la brique support, intégrer le prototype de chargement corrigé, puis préparer indemnisation déterministe et promesse réalisable. Le violet exprime cette recommandation, pas une autorisation de modifier les autres chantiers.

@@ -1,0 +1,175 @@
+<mxfile host="app.diagrams.net" modified="2026-12-15T23:35:48+01:00">
+  <diagram id="r4t-impact-effort" name="Impact et effort">
+    <mxGraphModel adaptiveColors="auto" page="1" pageWidth="1400" pageHeight="1280" grid="1" gridSize="10">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="R4T · Où réinventer le métier avec l&amp;#x27;IA ?" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=30;fontColor=#0F172A;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="26" width="1300" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="subheading" value="Impact métier potentiel × effort de refonte · portefeuille des 24 processus" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#475569;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="76" width="1300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="snapshot" value="Photographie au 15/12/2026 · 23:35 +0100 · code + Azure/Fabric + sessions" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#64748B;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="111" width="1300" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="banner" value="" style="rounded=1;arcSize=12;fillColor=#EFF6FF;strokeColor=#BFDBFE;strokeWidth=1;dashed=0;fontSize=16;html=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="150" width="1300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="banner-text" value="0 processus E2E vérifié   /   5 briques testées   /   5 en cours   /   14 non implémentés constatés" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=18;fontColor=#1E40AF;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="70" y="155" width="1260" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="quadrant-A" value="" style="rounded=1;arcSize=12;fillColor=#FAFBFE;strokeColor=#CBD5E1;strokeWidth=1;dashed=1;fontSize=16;html=1;" vertex="1" parent="1">
+          <mxGeometry x="90" y="210" width="600" height="390" as="geometry" />
+        </mxCell>
+        <mxCell id="qtitle-A" value="LEVIERS IMMÉDIATS" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#0F172A;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="110" y="222" width="560" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="qsubtitle-A" value="Impact fort · effort limité" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=15;fontColor=#64748B;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="110" y="254" width="560" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="process-14" value="&lt;b&gt;14  Suivi proactif&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#92400E&quot;&gt;C · en cours&lt;/span&gt;&lt;br&gt;&lt;b&gt;&lt;span style=&quot;font-size:11px;color:#7C3AED&quot;&gt;P1 · GAIN RAPIDE&lt;/span&gt;&lt;/b&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#FEF3C7;strokeColor=#7C3AED;strokeWidth=3;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="14" maturity="C" priority="P1" recommendation="GAIN RAPIDE" tooltip="API tracking filtrée et portail suivi/tour/terrain en construction. Finaliser une prochaine action fiable sur événements prouvés ; notifications réelles exclues.">
+          <mxGeometry x="108" y="294" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-15" value="&lt;b&gt;15  Réclamations&lt;br&gt;support&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#1E40AF&quot;&gt;V · brique testée&lt;/span&gt;&lt;br&gt;&lt;b&gt;&lt;span style=&quot;font-size:11px;color:#7C3AED&quot;&gt;P1 · SOCLE IA&lt;/span&gt;&lt;/b&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#DBEAFE;strokeColor=#7C3AED;strokeWidth=3;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="15" maturity="V" priority="P1" recommendation="SOCLE IA" tooltip="Classification et brouillon avec recherche, citations, garde et audit exercés. Aucun envoi réel, corpus des 46 mails non évalué, raccordement au dossier requis.">
+          <mxGeometry x="298" y="294" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-16" value="&lt;b&gt;16  Indemnisation&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;&lt;br&gt;&lt;b&gt;&lt;span style=&quot;font-size:11px;color:#7C3AED&quot;&gt;P2 · RÈGLES&lt;/span&gt;&lt;/b&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#7C3AED;strokeWidth=3;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="16" maturity="N" priority="P2" recommendation="RÈGLES" tooltip="Calcul SLA et indemnité complet non réalisé. Prochain incrément borné envisageable avec règles déterministes, prix du transport, profil client et preuves de dates ; pas de remboursement autonome.">
+          <mxGeometry x="488" y="294" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="quadrant-B" value="" style="rounded=1;arcSize=12;fillColor=#FAFBFE;strokeColor=#CBD5E1;strokeWidth=1;dashed=1;fontSize=16;html=1;" vertex="1" parent="1">
+          <mxGeometry x="710" y="210" width="600" height="390" as="geometry" />
+        </mxCell>
+        <mxCell id="qtitle-B" value="PARIS DE TRANSFORMATION" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#0F172A;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="730" y="222" width="560" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="qsubtitle-B" value="Impact fort · effort structurant" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=15;fontColor=#64748B;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="730" y="254" width="560" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="process-03" value="&lt;b&gt;03  Promesse&lt;br&gt;réalisable&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;&lt;br&gt;&lt;b&gt;&lt;span style=&quot;font-size:11px;color:#7C3AED&quot;&gt;P2 · RUPTURE&lt;/span&gt;&lt;/b&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#7C3AED;strokeWidth=3;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="3" maturity="N" priority="P2" recommendation="RUPTURE" tooltip="Pas de promesse commerciale calculée avant acceptation. Dépend des capacités, calendriers, engagements et règles SLA fiables.">
+          <mxGeometry x="728" y="294" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-05" value="&lt;b&gt;05  Planification&lt;br&gt;enlèvements&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="5" maturity="N" priority="" recommendation="" tooltip="Les opérations de garde ne démontrent pas un planificateur conjoint de collectes. Le prototype de chargement ne couvre pas l'enlèvement.">
+          <mxGeometry x="918" y="294" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-08" value="&lt;b&gt;08  Chargement&lt;br&gt;véhicules&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#1E40AF&quot;&gt;V · brique testée&lt;/span&gt;&lt;br&gt;&lt;b&gt;&lt;span style=&quot;font-size:11px;color:#7C3AED&quot;&gt;P1 · PROTOTYPE&lt;/span&gt;&lt;/b&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#DBEAFE;strokeColor=#7C3AED;strokeWidth=3;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="8" maturity="V" priority="P1" recommendation="PROTOTYPE" tooltip="Mise à jour S5 du 16/12/2026 à 00:08 +01:00, rapportée par la session propriétaire : les quatre défauts sont corrigés dans seasonal-draft-0.2 (départ utile confirmé, accessibilité par arrêt, réservation globale unique, budget cumulé dépôt/jour) ; 97 pytest et 12 parcours Playwright passent selon cette session, sans rejeu ici. Prototype local non commité, non déployé, sans intégration active aux commandes Fabric ni robot réel ; SLA conditionnel. Processus toujours partiel.">
+          <mxGeometry x="1108" y="294" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-09" value="&lt;b&gt;09  Tournées et&lt;br&gt;transferts&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#92400E&quot;&gt;C · en cours&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="9" maturity="C" priority="" recommendation="" tooltip="Mobility, Maps, positions simulées et propositions approuvées en cours. Aucun optimiseur routier industriel ni chaîne E2E vérifiée.">
+          <mxGeometry x="728" y="392" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-10" value="&lt;b&gt;10  Remise premier&lt;br&gt;passage&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#92400E&quot;&gt;C · en cours&lt;/span&gt;&lt;br&gt;&lt;b&gt;&lt;span style=&quot;font-size:11px;color:#7C3AED&quot;&gt;P1 · SERVICE&lt;/span&gt;&lt;/b&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#FEF3C7;strokeColor=#7C3AED;strokeWidth=3;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="10" maturity="C" priority="P1" recommendation="SERVICE" tooltip="Remise, contrôles et preuves dans le chantier opérations/terrain. Relier choix destinataire et exécution ; pas de bénéfice réel mesuré.">
+          <mxGeometry x="918" y="392" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-11" value="&lt;b&gt;11  Gestion des&lt;br&gt;imprévus&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#1E40AF&quot;&gt;V · brique testée&lt;/span&gt;&lt;br&gt;&lt;b&gt;&lt;span style=&quot;font-size:11px;color:#7C3AED&quot;&gt;P1 · SOCLE IA&lt;/span&gt;&lt;/b&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#DBEAFE;strokeColor=#7C3AED;strokeWidth=3;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="11" maturity="V" priority="P1" recommendation="SOCLE IA" tooltip="Qualification et explication IA exercées sur scénarios fictifs. L'action métier de replanification n'est pas exécutée ; intégration opérations en cours.">
+          <mxGeometry x="1108" y="392" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-12" value="&lt;b&gt;12  Retours et refus&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#92400E&quot;&gt;C · en cours&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="12" maturity="C" priority="" recommendation="" tooltip="Opérations de retour présentes dans le chantier suivi. La collecte optimisée des retours et le parcours complet ne sont pas prouvés.">
+          <mxGeometry x="728" y="490" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-17" value="&lt;b&gt;17  Prévision et&lt;br&gt;capacité&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="17" maturity="N" priority="" recommendation="" tooltip="Sélection saisonnière à distinguer d'une prévision de demande. Pas de modèle prédictif validé sur historique représentatif.">
+          <mxGeometry x="918" y="490" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-24" value="&lt;b&gt;24  SI / données /&lt;br&gt;gouvernance&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#1E40AF&quot;&gt;V · brique testée&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#DBEAFE;strokeColor=#2563EB;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="24" maturity="V" priority="" recommendation="" tooltip="Modèles IA provisionnés, socle Azure observé et registre Fabric présent. Code de gouvernance testé ; SQL/Functions authentifiés et activation initiale non vérifiés. APIM non provisionné, aucune Container App métier observée.">
+          <mxGeometry x="1108" y="490" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="quadrant-C" value="" style="rounded=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1;dashed=1;fontSize=16;html=1;" vertex="1" parent="1">
+          <mxGeometry x="90" y="620" width="600" height="390" as="geometry" />
+        </mxCell>
+        <mxCell id="qtitle-C" value="GAINS DE CONFORT" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#0F172A;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="110" y="632" width="560" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="qsubtitle-C" value="Impact relatif plus modéré · effort limité" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=15;fontColor=#64748B;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="110" y="664" width="560" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="process-01" value="&lt;b&gt;01  Prospection et&lt;br&gt;comptes&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="1" maturity="N" priority="" recommendation="" tooltip="Aucun chantier de prospection IA identifié dans les sources consultées.">
+          <mxGeometry x="108" y="704" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-04" value="&lt;b&gt;04  Commande et&lt;br&gt;expédition&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="4" maturity="N" priority="" recommendation="" tooltip="La création de colis existe dans le legacy fourni. La prise de commande IA proposée dans l'analyse n'est pas démontrée.">
+          <mxGeometry x="298" y="704" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-20" value="&lt;b&gt;20  Planning RH /&lt;br&gt;formation&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="20" maturity="N" priority="" recommendation="" tooltip="Pas de processus RH augmenté identifié. Aucun profilage de chauffeur à introduire.">
+          <mxGeometry x="488" y="704" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="quadrant-D" value="" style="rounded=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1;dashed=1;fontSize=16;html=1;" vertex="1" parent="1">
+          <mxGeometry x="710" y="620" width="600" height="390" as="geometry" />
+        </mxCell>
+        <mxCell id="qtitle-D" value="CHANTIERS À CIBLER" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#0F172A;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="730" y="632" width="560" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="qsubtitle-D" value="Impact relatif plus modéré · effort structurant" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=15;fontColor=#64748B;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="730" y="664" width="560" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="process-02" value="&lt;b&gt;02  Tarification et&lt;br&gt;devis&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="2" maturity="N" priority="" recommendation="" tooltip="Pas de tarification selon la capacité réelle. Une grille envisagée n'est pas un moteur de devis livré.">
+          <mxGeometry x="728" y="704" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-06" value="&lt;b&gt;06  Réception et&lt;br&gt;contrôle&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#92400E&quot;&gt;C · en cours&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="6" maturity="C" priority="" recommendation="" tooltip="Garde et contrôles dans le chantier opérations. Aucun parcours E2E vérifié ni inspection physique automatique démontrée.">
+          <mxGeometry x="918" y="704" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-07" value="&lt;b&gt;07  Tri et stockage&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="7" maturity="N" priority="" recommendation="" tooltip="La garde et le chargement sont adjacents, mais aucun moteur de tri ou d'allocation d'emplacements WMS n'est démontré.">
+          <mxGeometry x="1108" y="704" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-13" value="&lt;b&gt;13  International /&lt;br&gt;partenaires&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="13" maturity="N" priority="" recommendation="" tooltip="Corpus juridique et données export présents ; pas de processus documentaire international ou douanier automatisé démontré.">
+          <mxGeometry x="728" y="802" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-18" value="&lt;b&gt;18  Maintenance&lt;br&gt;flotte&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="18" maturity="N" priority="" recommendation="" tooltip="Pas de maintenance prédictive ni de télémétrie technique adaptée identifiée.">
+          <mxGeometry x="918" y="802" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-19" value="&lt;b&gt;19  Achats /&lt;br&gt;sous-traitance&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="19" maturity="N" priority="" recommendation="" tooltip="Pas de réservation ou comparaison automatisée de capacités partenaires démontrée.">
+          <mxGeometry x="1108" y="802" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-21" value="&lt;b&gt;21  Facturation et&lt;br&gt;finance&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="21" maturity="N" priority="" recommendation="" tooltip="Pas de rapprochement prestations/factures ni de marge réelle démontrée. Budgets cloud et simulation logistique ne sont pas la comptabilité métier.">
+          <mxGeometry x="728" y="900" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-22" value="&lt;b&gt;22  Qualité et&lt;br&gt;conformité&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#1E40AF&quot;&gt;V · brique testée&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#DBEAFE;strokeColor=#2563EB;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="22" maturity="V" priority="" recommendation="" tooltip="Briques de garde et audit IA exercées ; preuve de passage en construction. Ne prouve ni conformité réglementaire globale ni traitement complet des sinistres.">
+          <mxGeometry x="918" y="900" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="process-23" value="&lt;b&gt;23  Stratégie réseau&lt;br&gt;/ CO2&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#475569&quot;&gt;N · non implémenté&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1.4;fontFamily=Arial;fontSize=16;html=1;" vertex="1" parent="1" processId="23" maturity="N" priority="" recommendation="" tooltip="Pas de simulation stratégique du réseau ni de mesure des émissions validée identifiée.">
+          <mxGeometry x="1108" y="900" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="impact-up" value="IMPACT&lt;br&gt;FORT ↑" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontColor=#334155;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="9" y="365" width="75" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="impact-low" value="IMPACT&lt;br&gt;MODÉRÉ" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=13;fontColor=#64748B;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="9" y="790" width="75" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="effort" value="EFFORT LIMITÉ                    →  EFFORT DE REFONTE ET D&amp;#x27;INTÉGRATION  →                    STRUCTURANT" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#334155;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="90" y="1018" width="1220" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-swatch-I" value="" style="rounded=1;arcSize=12;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1;dashed=0;fontSize=16;html=1;" vertex="1" parent="1">
+          <mxGeometry x="70" y="1070" width="23" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-I" value="I · Processus E2E vérifié" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontColor=#166534;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="102" y="1066" width="290" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-swatch-V" value="" style="rounded=1;arcSize=12;fillColor=#DBEAFE;strokeColor=#2563EB;strokeWidth=1;dashed=0;fontSize=16;html=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="1070" width="23" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-V" value="V · Brique / prototype testé" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontColor=#1E40AF;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="432" y="1066" width="290" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-swatch-C" value="" style="rounded=1;arcSize=12;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1;dashed=0;fontSize=16;html=1;" vertex="1" parent="1">
+          <mxGeometry x="730" y="1070" width="23" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-C" value="C · En cours, non vérifié E2E" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontColor=#92400E;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="762" y="1066" width="290" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-swatch-N" value="" style="rounded=1;arcSize=12;fillColor=#F1F5F9;strokeColor=#94A3B8;strokeWidth=1;dashed=0;fontSize=16;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="1070" width="23" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-N" value="N · Non implémenté constaté" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontColor=#475569;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1092" y="1066" width="290" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="recommendation-swatch" value="" style="rounded=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=3;dashed=0;fontSize=16;html=1;" vertex="1" parent="1">
+          <mxGeometry x="70" y="1112" width="23" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="recommendation-legend" value="Contour violet = recommandé · P1 : consolider maintenant · P2 : préparer après le socle" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#7C3AED;fontStyle=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="102" y="1105" width="1200" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="boundaries" value="Le fond décrit la réalisation ; le contour décrit une recommandation. Les deux informations sont indépendantes.&lt;br&gt;V = seulement le sous-périmètre testé décrit dans la notice. Ni processus complet, ni conformité globale.&lt;br&gt;Effort et impact sont des jugements relatifs ; pas des durées ni des gains mesurés. Ordre interne sans signification.&lt;br&gt;En bas ≠ inutile : fonctions nécessaires, moins différenciantes pour la crise R4T. Aucun « poids mort » affirmé." style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=15;fontColor=#475569;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="70" y="1150" width="1280" height="104" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
