@@ -215,10 +215,42 @@ run "rejects_unconfigured_gateway" {
   command = plan
 
   variables {
-    apim_enabled = true
+    apim_enabled      = true
+    api_auth_audience = "00000000-0000-0000-0000-000000000010"
   }
 
   expect_failures = [azurerm_api_management.gateway]
+}
+
+run "gateway_platform_precedes_api_registration" {
+  command = plan
+
+  plan_options {
+    target = [azurerm_api_management.gateway]
+  }
+
+  variables {
+    apim_enabled         = true
+    apim_publisher_email = "platform@example.test"
+    api_auth_audience    = ""
+  }
+
+  assert {
+    condition     = azurerm_api_management.gateway[0].sku_name == "BasicV2_1"
+    error_message = "The gateway platform must be deployable before publishing authenticated APIs."
+  }
+}
+
+run "rejects_unconfigured_ai_api" {
+  command = plan
+
+  variables {
+    apim_enabled         = true
+    apim_publisher_email = "platform@example.test"
+    api_auth_audience    = ""
+  }
+
+  expect_failures = [azurerm_api_management_api.ai]
 }
 
 run "rejects_inconsistent_gateway_limits" {

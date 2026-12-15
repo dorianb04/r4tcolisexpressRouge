@@ -316,17 +316,32 @@ Azure de 300 reste une alerte, pas un plafond garanti. Ce niveau dispose d'un SL
 mais pas de l'integration reseau privee de Standard v2 : ce n'est pas une
 certification de production ni une promesse d'isolation reseau.
 
-**Etat distant : pas encore provisionne.** Le dernier controle Azure confirme
-`Microsoft.ApiManagement = Registered` : l'ancien refus d'enregistrement n'est
-plus un blocage. Aucune instance APIM n'est presente dans le groupe applicatif.
-Les variables `APIM_ENABLED`, `APIM_PUBLISHER_EMAIL` et `API_AUTH_AUDIENCE` ne sont
-pas encore publiees dans le depot ni dans l'environnement GitHub `dev`.
-Il reste a finaliser le bootstrap/OIDC, renseigner l'inscription Entra API v2 et
-les autres prerequis Entra/Fabric, puis revoir le plan d'adoption avant le CD
-existant. Ne pas appliquer globalement le poste local sur le socle partage.
-Verifier ensuite les refus sans JWT/role/MI, les tailles et 429, puis un parcours
-delegue avec politique active et donnees metier autorisees. Les tests hors ligne
-ne demontrent aucun de ces echanges Azure distants.
+**Etat distant : service Basic v2 provisionne, aucune API publiee.** La creation
+Terraform ciblee de `azurerm_api_management.gateway[0]` a reussi en Sweden Central,
+avec son identite systeme. Le plan cible suivant ne propose aucun changement.
+Le point d'entree HTTPS repond `404 Resource not found`, ce qui est attendu tant
+que la liste des APIs est vide ; cela ne valide aucun parcours applicatif.
+
+La plateforme peut etre creee avant l'inscription Entra de l'API. Le controle
+de l'UUID et des jetons v2 reste obligatoire sur
+`azurerm_api_management_api.ai` : cette separation n'autorise ni audience de
+remplacement ni publication anonyme. L'application ciblee initiale n'a cree
+aucune route, policy, application ACA ni modification du socle existant.
+
+L'etat principal utilise maintenant le backend Azure prive `tfstate/dev.tfstate`.
+Il contient seulement la passerelle et les sources de donnees de ce deploiement,
+**pas une adoption complete du socle**. Le bootstrap minimal a cree le stockage
+d'etat, son conteneur prive et le droit de donnees de l'operateur limite a ce
+conteneur. Son etat local est aussi sauvegarde dans le blob `bootstrap.tfstate`
+du meme conteneur ; la copie a ete verifiee. Reprendre ces etats existants avant
+de completer le bootstrap ou l'adoption, plutot que repartir d'un etat vide.
+
+OIDC et variables GitHub n'ont volontairement pas ete installes pour ne pas
+declencher le CD global pendant cette operation. Conserver `apim_enabled = true`
+dans les prochaines executions sur cet etat. Renseigner l'inscription Entra API
+v2 et les prerequis Entra/Fabric, puis revoir le plan d'adoption avant le CD
+existant. Verifier ensuite les refus sans JWT/role/MI, les tailles et 429, puis
+un parcours delegue avec politique active et donnees metier autorisees.
 
 ## Audit et exploitation
 

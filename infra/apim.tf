@@ -22,10 +22,6 @@ resource "azurerm_api_management" "gateway" {
       condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.apim_publisher_email))
       error_message = "APIM requires the team's publisher email, supplied outside the public tfvars."
     }
-    precondition {
-      condition     = can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.api_auth_audience))
-      error_message = "APIM requires the API registration client UUID and v2 access tokens, not an ARM/Graph audience."
-    }
   }
 }
 
@@ -45,6 +41,13 @@ resource "azurerm_api_management_api" "ai" {
   import {
     content_format = "openapi+json"
     content_value  = file("${path.module}/api/ai.openapi.json")
+  }
+
+  lifecycle {
+    precondition {
+      condition     = can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.api_auth_audience))
+      error_message = "Publishing the AI API requires its registration client UUID and v2 access tokens, not an ARM/Graph audience."
+    }
   }
 }
 
