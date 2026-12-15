@@ -25,6 +25,15 @@ vérifiés avant de présenter les applications comme déployées.
 Une validation locale ne prouve ni le
 routage APIM réel, ni l'accès SQL managé, ni un trajet Azure Maps calculé en cloud.
 
+La tentative manuelle du 16 décembre 2026 confirme que l'accès Azure CLI au backend
+Terraform fonctionne sans identité GitHub Actions. L'APIM partagé est opérationnel ;
+les quatre Container Apps historiques portent encore une image d'exemple .NET.
+Les inscriptions `r4t-parcel-api` et `r4t-parcel-portals` sont créées dans l'état
+séparé `dev-parcel-access.tfstate`, mais leur configuration n'est pas terminée :
+Entra refuse avec un HTTP 403 l'URI d'API, la création des service principals et
+la correction de leur propriété. Aucun accès utilisateur ni routage métier
+opérationnel n'est annoncé sur cette base partielle.
+
 ## Frontières techniques
 
 ```mermaid
@@ -152,6 +161,30 @@ ces espaces sont réunis volontairement dans un seul processus de démonstration
 ce n'est pas l'architecture de déploiement.
 
 ## Reproduire le déploiement
+
+### Voie manuelle sans identité GitHub Actions
+
+`AZURE_CLIENT_ID` n'est nécessaire que pour l'authentification du CI/CD GitHub.
+Pour un déploiement manuel, utiliser une session Azure CLI connectée au bon tenant,
+`use_oidc = false` pour les fournisseurs et un backend AzureRM configuré avec
+`use_azuread_auth = true`, `use_cli = true` et `use_oidc = false`.
+Les valeurs de souscription, tenant et configuration d'environnement restent
+obligatoires ; il ne faut pas leur substituer l'inscription API métier.
+
+Réutiliser le backend canonique et vérifier `terraform state list` avant tout
+apply. Au contrôle du 16 décembre, `dev.tfstate` ne contient que la passerelle
+APIM et deux data sources : les autres ressources Azure existantes ne sont pas
+encore adoptées. Conserver `apim_enabled = true`, identifier leur état propriétaire
+et examiner les imports et le plan avant de déployer le reste. Le CAE existant est
+en France Central et Azure Maps en North Europe malgré leurs noms `swc` :
+ne pas les remplacer implicitement par des ressources en Sweden Central.
+
+Cette voie ne contourne pas les autorisations Azure/Entra. La racine
+`infra\parcel-access` déclare explicitement le principal Terraform propriétaire de
+ses applications et service principals. Des inscriptions déjà créées sans
+propriétaire peuvent nécessiter la reprise par un administrateur d'applications
+Entra autorisé ; le refus 403 observé ne se résout pas en désactivant les rôles,
+en réutilisant un mauvais identifiant ou en exposant le mode local en cloud.
 
 ### 1. Établir le bootstrap et Entra
 
