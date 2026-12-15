@@ -65,6 +65,10 @@ resource "azuread_application" "api" {
   display_name     = "r4t-parcel-api"
   sign_in_audience = "AzureADMyOrg"
   owners           = [data.azuread_client_config.current.object_id]
+  lifecycle {
+    # The dedicated identifier URI resource owns this attribute.
+    ignore_changes = [identifier_uris]
+  }
   api {
     requested_access_token_version = 2
     oauth2_permission_scope {

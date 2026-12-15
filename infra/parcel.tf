@@ -227,7 +227,7 @@ resource "azurerm_container_app_job" "migrator" {
   count                        = var.parcel_enabled ? 1 : 0
   name                         = format("caj-migrator-%s", local.resource_suffix_short)
   resource_group_name          = local.resource_group_name
-  location                     = local.resource_group_location
+  location                     = local.container_apps_location
   container_app_environment_id = azurerm_container_app_environment.this.id
   workload_profile_name        = "Consumption"
   replica_timeout_in_seconds   = 600

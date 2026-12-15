@@ -137,6 +137,7 @@ run "parcel_services_are_isolated_behind_the_existing_gateway" {
     parcel_auth_audience    = "00000000-0000-0000-0000-000000000011"
     parcel_portal_client_id = "00000000-0000-0000-0000-000000000012"
     parcel_delay_minutes    = 22
+    container_apps_location = "francecentral"
     component_images = {
       tracking = "cr.azurecr.io/r4t-tracking@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     }
@@ -172,6 +173,13 @@ run "parcel_services_are_isolated_behind_the_existing_gateway" {
   assert {
     condition     = join(" ", azurerm_container_app_job.migrator[0].template[0].container[0].command) == "python -m parcel_core.manage migrate"
     error_message = "Schema creation must be a separate explicit job, not a web startup side effect."
+  }
+  assert {
+    condition = (
+      azurerm_container_app_job.migrator[0].location == azurerm_container_app_environment.this.location &&
+      azurerm_container_app_job.parcel_retention[0].location == azurerm_container_app_environment.this.location
+    )
+    error_message = "Parcel jobs must follow the actual Container Apps environment region, not the resource group region."
   }
 }
 
