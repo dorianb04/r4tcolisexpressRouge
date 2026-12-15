@@ -14,8 +14,9 @@ Foundry et Fabric ne constituent pas des jetons pour cette API. Aucun en-tete de
 principal ni secret partage ne contourne ces controles. Le seul transport du
 jeton utilisateur par APIM est soumis a la double validation decrite ci-dessous.
 
-Les roles d'application proposes ci-dessous doivent etre declares et attribues
-par **Dorian** ; le code ne cree aucune inscription ou attribution Entra.
+La racine Terraform `infra/ai-access` declare les roles ci-dessous. Leurs
+attributions restent explicites, approuvees par le proprietaire ; aucun role
+n'est deduit du RACI ni du compte utilise pour deployer.
 
 | POST | Role | Corps JSON |
 | --- | --- | --- |
@@ -151,7 +152,44 @@ ne sont pas interpretes ni utilises pour calculer des droits, prix ou dates.
 Leurs consommateurs metier doivent les valider et refuser leurs etats
 `unconfigured` ; la presence d'une politique active ne les rend pas configures.
 
-**Prerequis Entra a realiser par le proprietaire, sans mutation automatique :**
+### Provisionnement de l'identite IA
+
+`infra/ai-access` gere uniquement `r4t-ai-api` et son enterprise application,
+avec un etat AzureRM distinct (`dev-ai-access.tfstate`). Cette racine ne gere ni
+les identites `r4t-parcel-*`, ni les Container Apps existantes, ni le service APIM.
+Le principal Terraform est proprietaire explicite des deux nouveaux objets
+Entra. La configuration n'accorde aucun droit annuaire au principal Terraform.
+
+Elle declare les jetons v2, `api://<client-id>/access_as_user`, les roles
+utilisateur Support/Tour, la permission **deleguee** Power BI `Item.Execute.All`
+et la federation de l'UAMI API (son **object/principal ID**). Aucun secret client
+n'est cree. Declarer une permission ne donne ni consentement, ni droit Execute
+Fabric. `principal_roles={}` n'affecte aucun utilisateur ou groupe.
+
+L'enterprise application accepte les jetons MI sans role pour le transport APIM :
+ce n'est pas une autorisation d'appeler les fonctions IA. Le backend exige
+toujours l'object ID signe de la MI APIM exacte, puis verifie separement le vrai
+jeton utilisateur, son scope et son role Support/Tour. Ne pas activer
+`app_role_assignment_required` sans faire evoluer ce contrat MI.
+
+Initialiser cette racine avec le backend approuve et une cle distincte, puis
+appliquer le plan examine :
+
+```powershell
+terraform -chdir=infra\ai-access init -backend-config="<backend.hcl>" -backend-config="key=dev-ai-access.tfstate"
+terraform -chdir=infra\ai-access plan -var-file="<identite-ia.tfvars>" -out="<identite-ia.tfplan>"
+terraform -chdir=infra\ai-access apply "<identite-ia.tfplan>"
+```
+
+Le fichier prive reprend `terraform.tfvars.example` avec les vrais identifiants.
+Reporter la sortie `api_auth_audience` dans `api_auth_audience` de la racine
+infrastructure et dans l'audience du client utilisateur. Un client existant doit
+demander `api_scope`, dont l'ID de permission est expose par `api_scope_id` ;
+aucune inscription cliente n'est ajoutee implicitement.
+Ne pas appliquer globalement la racine infrastructure avec un etat partiel :
+identifier d'abord l'etat proprietaire des ressources deja deployees.
+
+**Prerequis restant sous le controle du proprietaire :**
 
 - l'application API monolocataire doit emettre des access tokens v2 et etre
   l'audience du jeton utilisateur echange ; `R4T_OBO_CLIENT_ID` est son client ID ;
@@ -171,8 +209,9 @@ Ces primitives sont documentees par Microsoft :
 [echange Fabric delegue](https://learn.microsoft.com/fabric/apps/fabric-authentication).
 Leur combinaison est implementee et testee hors ligne ; **aucun consentement,
 echange OBO distant, Execute utilisateur ou parcours Fabric de production n'est
-demontre par ces tests**. Le blocage courant est leur provisionnement/validation,
-plus les fournisseurs metier manquants, pas une pretendue lecture MI directe.
+demontre par ces tests**. Le consentement, Execute et la politique active restent
+a valider, comme les fournisseurs metier manquants ; une lecture MI directe
+ne les remplace pas.
 
 `EvidenceProvider.read(principal, kind, resource_id)` doit **autoriser l'acteur
 sur cette ressource avant de lire les donnees**, puis retourner
@@ -316,7 +355,7 @@ Azure de 300 reste une alerte, pas un plafond garanti. Ce niveau dispose d'un SL
 mais pas de l'integration reseau privee de Standard v2 : ce n'est pas une
 certification de production ni une promesse d'isolation reseau.
 
-**Etat distant : service Basic v2 provisionne, aucune API publiee.** La creation
+**Etat distant : service Basic v2 et identite IA provisionnes, aucune API publiee.** La creation
 Terraform ciblee de `azurerm_api_management.gateway[0]` a reussi en Sweden Central,
 avec son identite systeme. Le plan cible suivant ne propose aucun changement.
 Le point d'entree HTTPS repond `404 Resource not found`, ce qui est attendu tant
@@ -338,8 +377,35 @@ de completer le bootstrap ou l'adoption, plutot que repartir d'un etat vide.
 
 OIDC et variables GitHub n'ont volontairement pas ete installes pour ne pas
 declencher le CD global pendant cette operation. Conserver `apim_enabled = true`
-dans les prochaines executions sur cet etat. Renseigner l'inscription Entra API
-v2 et les prerequis Entra/Fabric, puis revoir le plan d'adoption avant le CD
+dans les prochaines executions sur cet etat.
+
+La racine `infra/ai-access` a cree ses quatre ressources dans
+`tfstate/dev-ai-access.tfstate`, sans modifier les applications metier :
+
+| Sortie | Valeur |
+| --- | --- |
+| `api_auth_audience` | `63a10b3a-7687-42a5-88ea-5d982d70067f` |
+| `api_scope` | `api://63a10b3a-7687-42a5-88ea-5d982d70067f/access_as_user` |
+| `api_scope_id` | `54889933-851e-5d3e-b17d-2b66495f5dfd` |
+
+L'application et l'enterprise application ont un proprietaire explicite, et la
+FIC designe la MI API existante. Aucune attribution utilisateur, aucun
+consentement Fabric ni client utilisateur n'a ete ajoute implicitement.
+Ces identifiants ne prouvent pas un parcours OBO ou IA fonctionnel.
+
+Le backend ACA `ca-api-clxp-dev-0f36` utilise encore
+`mcr.microsoft.com/dotnet/samples:aspnetapp`, pas l'image Python IA. Le
+deploiement amont `f38db3f` a cree le socle. Son etat est documente dans
+[`deploiement.md`, section 5](deploiement.md) :
+`.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian.
+Il faut obtenir cet etat et coordonner sa migration ; `dev.tfstate` ci-dessus
+ne le contient pas. Ne pas adopter ces ressources dans un second etat sans
+reprise coordonnee. Le host Python
+`api.main:app` reste egalement non compose tant que les vrais
+`EvidenceProvider`/`WarehouseProvider` ne sont pas raccordes.
+
+Reprendre d'abord l'etat proprietaire, configurer la vraie audience et les
+prerequis Entra/Fabric, puis revoir le plan d'adoption et de release avant le CD
 existant. Verifier ensuite les refus sans JWT/role/MI, les tailles et 429, puis
 un parcours delegue avec politique active et donnees metier autorisees.
 
