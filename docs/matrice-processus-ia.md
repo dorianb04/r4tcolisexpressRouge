@@ -4,6 +4,8 @@
 
 > Mise à jour ciblée du 16 décembre à 00 h 08 : corrections du prototype de chargement rapportées par sa session propriétaire (S5). Le statut reste partiel ; les autres processus conservent leur photographie initiale.
 
+> Mise à jour ciblée du 16 décembre à 00 h 18 : suivi/opérations publiés sur `main` à `0391e164b8c89a312bd23053ec0f9d12dba2cb28`, guide vérifié dans cette révision. Les processus 06, 09, 10, 12 et 14 passent en V : sous-périmètres testés localement, pas déploiement métier cloud. Les autres statuts restent ceux de la photographie initiale.
+
 ![Matrice des 24 processus métier : impact et effort, maturité hackathon et recommandations](images/matrice-processus-ia.svg)
 
 **[Ouvrir la source modifiable draw.io](matrice-processus-ia.drawio)** · [Image PNG](images/matrice-processus-ia.png) · [Visuel SVG vectoriel](images/matrice-processus-ia.svg) · [Données et preuves par processus](matrice-processus-ia.json) · [Analyse métier complète](analyse-metier-et-ia.md)
@@ -23,12 +25,12 @@ Les quatre quadrants adaptent le principe d'une matrice marketing sans reprendre
 
 | Code | Fond | Signification et limite |
 |---|---|---|
-| **I** | Vert | Processus livré et vérifié de bout en bout sur un périmètre explicite. **Aucun des 24 n'est classé ainsi à cet instant.** |
+| **I** | Vert | Réinvention du processus intégralement vérifiée sur le périmètre annoncé, y compris les intégrations nécessaires. **Aucun des 24 n'est classé ainsi à cet instant.** Cela n'exclut pas les parcours de démonstration locaux vérifiés décrits en S3. |
 | **V** | Bleu | Une brique ou un prototype a été exercé/testé. Le processus reste **partiel**, éventuellement local, non intégré ou non déployé. |
 | **C** | Ambre | Réalisation en cours signalée par une session ; pas de preuve de parcours complet. |
 | **N** | Gris | Réinvention non implémentée constatée dans le périmètre consulté ; peut être spécifiée ou exister sous forme de legacy. Ce n'est pas une preuve d'absence universelle. |
 
-**Bilan de cette photographie : 0 processus E2E vérifié, 5 avec une brique/prototype testé, 5 en cours, 14 non implémentés constatés.** Ces nombres décrivent le portefeuille, pas un pourcentage d'achèvement.
+**Bilan après mise à jour : 0 processus intégralement vérifié, 10 avec une brique/prototype testé, 0 au seul stade « en cours », 14 non implémentés constatés.** Des parcours locaux de bout en bout ont été vérifiés pour le suivi ; les intégrations cloud restent à valider. Les travaux partiels continuent malgré le passage en V. Ces nombres décrivent le portefeuille, pas un pourcentage d'achèvement.
 
 Le niveau V ne signifie jamais « conformité obtenue », « prêt pour la production » ou « résultat économique démontré ». Les vérifications locales de tests rapportées par les autres sessions sont attribuées à ces sessions ; elles n'ont pas toutes été rejouées ici.
 
@@ -41,7 +43,7 @@ Un processus peut être à la fois bleu ou ambre **et** recommandé. La recomman
 
 | Processus recommandé | Pourquoi | Prochain périmètre utile et condition |
 |---|---|---|
-| **14 — Suivi proactif · P1** | Gain rapide, dossier et portail déjà en construction. | Afficher un dernier fait prouvé, une estimation distincte de l'engagement et une prochaine action. Démontrer les changements dans l'application, sans notification à une personne réelle. |
+| **14 — Suivi proactif · P1** | Dossier, portail filtré et alerte de retard exercés localement. | Valider le déploiement et les intégrations réelles, en conservant la distinction entre faits, estimation et engagement ; sans notification à une personne réelle dans le démonstrateur. |
 | **10 — Remise au premier passage · P1** | Valeur directe pour le coût de service et la satisfaction. | Relier le choix autorisé du destinataire à la tentative et à sa preuve, plutôt que multiplier les écrans. |
 | **11 — Gestion des imprévus · P1** | Brique IA consultative déjà exercée et forte valeur du fil d'or. | Relier qualification, impact sur les colis, proposition faisable, approbation et information ; ne jamais confondre explication et replanification exécutée. |
 | **15 — Réclamations · P1** | Recherche documentaire, citations et garde déjà disponibles. | Réponse factuelle sur dossier fictif intégré ou transmission humaine complète. Ne pas revendiquer l'évaluation sur 46 mails tant que le corpus autorisé et ses labels humains manquent. |
@@ -60,15 +62,15 @@ Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motif
 | 03 | Promesse de livraison réalisable | N · P2 | Pas de promesse commerciale calculée avant acceptation ; dépend de capacités et règles fiables. |
 | 04 | Commande et préparation de l'envoi | N | Création legacy fournie, mais pas de prise de commande IA démontrée. |
 | 05 | Planification des enlèvements | N | Pas de planificateur conjoint de collectes démontré ; une opération de garde n'en tient pas lieu. |
-| 06 | Réception et contrôle | C | Garde/contrôles en construction ; vision et inspection physique automatiques non démontrées. |
+| 06 | Réception et contrôle | V | Réception, contrôle apparent et sortie exercés dans le navigateur local ; pas d'inspection physique automatique ou de déploiement métier vérifiés. |
 | 07 | Tri et stockage | N | Pas de moteur de tri ni d'emplacements WMS démontré. |
 | 08 | Chargement des véhicules | V · P1 | Prototype local testé ; quatre défauts corrigés selon S5 au 16/12 à 00 h 08. Toujours non déployé, sans commandes Fabric actives ni robot réel. |
-| 09 | Tournées et transferts | C | Mobility/Maps et propositions en cours ; pas de planification routière industrielle ni d'E2E vérifié. |
-| 10 | Livraison / premier passage | C · P1 | Remise et preuves en cours dans le chantier opérations/terrain. |
+| 09 | Tournées et transferts | V | Transferts, simulation GPS/ETA et propositions testés localement ; pas d'optimisation multi-arrêts, de trajet Maps réel ni d'Eventhouse vérifiés. |
+| 10 | Livraison / premier passage | V · P1 | Chargement/livraison avec photo décodée exercés localement ; pas de gain réel au premier passage mesuré. |
 | 11 | Gestion des imprévus | V · P1 | Qualification/explication IA exercées ; aucune action de replanification métier exécutée démontrée. |
-| 12 | Retours et refus | C | Opérations de retour en construction ; pas de collecte optimisée et intégrée démontrée. |
+| 12 | Retours et refus | V | Rappel, livraison refusée et retour approuvé/prouvé exercés localement ; pas de collecte optimisée démontrée. |
 | 13 | International et partenaires | N | Références documentaires présentes, pas de chaîne internationale automatisée démontrée. |
-| 14 | Suivi proactif | C · P1 | Tracking filtré et portail en construction, sans déploiement métier cloud observé. |
+| 14 | Suivi proactif | V · P1 | Portail à six rôles, filtrage client et alerte après bouchon simulé exercés localement ; cloud et Entra réel non vérifiés. |
 | 15 | Réclamations et support | V · P1 | Classification et brouillon ancré exercés ; envoi, intégration et évaluation du corpus complet manquants. |
 | 16 | Indemnisation et sinistres | N · P2 | Moteur SLA/indemnité complet non réalisé ; données financières et preuves nécessaires. |
 | 17 | Prévision de demande et capacité | N | La sélection saisonnière ne constitue pas une prévision de demande validée. |
@@ -98,7 +100,11 @@ Les aperçus de changements ont été consultés pour les sessions « Suivi coli
 
 ### S3 — Chantier suivi / opérations
 
-État explicitement communiqué par sa session pendant le recoupement : en cours, non livré ; modèles et persistance additive, opérations de garde/contrôle/chargement/remise/rappel/retour, lecture tracking filtrée, mobility et portail. Aucun test fonctionnel encore exécuté à cette minute, aucun déploiement métier Azure, aucune URL cloud fonctionnelle. Cette déclaration étaye le code en cours, pas sa correction.
+**Mise à jour du 16/12/2026 à 00 h 18 :** la session propriétaire rapporte la publication sur `main` de l'implémentation `3bbc2f7`, puis de la révision `0391e164b8c89a312bd23053ec0f9d12dba2cb28`. La récupération de `main` et la lecture du [guide technique à cette révision](https://github.com/dorianb04/r4tcolisexpressRouge/blob/0391e164b8c89a312bd23053ec0f9d12dba2cb28/docs/architecture-technique-colis.md) ont confirmé la publication et les limites documentées. Cette mise à jour remplace le constat initial « aucun test fonctionnel encore exécuté ».
+
+Operations, Tracking et Mobility séparés, portails à six rôles, garde/contrôles/transferts, photos privées, simulation GPS/retards, rappels et retours approuvés sont codés. La session rapporte **291 tests Python, dont 21 cas métier**, ainsi que 13 tests Terraform socle et un test Entra réussis. Parcours navigateur locaux rapportés : réception/contrôle/sortie, chargement/livraison avec photo décodée, bouchon et alerte, rappel avec livraison refusée puis retour approuvé/prouvé, client limité à son colis sans action opérationnelle. Ces tests n'ont pas été rejoués dans cette session.
+
+**Limites maintenues :** aucun déploiement métier Azure/Fabric effectué par ce chantier, aucune connexion Entra réelle, aucun trajet Maps réel ni ingestion Eventhouse vérifiés. Aucune optimisation multi-arrêts annoncée. Le résultat CI des images n'était pas confirmé lors du message ; ne pas en déduire une validation. Des parcours E2E locaux existent désormais : le maintien de V concerne l'incomplétude du processus et des intégrations, pas l'absence de toute démonstration locale de bout en bout.
 
 ### S4 — Chantier IA et gouvernance
 

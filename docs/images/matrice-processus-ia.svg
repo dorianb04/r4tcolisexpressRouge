@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1280" viewBox="0 0 1400 1280" role="img" aria-labelledby="title description">
 <title id="title">R4T — Matrice impact métier et effort de refonte</title>
-<desc id="description">24 processus. Zéro processus métier complet vérifié, cinq briques ou prototypes testés, cinq processus en cours et quatorze non implémentés constatés. Sept recommandations ont un contour violet. Les positions sont des estimations qualitatives, pas des mesures.</desc>
+<desc id="description">24 processus. Zéro processus intégralement vérifié, dix briques ou prototypes testés, zéro processus au seul stade en cours et quatorze non implémentés constatés. Des parcours locaux sont vérifiés, sans validation complète cloud. Sept recommandations ont un contour violet. Les positions sont des estimations qualitatives, pas des mesures.</desc>
 <rect width="1400" height="1280" fill="#FFFFFF"/>
 <text x="50" y="59.5" font-family="Arial, sans-serif" font-size="30" fill="#0F172A" font-weight="700" text-anchor="start">R4T · Où réinventer le métier avec l&#x27;IA ?</text>
 <text x="50" y="97.0" font-family="Arial, sans-serif" font-size="19" fill="#475569" font-weight="400" text-anchor="start">Impact métier potentiel × effort de refonte · portefeuille des 24 processus</text>
-<text x="50" y="129.0" font-family="Arial, sans-serif" font-size="16" fill="#64748B" font-weight="400" text-anchor="start">Photographie au 15/12/2026 · 23:35 +0100 · code + Azure/Fabric + sessions</text>
+<text x="50" y="129.0" font-family="Arial, sans-serif" font-size="16" fill="#64748B" font-weight="400" text-anchor="start">Photographie au 16/12/2026 · 00:18 +0100 (suivi) ; autres : 15/12 · 23:35 · code + Azure/Fabric + sessions</text>
 <rect x="50" y="150" width="1300" height="40" rx="12" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
-<text x="70" y="176.5" font-family="Arial, sans-serif" font-size="18" fill="#1E40AF" font-weight="700" text-anchor="start">0 processus E2E vérifié   /   5 briques testées   /   5 en cours   /   14 non implémentés constatés</text>
+<text x="70" y="176.5" font-family="Arial, sans-serif" font-size="18" fill="#1E40AF" font-weight="700" text-anchor="start">0 processus intégralement vérifié   /   10 briques testées   /   0 au seul stade en cours   /   14 non implémentés</text>
 <rect x="90" y="210" width="600" height="390" rx="12" fill="#FAFBFE" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="6 4" />
 <text x="110" y="243.0" font-family="Arial, sans-serif" font-size="19" fill="#0F172A" font-weight="700" text-anchor="start">LEVIERS IMMÉDIATS</text>
 <text x="110" y="271.0" font-family="Arial, sans-serif" font-size="15" fill="#64748B" font-weight="400" text-anchor="start">Impact fort · effort limité</text>
-<g><title>API tracking filtrée et portail suivi/tour/terrain en construction. Finaliser une prochaine action fiable sur événements prouvés ; notifications réelles exclues.</title><rect x="108" y="294" width="180" height="86" rx="10" fill="#FEF3C7" stroke="#7C3AED" stroke-width="3"/></g>
+<g><title>Mise à jour S3 du 16/12 à 00:18 : portail à six rôles, client limité à son colis et alerte après bouchon simulé exercés localement. Aucun déploiement métier Azure/Fabric, Entra réel ou notification externe vérifiés.</title><rect x="108" y="294" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#7C3AED" stroke-width="3"/></g>
 <text x="118" y="315" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">14  Suivi proactif</text>
-<text x="118" y="355" font-family="Arial,sans-serif" font-size="12" fill="#92400E">C · en cours</text>
+<text x="118" y="355" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · brique testée</text>
 <text x="118" y="371" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · GAIN RAPIDE</text>
 <g><title>Classification et brouillon avec recherche, citations, garde et audit exercés. Aucun envoi réel, corpus des 46 mails non évalué, raccordement au dossier requis.</title><rect x="298" y="294" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#7C3AED" stroke-width="3"/></g>
 <text x="308" y="315" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">15  Réclamations</text>
@@ -40,23 +40,23 @@
 <text x="1118" y="334" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">véhicules</text>
 <text x="1118" y="355" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · brique testée</text>
 <text x="1118" y="371" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · PROTOTYPE</text>
-<g><title>Mobility, Maps, positions simulées et propositions approuvées en cours. Aucun optimiseur routier industriel ni chaîne E2E vérifiée.</title><rect x="728" y="392" width="180" height="86" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/></g>
+<g><title>Mise à jour S3 du 16/12 à 00:18 : transferts, positions simulées, dérive ETA et propositions approuvées testés localement. Pas d&#x27;optimisation multi-arrêts annoncée, de trajet Azure Maps réel ni d&#x27;ingestion Eventhouse vérifiés.</title><rect x="728" y="392" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/></g>
 <text x="738" y="413" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">09  Tournées et</text>
 <text x="738" y="432" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">transferts</text>
-<text x="738" y="453" font-family="Arial,sans-serif" font-size="12" fill="#92400E">C · en cours</text>
-<g><title>Remise, contrôles et preuves dans le chantier opérations/terrain. Relier choix destinataire et exécution ; pas de bénéfice réel mesuré.</title><rect x="918" y="392" width="180" height="86" rx="10" fill="#FEF3C7" stroke="#7C3AED" stroke-width="3"/></g>
+<text x="738" y="453" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · brique testée</text>
+<g><title>Mise à jour S3 du 16/12 à 00:18 : chargement/livraison avec photo effectivement décodée et protections de rappel vérifiés dans le navigateur local selon la session propriétaire. Pas de service cloud opérationnel ni de gain au premier passage mesuré.</title><rect x="918" y="392" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#7C3AED" stroke-width="3"/></g>
 <text x="928" y="413" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">10  Remise premier</text>
 <text x="928" y="432" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">passage</text>
-<text x="928" y="453" font-family="Arial,sans-serif" font-size="12" fill="#92400E">C · en cours</text>
+<text x="928" y="453" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · brique testée</text>
 <text x="928" y="469" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · SERVICE</text>
 <g><title>Qualification et explication IA exercées sur scénarios fictifs. L&#x27;action métier de replanification n&#x27;est pas exécutée ; intégration opérations en cours.</title><rect x="1108" y="392" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#7C3AED" stroke-width="3"/></g>
 <text x="1118" y="413" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">11  Gestion des</text>
 <text x="1118" y="432" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">imprévus</text>
 <text x="1118" y="453" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · brique testée</text>
 <text x="1118" y="469" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · SOCLE IA</text>
-<g><title>Opérations de retour présentes dans le chantier suivi. La collecte optimisée des retours et le parcours complet ne sont pas prouvés.</title><rect x="728" y="490" width="180" height="86" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/></g>
+<g><title>Mise à jour S3 du 16/12 à 00:18 : rappel avec livraison refusée puis retour approuvé et prouvé exercés dans le navigateur local. Ni déploiement métier cloud ni collecte optimisée des retours démontrés.</title><rect x="728" y="490" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/></g>
 <text x="738" y="511" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">12  Retours et refus</text>
-<text x="738" y="551" font-family="Arial,sans-serif" font-size="12" fill="#92400E">C · en cours</text>
+<text x="738" y="551" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · brique testée</text>
 <g><title>Sélection saisonnière à distinguer d&#x27;une prévision de demande. Pas de modèle prédictif validé sur historique représentatif.</title><rect x="918" y="490" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
 <text x="928" y="511" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">17  Prévision et</text>
 <text x="928" y="530" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">capacité</text>
@@ -87,10 +87,10 @@
 <text x="738" y="725" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">02  Tarification et</text>
 <text x="738" y="744" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">devis</text>
 <text x="738" y="765" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non implémenté</text>
-<g><title>Garde et contrôles dans le chantier opérations. Aucun parcours E2E vérifié ni inspection physique automatique démontrée.</title><rect x="918" y="704" width="180" height="86" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/></g>
+<g><title>Mise à jour S3 du 16/12 à 00:18 : réception, contrôle apparent et sortie exercés dans le navigateur local selon le guide publié sur main 0391e164. Aucun déploiement métier Azure, connexion Entra réelle ou inspection physique automatique vérifiés.</title><rect x="918" y="704" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/></g>
 <text x="928" y="725" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">06  Réception et</text>
 <text x="928" y="744" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">contrôle</text>
-<text x="928" y="765" font-family="Arial,sans-serif" font-size="12" fill="#92400E">C · en cours</text>
+<text x="928" y="765" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · brique testée</text>
 <g><title>La garde et le chargement sont adjacents, mais aucun moteur de tri ou d&#x27;allocation d&#x27;emplacements WMS n&#x27;est démontré.</title><rect x="1108" y="704" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
 <text x="1118" y="725" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">07  Tri et stockage</text>
 <text x="1118" y="765" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non implémenté</text>
@@ -134,7 +134,7 @@
 <rect x="70" y="1112" width="23" height="23" rx="4" fill="#FFFFFF" stroke="#7C3AED" stroke-width="3"/>
 <text x="102" y="1128.5" font-family="Arial, sans-serif" font-size="16" fill="#7C3AED" font-weight="700" text-anchor="start">Contour violet = recommandé · P1 : consolider maintenant · P2 : préparer après le socle</text>
 <text x="70" y="1177.0" font-family="Arial, sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">Le fond décrit la réalisation ; le contour décrit une recommandation. Les deux informations sont indépendantes.</text>
-<text x="70" y="1197.0" font-family="Arial, sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">V = seulement le sous-périmètre testé décrit dans la notice. Ni processus complet, ni conformité globale.</text>
+<text x="70" y="1197.0" font-family="Arial, sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">V = sous-périmètre testé, avec parcours locaux vérifiés pour le suivi. Ni validation cloud, ni conformité globale.</text>
 <text x="70" y="1217.0" font-family="Arial, sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">Effort et impact sont des jugements relatifs ; pas des durées ni des gains mesurés. Ordre interne sans signification.</text>
 <text x="70" y="1237.0" font-family="Arial, sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">En bas ≠ inutile : fonctions nécessaires, moins différenciantes pour la crise R4T. Aucun « poids mort » affirmé.</text>
 </svg>
