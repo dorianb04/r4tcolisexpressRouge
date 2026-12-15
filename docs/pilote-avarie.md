@@ -1,0 +1,30 @@
+# Pilote avarie au dépôt
+
+Le pilote se lance depuis la CLI `r4t-ai` par un opérateur interne Entra. Il réutilise le déploiement Foundry `llm`, le conteneur Blob privé `preuves` et la base SQL Fabric `R4TColisExpress`. Il ne nécessite ni API supplémentaire, ni Redis, ni Eventstream. Il ne modifie pas les statuts logistiques, ne bloque pas une remise et n’envoie rien au client.
+
+## Préparation en dev
+
+1. Installer l’extra opérateur : `python -m pip install -e ".[damage-pilot]"`. Se connecter au tenant du hackathon avec Azure CLI et vérifier que le pilote cible bien R4T dev. Le pilote ne reçoit aucun secret ni jeton en argument.
+2. Le responsable SQL applique la [migration](../infra/fabric/migrations/001_avarie_pilote.sql) dans la base transactionnelle dev, pas dans le registre des paramètres ni dans le point de terminaison analytique. Elle ajoute un schéma indépendant et ne modifie ni les données ni les procédures historiques.
+3. Le responsable des accès attribue le rôle SQL `avarie_pilote_operateur` à l’utilisateur Entra dédié, puis renseigne `avarie_pilote.Perimetre` avec ses **colis de test autorisés** et son identifiant de connexion SQL exact (`ORIGINAL_LOGIN()`). Le rôle ne donne pas accès aux tables métier. L’opérateur a aussi besoin d’inférer sur le déploiement Foundry existant et de lire/écrire les preuves sous le préfixe `pilote-avarie/` dans Blob. Ne pas élargir les droits sur tout le compte de stockage pour cette démo.
+4. Configurer `R4T_DAMAGE_PILOT=dev`, `R4T_DAMAGE_FOUNDRY_ENDPOINT` (racine `https://<compte>.openai.azure.com`), `R4T_DAMAGE_FOUNDRY_DEPLOYMENT=llm`, `R4T_DAMAGE_BLOB_ENDPOINT` (racine HTTPS du compte Blob), `R4T_DAMAGE_SQL_SERVER` (serveur Fabric, `,1433` facultatif) et `R4T_DAMAGE_SQL_DATABASE` (nom physique de la base). En mode CLI, les identités doivent toutes provenir du tenant dev autorisé.
+
+## Démonstration
+
+```powershell
+r4t-ai damage-fixtures --output .ai-work\avarie-photos
+r4t-ai damage-preview --fixture torn
+
+$caseId = [guid]::NewGuid().ToString()
+$parcelId = 123 # Remplacer par l'Id entier du colis de test autorisé.
+r4t-ai damage-assess --case-id $caseId --parcel-id $parcelId --fixture torn
+r4t-ai damage-show --case-id $caseId
+r4t-ai damage-review --case-id $caseId --observation torn
+r4t-ai damage-show --case-id $caseId
+```
+
+Les quatre JPEG sont générés localement, sans étiquette, personne, donnée réelle ni EXIF. Seule l’image synthétique est transmise à Foundry, sans numéro de colis ni outil capable d’agir. Les labels de référence (`none_visible`, `crushed`, `torn`, `unusable`) décrivent des exemples construits pour le démonstrateur ; ils ne mesurent pas la précision sur le terrain.
+
+La suggestion initiale et le constat humain sont conservés séparément. Si Foundry échoue, la suggestion vaut `unavailable` et la revue humaine reste possible. Si le stockage de la preuve échoue, aucun résultat final n’est enregistré ; réessayer avec **le même identifiant de dossier, le même colis et la même image**. Le chemin Blob est déterminé par l’identifiant du dossier ; le SHA-256 de la preuve est consultable via `damage-show`, sans URL signée. Une validation humaine ne peut pas être écrasée par une seconde saisie.
+
+**Contrôles avant d’annoncer un pilote opérationnel :** refus d’un colis hors périmètre avant tout appel à Blob ou Foundry, preuve enregistrée sur le compte privé, absence de doublon après rejeu, cas où le modèle est indisponible, et validation persistée puis relue avec une identité opérateur à privilèges minimaux. Les tests de démonstration ne valident pas `FR-021` dans son intégralité.

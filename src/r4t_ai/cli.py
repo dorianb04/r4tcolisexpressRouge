@@ -4,6 +4,7 @@ import argparse
 import json
 import logging
 from pathlib import Path
+from uuid import UUID
 
 from .agents import AgentService
 from .audit import AuditJournal
@@ -43,10 +44,28 @@ def build_parser():
         command.add_argument("--input", type=Path, required=True)
         if name in ("draft-support", "explain-incident"):
             command.add_argument("--assistant-id", required=True)
+    from .damage_fixtures import FIXTURES
+    from .damage_pilot import Observation
+
+    fixtures = commands.add_parser("damage-fixtures")
+    fixtures.add_argument("--output", type=Path, required=True)
+    commands.add_parser("damage-preview").add_argument("--fixture", choices=FIXTURES, required=True)
+    assess = commands.add_parser("damage-assess")
+    assess.add_argument("--case-id", type=UUID, required=True)
+    assess.add_argument("--parcel-id", type=int, required=True)
+    assess.add_argument("--fixture", choices=FIXTURES, required=True)
+    review = commands.add_parser("damage-review")
+    review.add_argument("--case-id", type=UUID, required=True)
+    review.add_argument("--observation", choices=list(Observation), required=True)
+    commands.add_parser("damage-show").add_argument("--case-id", type=UUID, required=True)
     return parser
 
 
 def execute(args, client=None, settings=None):
+    if args.command.startswith("damage-"):
+        from .damage_pilot import execute_damage
+
+        return execute_damage(args)
     if args.command == "import-mailbox":
         if args.output.exists():
             raise FileExistsError("Choose a new export path; existing labels must not be overwritten.")
