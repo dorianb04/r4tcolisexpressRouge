@@ -41,7 +41,7 @@ variable "use_oidc" {
 }
 
 variable "apim_enabled" {
-  description = "Deploy the approved Basic v2 gateway; requires an Entra API registration and registered resource provider"
+  description = "Deploy the approved Basic v2 gateway; publishing the AI API additionally requires its Entra registration"
   type        = bool
   default     = false
 }
