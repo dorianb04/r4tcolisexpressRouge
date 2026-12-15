@@ -77,7 +77,8 @@ locals {
     try(azurerm_resource_group.this[0].location, null)
   )
 
-  ai_location = var.ai_location != "" ? var.ai_location : local.resource_group_location
+  ai_location             = var.ai_location != "" ? var.ai_location : local.resource_group_location
+  container_apps_location = var.container_apps_location != "" ? var.container_apps_location : local.resource_group_location
 
   tags = merge(
     var.tags,
