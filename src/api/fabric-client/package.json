@@ -1,0 +1,14 @@
+{
+  "name": "r4t-api-fabric-policy",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": { "node": ">=24 <25" },
+  "scripts": { "test": "node --test read-policy.test.mjs" },
+  "dependencies": {
+    "@microsoft/rayfin-auth": "2.1.0",
+    "@microsoft/rayfin-auth-provider-fabric": "2.1.0",
+    "@microsoft/rayfin-client": "2.1.0",
+    "@microsoft/rayfin-functions": "2.1.0"
+  }
+}

@@ -3,6 +3,9 @@
 Welcome to the Ready4Tech hackathon. Follow this guide to create your
 Microsoft Fabric environment and prepare the challenge data.
 
+For the team's AI/Search module, agent boundaries and Nora's RACI handoff, see
+[`docs/ia-nora.md`](./docs/ia-nora.md).
+
 ## Step 1: Deploy the environment
 
 - [Option 1: Deploy with Terraform](#option-1-deploy-with-terraform)

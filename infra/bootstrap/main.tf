@@ -10,6 +10,7 @@ locals {
   # Fournisseurs de ressources utilisés par infra/ (l'infrastructure ne les
   # enregistre pas elle-même : resource_provider_registrations = "none").
   resource_providers = [
+    "Microsoft.ApiManagement",
     "Microsoft.App",
     "Microsoft.CognitiveServices",
     "Microsoft.Consumption",

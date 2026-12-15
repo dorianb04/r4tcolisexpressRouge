@@ -14,10 +14,15 @@ locals {
   environment_variables = {
     for env, config in var.environments : env => merge(
       {
-        AZURE_CLIENT_ID        = azurerm_user_assigned_identity.deploy[env].client_id
-        RESOURCE_GROUP_NAME    = local.environment_resource_groups[env].name
-        FABRIC_CAPACITY_ADMINS = jsonencode(concat([azurerm_user_assigned_identity.deploy[env].principal_id], var.fabric_capacity_admin_upns))
-        TEAM_GROUP_OBJECT_ID   = var.team_group_object_id
+        AZURE_CLIENT_ID                 = azurerm_user_assigned_identity.deploy[env].client_id
+        RESOURCE_GROUP_NAME             = local.environment_resource_groups[env].name
+        FABRIC_CAPACITY_ADMINS          = jsonencode(concat([azurerm_user_assigned_identity.deploy[env].principal_id], var.fabric_capacity_admin_upns))
+        TEAM_GROUP_OBJECT_ID            = var.team_group_object_id
+        API_AUTH_AUDIENCE               = config.api_auth_audience
+        APIM_ENABLED                    = tostring(config.apim_enabled)
+        APIM_PUBLISHER_EMAIL            = config.apim_publisher_email
+        FABRIC_REGISTRY_BACKEND_URL     = config.fabric_registry_backend_url
+        FABRIC_REGISTRY_PUBLISHABLE_KEY = config.fabric_registry_publishable_key
       },
       # Adoption : la capacité, l'espace de travail et la base existants sont importés,
       # et l'identité de déploiement devient administratrice de l'espace de travail.

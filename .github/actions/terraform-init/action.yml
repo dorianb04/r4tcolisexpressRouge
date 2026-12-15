@@ -49,6 +49,11 @@ runs:
         export_if_set TF_VAR_team_group_object_id            "$(get TEAM_GROUP_OBJECT_ID)"
         export_if_set TF_VAR_events_api_url                  "$(get EVENTS_API_URL)"
         export_if_set TF_VAR_budget_contact_emails           "$(get BUDGET_CONTACT_EMAILS)"
+        export_if_set TF_VAR_api_auth_audience               "$(get API_AUTH_AUDIENCE)"
+        export_if_set TF_VAR_apim_enabled                    "$(get APIM_ENABLED)"
+        export_if_set TF_VAR_apim_publisher_email            "$(get APIM_PUBLISHER_EMAIL)"
+        export_if_set TF_VAR_fabric_registry_backend_url     "$(get FABRIC_REGISTRY_BACKEND_URL)"
+        export_if_set TF_VAR_fabric_registry_publishable_key "$(get FABRIC_REGISTRY_PUBLISHABLE_KEY)"
         {
           echo "TFSTATE_RG=$(get TFSTATE_RESOURCE_GROUP)"
           echo "TFSTATE_ACCOUNT=$(get TFSTATE_STORAGE_ACCOUNT)"

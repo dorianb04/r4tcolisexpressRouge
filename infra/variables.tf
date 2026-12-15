@@ -22,10 +22,74 @@ variable "tenant_id" {
   }
 }
 
+variable "api_auth_audience" {
+  description = "Audience of the team's Entra API registration; empty keeps the API unconfigured and not ready"
+  type        = string
+  nullable    = false
+  default     = ""
+
+  validation {
+    condition     = var.api_auth_audience == "" || can(regex("^(api://)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.api_auth_audience))
+    error_message = "The API audience must be its Entra client UUID or api://<UUID>, or empty before configuration."
+  }
+}
+
 variable "use_oidc" {
   description = "Authenticate with GitHub Actions OIDC (true in CI) instead of the Azure CLI (local runs)"
   type        = bool
   default     = false
+}
+
+variable "apim_enabled" {
+  description = "Deploy the approved Basic v2 gateway; requires an Entra API registration and registered resource provider"
+  type        = bool
+  default     = false
+}
+
+variable "apim_publisher_email" {
+  description = "Team publisher contact for APIM, supplied by environment configuration"
+  type        = string
+  nullable    = false
+  default     = ""
+}
+
+variable "fabric_registry_backend_url" {
+  description = "Exact dedicated registry AppBackend HTTPS URL, not its static hosting or parcel SQL endpoint"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.fabric_registry_backend_url == "" || can(regex("^https://[^/]+\\.pbidedicated\\.windows\\.net/", var.fabric_registry_backend_url))
+    error_message = "Use the dedicated registry AppBackend URL from Fabric deployment metadata."
+  }
+}
+
+variable "fabric_registry_publishable_key" {
+  description = "Public SDK routing key from the registry deployment, not an authorization credential"
+  type        = string
+  default     = ""
+}
+
+variable "apim_requests_per_minute" {
+  description = "Shared AI ingress limit; keep consistent with the downstream Decision quota"
+  type        = number
+  default     = 10
+
+  validation {
+    condition     = var.apim_requests_per_minute >= 1 && var.apim_requests_per_minute == floor(var.apim_requests_per_minute)
+    error_message = "The shared request limit must be a positive integer."
+  }
+}
+
+variable "apim_per_user_requests_per_minute" {
+  description = "Per-actor ingress limit, in addition to the shared AI request limit"
+  type        = number
+  default     = 5
+
+  validation {
+    condition     = var.apim_per_user_requests_per_minute >= 1 && var.apim_per_user_requests_per_minute == floor(var.apim_per_user_requests_per_minute)
+    error_message = "The per-user limit must be a positive integer."
+  }
 }
 
 # --- Nommage (CAF) --------------------------------------------------------------

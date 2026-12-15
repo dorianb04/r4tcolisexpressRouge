@@ -175,12 +175,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Wait for every application
-        # Une application déployée expose /healthz ; l'image provisoire répond sur /.
+        # L'API doit être prête, pas seulement vivante ; les autres applications
+        # conservent /healthz et l'image provisoire répond sur /.
         run: |
           failed=0
           for entry in $(jq -r 'to_entries[] | "\(.key)=\(.value)"' <<< "${R4T_URLS}"); do
             name="${entry%%=*}"; url="${entry#*=}"
             path="/"; [ -f "src/${name}/Dockerfile" ] && path="/healthz"
+            if [ "${name}" = "api" ] && [ -f src/api/Dockerfile ]; then path="/readyz"; fi
             ok=false
             for attempt in $(seq 1 30); do
               if [ "$(curl -s -o /dev/null -w '%{http_code}' "${url}${path}" || true)" = "200" ]; then ok=true; break; fi

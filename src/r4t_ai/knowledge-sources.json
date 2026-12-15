@@ -1,0 +1,53 @@
+{
+  "version": "2026-12-15.1",
+  "sources": [
+    {
+      "id": "sla",
+      "title": "Accord de niveau de service R4T",
+      "url": "https://www.r4tcolisexpress.com/documents/accord_niveau_de_service.md",
+      "expected_version": "1.0",
+      "category": "contract",
+      "quality_notes": ""
+    },
+    {
+      "id": "indemnisation",
+      "title": "Conditions d'indemnisation R4T",
+      "url": "https://www.r4tcolisexpress.com/documents/conditions_indemnisation.md",
+      "expected_version": "1.1",
+      "category": "contract",
+      "quality_notes": "Le modele ne calcule jamais lui-meme un montant ni une eligibilite."
+    },
+    {
+      "id": "vehicule",
+      "title": "Fiche Renault Master L3H2",
+      "archive": "Documents_v2.zip",
+      "member": "Renault Master.md",
+      "category": "vehicle_reference",
+      "quality_notes": "Son exemple final affirme a tort que 1200 kg respecte 1040 kg : ne pas utiliser cet exemple pour valider un chargement. Seul l'optimiseur applique les contraintes."
+    },
+    {
+      "id": "cmr",
+      "title": "Convention CMR et protocole de signature (1956)",
+      "archive": "Documents_v2.zip",
+      "member": "convention carriage.pdf",
+      "category": "legal_reference",
+      "quality_notes": "Texte fourni de 1956 : ne pas presumer que tous les amendements et plafonds actuels sont inclus. Applicabilite a confirmer humainement."
+    },
+    {
+      "id": "upu",
+      "title": "Convention postale universelle et protocole final fournis",
+      "archive": "Documents_v2.zip",
+      "member": "conventionAndFinalProtocolAdopted.pdf",
+      "category": "legal_reference",
+      "quality_notes": "Reference documentaire seulement ; edition et applicabilite a confirmer avant une decision juridique."
+    },
+    {
+      "id": "montreal-statut",
+      "title": "Convention de Montreal 1999 - etat des ratifications fourni",
+      "archive": "Documents_v2.zip",
+      "member": "icao convention.pdf",
+      "category": "legal_reference",
+      "quality_notes": "Ce fichier est un etat des parties et ratifications, PAS le texte complet des regles d'indemnisation de la convention."
+    }
+  ]
+}

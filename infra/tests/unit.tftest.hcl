@@ -18,6 +18,27 @@ mock_provider "azurerm" {
   mock_resource "azurerm_log_analytics_workspace" {
     defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.OperationalInsights/workspaces/log" }
   }
+  mock_resource "azurerm_application_insights" {
+    defaults = {
+      id                = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Insights/components/appi"
+      connection_string = "InstrumentationKey=00000000-0000-0000-0000-00000000000e;IngestionEndpoint=https://swedencentral-0.in.applicationinsights.azure.com/"
+    }
+  }
+  mock_resource "azurerm_api_management" {
+    defaults = {
+      id          = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.ApiManagement/service/apim-test"
+      gateway_url = "https://apim-test.azure-api.net"
+      identity = {
+        principal_id = "00000000-0000-0000-0000-00000000000f"
+        tenant_id    = "00000000-0000-0000-0000-000000000002"
+      }
+    }
+  }
+  mock_resource "azurerm_api_management_logger" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.ApiManagement/service/apim-test/loggers/r4t-application-insights"
+    }
+  }
   mock_resource "azurerm_storage_account" {
     defaults = {
       id                    = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Storage/storageAccounts/st"
@@ -106,6 +127,66 @@ variables {
   fabric_capacity_admins = ["00000000-0000-0000-0000-000000000003"]
 }
 
+run "governed_ai_gateway_preserves_backend_boundary" {
+  command = apply
+
+  variables {
+    apim_enabled                    = true
+    apim_publisher_email            = "platform@example.test"
+    api_auth_audience               = "00000000-0000-0000-0000-000000000010"
+    fabric_registry_backend_url     = "https://swedencentral.pbidedicated.windows.net/v1/tenants/registry/BaaSService/"
+    fabric_registry_publishable_key = "public-test-routing-key"
+  }
+
+  assert {
+    condition     = azurerm_api_management_api.ai[0].service_url == "${local.api_backend_url}/ai" && azurerm_api_management_api.ai[0].path == "ai"
+    error_message = "The AI prefix must be applied once, without routing the gateway back to itself."
+  }
+  assert {
+    condition     = local.api_url == local.api_backend_url && output.api_gateway_url == "https://apim-test.azure-api.net"
+    error_message = "Publishing Nora's AI routes must not reroute the other teams' business/tracking API."
+  }
+  assert {
+    condition = alltrue([
+      for expected in [
+        { name = "R4T_REQUIRE_APIM", value = "true" },
+        { name = "R4T_APIM_PRINCIPAL_ID", value = "00000000-0000-0000-0000-00000000000f" },
+        { name = "R4T_OBO_CLIENT_ID", value = "00000000-0000-0000-0000-000000000010" },
+        { name = "R4T_FABRIC_PUBLISHABLE_KEY", value = "public-test-routing-key" },
+      ] : anytrue([for env in azurerm_container_app.this["api"].template[0].container[0].env : env.name == expected.name && env.value == expected.value])
+    ])
+    error_message = "ACA must receive the gateway trust anchor and delegated Fabric configuration."
+  }
+  assert {
+    condition     = azurerm_role_assignment.this["apim-metrics-publisher"].scope == azurerm_application_insights.this.id && azurerm_api_management_logger.ai[0].application_insights[0].identity_client_id == "SystemAssigned"
+    error_message = "Gateway telemetry must use its identity and a resource-scoped ingestion role."
+  }
+}
+
+run "rejects_unconfigured_gateway" {
+  command = plan
+
+  variables {
+    apim_enabled = true
+  }
+
+  expect_failures = [azurerm_api_management.gateway]
+}
+
+run "rejects_inconsistent_gateway_limits" {
+  command = plan
+
+  variables {
+    apim_enabled                      = true
+    apim_publisher_email              = "platform@example.test"
+    api_auth_audience                 = "00000000-0000-0000-0000-000000000010"
+    apim_requests_per_minute          = 5
+    apim_per_user_requests_per_minute = 6
+  }
+
+  expect_failures = [azurerm_api_management.gateway]
+}
+
 run "naming_follows_caf_and_azure_limits" {
   command = apply
 
@@ -183,6 +264,11 @@ run "security_baseline_without_keys" {
   assert {
     condition     = azurerm_cognitive_account.foundry.local_auth_enabled == false && azurerm_maps_account.this.local_authentication_enabled == false && azurerm_search_service.this[0].local_authentication_enabled == false
     error_message = "Foundry, Maps and AI Search must use Entra ID only."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.this["project-foundry-user"].principal_id == azurerm_cognitive_account_project.this.identity[0].principal_id && azurerm_role_assignment.this["project-foundry-user"].scope == azurerm_cognitive_account.foundry.id
+    error_message = "The project identity must be authorized on its parent Foundry account to call its models."
   }
 
   assert {
