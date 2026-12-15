@@ -27,7 +27,7 @@ model_deployments = {
     model_name    = "gpt-6-luna"
     model_version = "2026-09-22"
     model_format  = "OpenAI"
-    sku_name      = "GlobalStandard"
+    sku_name      = "DataZoneStandard"
     capacity      = 50
   }
   "decision" = {
@@ -47,3 +47,12 @@ model_deployments = {
 }
 
 budget_amount = 300
+
+# --- Déploiement local du 15/12/2026 (adoption de l'existant) ----------------
+
+# Sweden Central n'acceptait plus de nouvel environnement Container Apps.
+container_apps_location = "francecentral"
+
+# Foundry, son projet, ses modèles et AI Search existaient avant le code : importés.
+# Les rôles du bootstrap IA ont été recréés à l'identique le 16/12 (portée en minuscules).
+import_existing_ai_resources = true

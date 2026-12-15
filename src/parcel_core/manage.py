@@ -1,0 +1,152 @@
+"""Explicit, additive schema deployment and isolated demonstration data."""
+
+import argparse
+import os
+import uuid
+from datetime import timedelta
+
+from sqlalchemy import text
+
+from parcel_core.database import Access, Base, Parcel, Route, engine_for, now, sessions_for
+from parcel_core.settings import Settings
+
+
+def migrate(engine):
+    Base.metadata.create_all(engine)
+
+
+def grant_sql_permissions(engine, client_ids):
+    if engine.dialect.name != "mssql":
+        raise ValueError("SQL grants require Fabric SQL")
+    writable = {
+        "operations": {
+            "r4t_parcel",
+            "r4t_event",
+            "r4t_transfer",
+            "r4t_constraint",
+            "r4t_exception",
+            "r4t_proof",
+            "r4t_outbox",
+        },
+        "mobility": {"r4t_route", "r4t_position", "r4t_proposal", "r4t_outbox"},
+        "tracking": set(),
+        "collector": {"r4t_incident"},
+        "simulator": {"r4t_outbox", "r4t_position"},
+    }
+    with engine.begin() as connection:
+        for component, tables in writable.items():
+            client_id = uuid.UUID(client_ids[component])
+            name = f"r4t-{component}"
+            sid = connection.scalar(
+                text("SELECT sid FROM sys.database_principals WHERE name=:name"), {"name": name}
+            )
+            if sid is not None and bytes(sid) != client_id.bytes_le:
+                raise ValueError(f"Existing SQL principal {name} has a different SID")
+            if sid is None:
+                connection.execute(
+                    text(f"CREATE USER [{name}] WITH SID=0x{client_id.bytes_le.hex()}, TYPE=E")
+                )
+            for table in Base.metadata.tables:
+                # Identifiers come only from the fixed model and component allowlist.
+                connection.execute(text(f"GRANT SELECT ON OBJECT::dbo.[{table}] TO [{name}]"))
+                if table in tables:
+                    verbs = (
+                        "UPDATE, DELETE" if component == "simulator" else "INSERT, UPDATE, DELETE"
+                    )
+                    connection.execute(text(f"GRANT {verbs} ON OBJECT::dbo.[{table}] TO [{name}]"))
+
+
+def seed(engine, settings, bindings=None):
+    from mobility.maps import route
+
+    with sessions_for(engine)() as session:
+        if not session.get(Route, "DEMO-TOUR"):
+            points, duration, source = route(settings, [(0.6848, 47.3941), (0.7200, 47.4100)])
+            session.add(
+                Route(
+                    id="DEMO-TOUR",
+                    truck="DEMO-T12",
+                    geometry=points,
+                    duration_seconds=duration,
+                    source=source,
+                )
+            )
+            session.flush()
+        route_record = session.get(Route, "DEMO-TOUR")
+        for key in ["DEMO-001", "DEMO-002", "DEMO-003"]:
+            if not session.get(Parcel, key):
+                session.add(
+                    Parcel(
+                        id=key,
+                        warehouse="DEMO-TOURS",
+                        reference_eta=now() + timedelta(seconds=route_record.duration_seconds),
+                        contract_due=now() + timedelta(days=3),
+                    )
+                )
+        session.flush()
+        principals = (
+            bindings
+            if bindings is not None
+            else {
+                "demo-client": ("parcel", "DEMO-001"),
+                "demo-sender": ("parcel", "DEMO-001"),
+                "demo-workshop": ("warehouse", "DEMO-TOURS"),
+                "demo-driver": ("tour", "DEMO-TOUR"),
+            }
+        )
+        for subject, (kind, resource) in principals.items():
+            if not session.get(Access, (subject, kind, resource)):
+                session.add(Access(subject=subject, kind=kind, resource=resource))
+        session.commit()
+
+
+def import_existing(engine):
+    if engine.dialect.name != "mssql":
+        raise ValueError("Import requires the existing Fabric transactional SQL database")
+    with sessions_for(engine)() as session:
+        rows = session.execute(
+            text("SELECT Id, CONVERT(varchar(36), C01) AS Tracking, EntrepotId FROM dbo.Colis")
+        ).mappings()
+        count = 0
+        for row in rows:
+            if not session.get(Parcel, row["Tracking"]):
+                session.add(
+                    Parcel(
+                        id=row["Tracking"],
+                        source_id=row["Id"],
+                        warehouse=str(row["EntrepotId"] or "À confirmer"),
+                        stage="À réconcilier",
+                        holder="Historique existant — à réconcilier",
+                        reference_eta=None,
+                        contract_due=None,
+                    )
+                )
+                count += 1
+        session.commit()
+        return count
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", choices=["migrate", "seed", "import-existing"])
+    args = parser.parse_args()
+    settings = Settings.from_env()
+    engine = engine_for(settings)
+    if args.command == "migrate":
+        migrate(engine)
+        if os.getenv("R4T_SQL_CLIENT_IDS"):
+            import json
+
+            grant_sql_permissions(engine, json.loads(os.environ["R4T_SQL_CLIENT_IDS"]))
+    elif args.command == "seed":
+        import json
+
+        bindings = json.loads(os.getenv("R4T_DEMO_BINDINGS", "{}"))
+        seed(engine, settings, bindings if settings.environment != "local" else None)
+    else:
+        print(f"Imported {import_existing(engine)} parcels; no legacy states overwritten")
+    engine.dispose()
+
+
+if __name__ == "__main__":
+    main()

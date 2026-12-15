@@ -1,7 +1,13 @@
 # Architecture technique — R4T Colis Express
 
+> **Mise en œuvre du démonstrateur :** le [guide des API et portails colis](architecture-technique-colis.md)
+> précise la séparation Operations / Tracking / Mobility derrière l'APIM partagé,
+> le parcours local et les prérequis cloud. Les schémas ci-dessous décrivent la cible
+> initiale ; ils ne constituent pas une preuve de déploiement.
+
 > Version 0.1 du 15/12/2026, établie à partir de la spécification 0.3.0 (`docs/specification.md`).
 > Schéma 0.2 du 15/12/2026, aligné sur le Terraform (`infra/`) et la matrice RACI (`docs/raci.md`) : `docs/architecture.drawio` (source modifiable), rendu en `docs/images/architecture.svg` et `docs/images/architecture.png`. Il porte six principes, les frontières de confiance, le fil d'or numéroté et, sur chaque brique, la personne redevable (A) avec son numéro d'activité.
+> État de l'environnement, actions restantes et procédures : [`exploitation.md`](exploitation.md). Le schéma est à redessiner selon le démonstrateur (action P1-20).
 
 ![Architecture de la tour de contrôle des décisions](images/architecture.png)
 
@@ -24,7 +30,9 @@ Décidés par l'équipe le 15/12/2026 (journal, D-018).
 - chaque modification crée une nouvelle version, sans régénérer le code ;
 - l'application est interne, en SSO Fabric, avec des règles d'accès par rôle ;
 - elle n'écrit que dans sa propre base, jamais dans la base de référence ;
-- l'API lit la version active, et chaque décision journalisée cite la version utilisée (NFR-008).
+- l'API lit la version active **au nom de l'utilisateur connecté** (jeton délégué), jamais avec son identité managée : le mécanisme des traitements sans utilisateur reste à décider (action P1-9). Chaque décision journalisée cite la version utilisée (NFR-008).
+
+Le registre est déployé dans Fabric depuis le 15/12 ; son état et son authentification sont décrits dans [`registre-parametres.md`](registre-parametres.md).
 
 Rayfin reste hors du chemin des colis, pour trois raisons ([documentation Fabric Apps](https://learn.microsoft.com/fabric/apps/overview), [fonctions et ressources externes](https://learn.microsoft.com/fabric/apps/functions-connect-external-resources)) :
 
@@ -32,12 +40,20 @@ Rayfin reste hors du chemin des colis, pour trois raisons ([documentation Fabric
 - ses fonctions appellent les ressources externes sous l'identité du propriétaire de l'élément, et seulement pour SQL, le stockage, Fabric, Foundry ou Azure DevOps : elles ne peuvent pas appeler notre API métier avec l'identité de l'utilisateur ;
 - Microsoft la déconseille pour les procédures stockées et les transactions en plusieurs étapes, qui sont au cœur de la base existante et des approbations.
 
+**Décidé le 16/12 par le responsable technique (RACI 2.1), à consigner au journal : l'APIM partagée sert aussi d'AI gateway vers Foundry.** Le démonstrateur la place déjà devant les API Operations, Tracking et Mobility et devant l'API IA `/ai`, avec jeton Entra, rôles et quotas d'appels (voir le [guide du démonstrateur](architecture-technique-colis.md) et l'[intégration IA](integration-api-ia.md)). Elle porte en plus les appels de nos API vers Foundry ([capacités d'AI gateway d'API Management](https://learn.microsoft.com/azure/api-management/genai-gateway-capabilities)) :
+
+- **Agents et Decision-1.1 :** limites d'appels et métriques par appelant sur les appels aux agents (API Responses) et à Microsoft-Decision-1.1, dont la route est propre à Foundry.
+- **Plafond de jetons des agents :** ces appels au modèle se font à l'intérieur de Foundry, hors de portée d'une passerelle placée devant notre API. Le plafond n'est possible que par l'[intégration « AI gateway » de Foundry](https://techcommunity.microsoft.com/blog/AppsonAzureBlog/microsoft-foundry-now-has-an-ai-gateway-control-plane-%E2%80%94-what-changes-for-app-ser/4538320), récente et à tester.
+- **Embeddings :** ils ne servent qu'à l'indexation et à AI Search, et restent hors de la passerelle.
+- **Coût :** la même instance Basic v2, soit environ 6,5 USD par jour pour l'ensemble de l'APIM.
+
 ## Composants
 
 - **Utilisateurs et canaux :** la tour de contrôle, les agents de quai et les chauffeurs (application mobile), les destinataires et expéditeurs (page de suivi), le support, les partenaires (API) et les applications existantes.
 - **Azure, notre application :**
   - trois **applications web**, une par frontière de confiance : `tour` (tour de contrôle, superviseurs, support ; Entra ID), `terrain` (chauffeurs et agents de quai, sur mobile ; Entra ID) et `suivi` (page publique, par numéro de suivi) ;
   - l'**API métier**, seule porte d'écriture : elle vérifie le jeton, le rôle et le droit sur le colis demandé, et tient le dossier de preuve et l'API partenaires ;
+  - l'**APIM partagée** : porte d'entrée de toutes les API (jeton Entra, rôles, quotas) et AI gateway vers Foundry, décidée mais pas encore activée ;
   - le **moteur de décisions**, qui porte le registre des décisions et applique les règles et les seuils de la version active des paramètres ;
   - l'**optimiseur de tournées** ;
   - le **collecteur d'imprévus** et le **simulateur de flotte** ;
@@ -52,7 +68,8 @@ Rayfin reste hors du chemin des colis, pour trois raisons ([documentation Fabric
 - **Microsoft Fabric :**
   - **Eventstream** et **Eventhouse** pour les positions des camions, conservées un jour ;
   - la **base SQL**, système de référence ;
-  - **Fabric Apps** (Rayfin), le registre des paramètres versionnés, lu par l'API ;
+  - **Fabric Apps** (Rayfin), le registre des paramètres versionnés, lu par l'API au nom de l'utilisateur connecté ;
+  - l'élément **Fabric Maps** `r4t-tour-de-controle`, dont le rôle face à la carte du portail Tour reste à décider (action P1-10) ;
   - l'**agent de données** (Fabric IQ) ;
   - un **tableau de bord du SLA** (Power BI, tranche 5).
 - **Externe et Microsoft 365 :** l'API d'imprévus des coachs, le site du client (SLA et barème), la boîte mail du client.
@@ -127,18 +144,9 @@ Un colis n'est pas qu'un volume : chaque décision combine plusieurs de ses dime
 
 Spécification et critères d'acceptation, puis agents GitHub Copilot et HVE, tests d'acceptation en intégration continue, déploiement par Terraform, et journal des décisions. C'est la symétrie du récit : nous construisons comme R4T décide.
 
-## À vérifier pendant la première heure
+## Vérifications et écarts
 
-- Connexion au tenant du hackathon, avec tenant et souscription cibles fixés explicitement : le poste de travail est connecté par défaut à un autre tenant, et le Terraform lit le tenant dans le compte connecté (D-019).
-- Accès à Foundry et à Microsoft-Decision-1.1 dans la souscription (région Sweden Central).
-- Crédits Work IQ ; à défaut, Microsoft Graph.
-- Eventstream et Eventhouse sur la capacité F4.
-- Fabric Apps (Rayfin) activé sur le tenant, et sa consommation sur la capacité F4.
-- Compte Azure Maps.
-- Clé de l'API d'imprévus, communiquée le jour J.
+Les vérifications de la première heure et les écarts à reporter dans la spécification sont suivis dans la liste unique d'[`exploitation.md`](exploitation.md) (§ 2), chacun avec son responsable. Le 16/12 :
 
-## Écarts à reporter dans la spécification (prochaine itération)
-
-- Relever la fragilité et l'empilabilité à la prise en charge (règles de chargement du camion).
-- Distinguer l'adresse d'enlèvement de l'adresse de l'expéditeur.
-- Trancher les usages supplémentaires des modèles de décision (P-018).
+- **Vérifié :** les accès à Foundry et à Microsoft-Decision-1.1. Eventstream, Eventhouse, Fabric Apps et le compte Azure Maps sont créés.
+- **Encore ouvert :** l'accès aux mails (P1-13), la clé de l'API d'imprévus (P0-12), la latence de la carte (P1-11) et les écarts à reporter dans la spécification (P1-19).

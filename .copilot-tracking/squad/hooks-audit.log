@@ -1,1 +1,3 @@
 2026-12-15T17:49:14Z notification-shaped command observed (postToolUse backstop, not the enforcement path) [bindingId=unbound]
+2026-12-15T23:00:23Z notification-shaped command observed (postToolUse backstop, not the enforcement path) [bindingId=gh-work-main targetFingerprint=sha256:f0b716c09acecbe03a5350d5a95d1800f4ac07bc4478e23b1e944f9d53062c2a]
+2026-12-15T23:26:12Z notification-shaped command BLOCKED (connection-binding-ambiguous) [bindingId=unbound]

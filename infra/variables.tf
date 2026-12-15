@@ -175,6 +175,12 @@ variable "import_existing_fabric_capacity" {
   default     = false
 }
 
+variable "import_existing_ai_resources" {
+  description = "Import the Foundry account, its model deployments and AI Search already created by hand under the CAF names"
+  type        = bool
+  default     = false
+}
+
 variable "existing_fabric_capacity_id" {
   description = "Fabric ID (GUID) of the adopted capacity; avoids the lookup by name, which only works for capacity administrators"
   type        = string
@@ -359,9 +365,15 @@ variable "ai_search_enabled" {
 }
 
 variable "maps_location" {
-  description = "Location of the Azure Maps account used for routing and ETAs (Azure Maps is a geographic service: westeurope keeps data in the EU)"
+  description = "Location of the Azure Maps account used for routing and ETAs (Azure Maps is a geographic service; westeurope no longer accepts new accounts)"
   type        = string
-  default     = "westeurope"
+  default     = "northeurope"
+}
+
+variable "container_apps_location" {
+  description = "Location of the Container Apps environment and jobs; empty means the deployment location (swedencentral was out of capacity on 2026-12-15)"
+  type        = string
+  default     = ""
 }
 
 # --- Coûts ----------------------------------------------------------------------
@@ -382,4 +394,10 @@ variable "budget_start_date" {
   description = "First day of the first budget month (RFC 3339)"
   type        = string
   default     = "2026-12-01T00:00:00Z"
+}
+
+variable "existing_role_assignment_ids" {
+  description = "Role assignments created outside Terraform, keyed like local.role_assignments, imported instead of recreated"
+  type        = map(string)
+  default     = {}
 }
