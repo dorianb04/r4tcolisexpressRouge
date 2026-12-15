@@ -278,8 +278,13 @@ terraform -chdir=infra\parcel-access test
 Les contrats APIM JSON sont générés depuis les vraies routes FastAPI par
 `tools\export_parcel_openapi.py` ; les régénérer après modification d'API.
 Les tests Terraform utilisent des fournisseurs simulés, sans créer de ressources.
-Les builds Docker et les comportements des services Azure restent à confirmer par
-le CI/CD : un contrôle statique ne vaut pas exécution d'image ou déploiement.
+Les dix images sont construites et leurs imports Python vérifiés en CI.
+Le [run de validation de la livraison](https://github.com/dorianb04/r4tcolisexpressRouge/actions/runs/49672854829)
+confirme les jobs `app-tests` et `terraform-static`. Son statut global reste en
+échec sur les contrôles Checkov préexistants du stockage, non neutralisés ici.
+Cela ne valide pas les identités, les flux ou le fonctionnement des services en
+cloud. Le CD s'arrête actuellement avant Terraform faute de variable
+`AZURE_CLIENT_ID` dans l'environnement GitHub `dev`.
 
 La rétention existante des positions reste d'un jour. Un job Terraform autonome
 nettoie les positions SQL et les payloads GPS de l'outbox toutes les quinze minutes,
@@ -287,5 +292,4 @@ indépendamment du simulateur et de l'API des coachs. L'expiration de messages n
 publiés est signalée sans conserver leurs coordonnées. Ce n'est pas une purge exactement à
 la fin de chaque tournée et doit être challengée avec les coachs. Les preuves et le
 journal métier ont un cycle différent ; ne pas les purger comme des positions GPS.
-Les contrôles Checkov préexistants signalés sur le stockage ne sont pas neutralisés
-par ce lot. Le démonstrateur utilise uniquement des données synthétiques.
+Le démonstrateur utilise uniquement des données synthétiques.
