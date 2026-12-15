@@ -44,6 +44,7 @@ def build_parser():
         command.add_argument("--input", type=Path, required=True)
         if name in ("draft-support", "explain-incident"):
             command.add_argument("--assistant-id", required=True)
+    from .damage_claims import CLAIMS
     from .damage_fixtures import FIXTURES
     from .damage_pilot import Observation
 
@@ -58,6 +59,12 @@ def build_parser():
     review.add_argument("--case-id", type=UUID, required=True)
     review.add_argument("--observation", choices=list(Observation), required=True)
     commands.add_parser("damage-show").add_argument("--case-id", type=UUID, required=True)
+    claim = commands.add_parser("damage-claim")
+    claim.add_argument("--claim-id", type=UUID, required=True)
+    claim.add_argument("--parcel-id", type=int, required=True)
+    claim.add_argument("--scenario", choices=CLAIMS, required=True)
+    claim.add_argument("--evidence-case", type=UUID)
+    commands.add_parser("damage-support-queue")
     return parser
 
 

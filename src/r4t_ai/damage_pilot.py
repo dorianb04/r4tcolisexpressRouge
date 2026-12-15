@@ -13,8 +13,10 @@ from azure.core.exceptions import AzureError, ResourceExistsError
 from azure.storage.blob import BlobServiceClient, ContentSettings
 from requests import RequestException
 
+from .damage_claims import escalate_damage
 from .damage_fixtures import fixture_image
-from .settings import COGNITIVE_SCOPE
+from .decisions import DecisionService
+from .settings import COGNITIVE_SCOPE, Settings
 from .transport import AzureTransport, default_credential
 
 LOGGER = logging.getLogger(__name__)
@@ -120,14 +122,18 @@ class PilotSql:
             "Encrypt=yes;TrustServerCertificate=no;"
         )
 
-    def _execute(self, command, *params):
+    def _query(self, command, params, *, many=False):
         from mssql_python import connect
 
         with connect(self.connection_string, timeout=10) as conn:
             with conn.cursor() as cursor:
                 cursor.execute(command, params)
-                result = cursor.fetchone()
+                result = cursor.fetchall() if many else cursor.fetchone()
             conn.commit()
+        return result
+
+    def _execute(self, command, *params):
+        result = self._query(command, params)
         if result is None:
             raise RuntimeError("The SQL pilot did not return a case.")
         return result
@@ -150,6 +156,25 @@ class PilotSql:
             "parcel_id", "photo_sha256", "suggestion", "model", "prompt_version",
             "human_observation", "opened_utc", "validated_utc",
         ), row, strict=True))
+
+    def claim_exists(self, *key):
+        return bool(self._execute(
+            "DECLARE @Exists bit; EXEC avarie_pilote.PreparerReclamation ?, ?, ?, ?, "
+            "@Exists OUTPUT; SELECT @Exists;", *key,
+        )[0])
+
+    def enqueue_claim(self, *params):
+        row = self._execute("EXEC avarie_pilote.EscaladerReclamation ?, ?, ?, ?, ?, ?, ?, ?", *params)
+        return dict(zip(("claim_id", "motif", "reason"), row, strict=True))
+
+    def support_queue(self):
+        return [
+            dict(zip((
+                "claim_id", "parcel_id", "scenario", "motif", "reason", "evidence_case",
+                "opened_utc",
+            ), row, strict=True))
+            for row in self._query("EXEC avarie_pilote.FileSupport", (), many=True)
+        ]
 
 
 class PilotProofs:
@@ -192,6 +217,15 @@ def execute_damage(args):
         return write_fixtures(args.output)
     if os.environ.get("R4T_DAMAGE_PILOT") != "dev":
         raise ValueError("Enable this operator tool explicitly for the dev pilot.")
+    if args.command in ("damage-claim", "damage-support-queue"):
+        sql = PilotSql(os.environ["R4T_DAMAGE_SQL_SERVER"], os.environ["R4T_DAMAGE_SQL_DATABASE"])
+        if args.command == "damage-support-queue":
+            return {"status": "human_review", "items": sql.support_queue(), "synthetic": True}
+        return escalate_damage(
+            sql, DecisionService(AzureTransport(), Settings.from_env()),
+            claim_id=args.claim_id, parcel_id=args.parcel_id, scenario=args.scenario,
+            evidence_case=args.evidence_case,
+        )
     if args.command in ("damage-review", "damage-show"):
         sql = PilotSql(os.environ["R4T_DAMAGE_SQL_SERVER"], os.environ["R4T_DAMAGE_SQL_DATABASE"])
         if args.command == "damage-show":

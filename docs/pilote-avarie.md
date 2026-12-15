@@ -28,3 +28,17 @@ Les quatre JPEG sont générés localement, sans étiquette, personne, donnée r
 La suggestion initiale et le constat humain sont conservés séparément. Si Foundry échoue, la suggestion vaut `unavailable` et la revue humaine reste possible. Si le stockage de la preuve échoue, aucun résultat final n’est enregistré ; réessayer avec **le même identifiant de dossier, le même colis et la même image**. Le chemin Blob est déterminé par l’identifiant du dossier ; le SHA-256 de la preuve est consultable via `damage-show`, sans URL signée. Une validation humaine ne peut pas être écrasée par une seconde saisie.
 
 **Contrôles avant d’annoncer un pilote opérationnel :** refus d’un colis hors périmètre avant tout appel à Blob ou Foundry, preuve enregistrée sur le compte privé, absence de doublon après rejeu, cas où le modèle est indisponible, et validation persistée puis relue avec une identité opérateur à privilèges minimaux. Les tests de démonstration ne valident pas `FR-021` dans son intégralité.
+
+## Réclamations fictives et file support
+
+Appliquer la [seconde migration](../infra/fabric/migrations/002_reclamations_avarie_pilote.sql). La saisie utilise le rôle `avarie_pilote_operateur` ; pour consulter la file, attribuer `avarie_pilote_support` aux personnes autorisées et renseigner leur `Perimetre`. Le rôle ne crée ni ticket externe ni notification.
+
+```powershell
+$claimId = [guid]::NewGuid().ToString()
+r4t-ai damage-claim --claim-id $claimId --parcel-id $parcelId --scenario damaged --evidence-case $caseId
+r4t-ai damage-support-queue
+```
+
+Le pilote soumet un texte prédéfini à `DEC-006` sur le déploiement Foundry `decision`, avec la politique de démonstration versionnée du dépôt. Le scénario `missing-reference` simule une réclamation sans numéro dans le texte ; l’opérateur fournit séparément le colis fictif sur lequel il est habilité. Une photo existante peut être reliée seulement si son constat appartient au même colis. La réclamation et le constat restent deux objets distincts ; leur rapprochement ne prouve ni responsabilité ni droit à indemnisation.
+
+La file contient les métadonnées du tri et le motif de revue, pas le texte de la réclamation. Elle conserve le dossier même si Foundry ne répond pas. Le même identifiant et les mêmes entrées n’ajoutent pas de doublon. La démonstration ne lit aucune boîte mail et ne revendique pas les résultats d’acceptation sur les 46 réclamations.
