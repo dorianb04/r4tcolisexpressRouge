@@ -48,12 +48,12 @@ flowchart LR
 
 | Brique | Ressource | Remarque |
 |---|---|---|
-| Applications par persona | 4 Container Apps : `api`, `suivi`, `tour`, `terrain` | Une image par application (`src/<app>/Dockerfile`) |
+| Applications par persona | 4 Container Apps : `api`, `suivi`, `tour`, `terrain` (France Central) | Une image par application (`src/<app>/Dockerfile`) ; Sweden Central était saturé le 15/12 |
 | Tâches | 2 Container Apps Jobs : `collector` (toutes les 2 min), `simulator` (manuel) | FR-010, FR-028 |
 | Données de référence | Base SQL Fabric `R4TColisExpress` | Adoptée, jamais recréée (CON-007) |
 | Temps réel | Eventstream `r4t-positions` → Eventhouse `r4t-temps-reel`, table `Positions` | Point de terminaison Entra ID, conservation 1 jour (NFR-015) |
 | Carte de la tour de contrôle | Fabric Maps `r4t-tour-de-controle` | Couches configurées dans le portail Fabric |
-| Itinéraires et heures d'arrivée | Azure Maps (West Europe) | DEC-013, Entra ID uniquement |
+| Itinéraires et heures d'arrivée | Azure Maps (North Europe) | DEC-013, Entra ID uniquement ; West Europe refuse les nouveaux comptes |
 | IA | Foundry (projet, déploiements de modèles), AI Search | Modèles à déclarer dans `environments/dev.tfvars` |
 | Preuves de passage | Stockage blob `preuves` | Entra ID uniquement, versions |
 | Secrets | Key Vault (RBAC) | Clé de l'API d'imprévus |
@@ -159,7 +159,16 @@ terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_role_as
 
 Les accès directs du compte de développement et la connexion `ai-search` restent administrés hors de Terraform à ce stade. Le passage au groupe d'équipe doit préserver les accès nécessaires. Relire le plan : aucune suppression ni recréation de ces services ou des données Fabric n'est attendue ; le remplacement de l'étiquette `TypeOfDeployment=arm-bootstrap` par `terraform` est normal. AI Search Basic a un coût fixe tant qu'il existe.
 
-### 5. Secret de l'API d'imprévus (le jour J)
+### 5. État au 16/12/2026 : dev déployé depuis un poste
+
+L'environnement dev a été déployé et adopté le 16/12 à 1 h par `admin@diax15157562` (Owner de la souscription, administrateur de la capacité), avant le bootstrap GitHub. Résultat : 51 ressources gérées, second plan sans changement.
+
+- **Importés, rien recréé :** capacité F4, espace de travail et base SQL `R4TColisExpress`, Foundry, son projet et ses trois modèles (`llm` gpt-6-luna en DataZoneStandard, `decision` Microsoft-Decision-1.1 capacité 10, `embeddings`), AI Search. Les rôles du projet et de Search, créés avec une portée en minuscules, ont été recréés à l'identique.
+- **Créés :** Key Vault, stockage des preuves, registre, Log Analytics, Application Insights, Azure Maps, identités managées et rôles, environnement Container Apps, 4 applications et 2 tâches (image provisoire), Eventhouse `r4t-temps-reel`, base KQL `r4t-positions`, Eventstream `r4t-positions`, carte `r4t-tour-de-controle`.
+- **Non gérés par Terraform, intacts :** machine virtuelle, réseau et Bastion de la jumpbox ; éléments `r4t-parameter-registry` de l'espace de travail.
+- **État Terraform local** : `.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian (ignoré par git). À migrer dans le compte de stockage du bootstrap (`terraform init -migrate-state`) avant le premier déploiement par la CD.
+
+### 6. Secret de l'API d'imprévus (le jour J)
 
 ```bash
 gh secret set EVENTS_API_KEY --env dev

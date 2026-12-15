@@ -25,6 +25,11 @@ resource "fabric_workspace" "this" {
   display_name                   = var.fabric_workspace_name
   capacity_id                    = var.existing_fabric_capacity_id != "" ? var.existing_fabric_capacity_id : data.fabric_capacity.this[0].id
   skip_capacity_state_validation = var.fabric_skip_capacity_state_validation
+
+  # Contient aussi des éléments créés par l'équipe hors Terraform.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # Système de référence (CON-007) : le schéma et les données sont chargés depuis le
@@ -32,6 +37,10 @@ resource "fabric_workspace" "this" {
 resource "fabric_sql_database" "this" {
   display_name = var.fabric_workspace_name
   workspace_id = fabric_workspace.this.id
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 locals {

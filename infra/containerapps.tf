@@ -9,7 +9,7 @@
 resource "azurerm_container_app_environment" "this" {
   name                       = local.names.container_env
   resource_group_name        = local.resource_group_name
-  location                   = local.resource_group_location
+  location                   = local.container_apps_location
   log_analytics_workspace_id = azurerm_log_analytics_workspace.this.id
   logs_destination           = "log-analytics"
   tags                       = local.tags
@@ -98,7 +98,7 @@ resource "azurerm_container_app" "this" {
 resource "azurerm_container_app_job" "collector" {
   name                         = local.job_names.collector
   resource_group_name          = local.resource_group_name
-  location                     = local.resource_group_location
+  location                     = local.container_apps_location
   container_app_environment_id = azurerm_container_app_environment.this.id
   workload_profile_name        = "Consumption"
   replica_timeout_in_seconds   = 110
@@ -149,7 +149,7 @@ resource "azurerm_container_app_job" "collector" {
 resource "azurerm_container_app_job" "simulator" {
   name                         = local.job_names.simulator
   resource_group_name          = local.resource_group_name
-  location                     = local.resource_group_location
+  location                     = local.container_apps_location
   container_app_environment_id = azurerm_container_app_environment.this.id
   workload_profile_name        = "Consumption"
   replica_timeout_in_seconds   = 3600
