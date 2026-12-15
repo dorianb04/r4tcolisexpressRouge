@@ -11,6 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from jwt.exceptions import PyJWKClientConnectionError
 
+from r4t_ai.authgateway import ApimSettings
 from r4t_ai.http import (
     SUPPORT_ROLE,
     TOUR_ROLE,
@@ -28,6 +29,7 @@ TENANT = "11111111-1111-4111-8111-111111111111"
 AUDIENCE = "22222222-2222-4222-8222-222222222222"
 OBJECT = "33333333-3333-4333-8333-333333333333"
 IDENTITY = EntraSettings(TENANT, AUDIENCE)
+GATEWAY = "55555555-5555-4555-8555-555555555555"
 
 
 @pytest.fixture(scope="module")
@@ -297,3 +299,123 @@ def test_real_composition_requires_explicit_audit_storage(monkeypatch, boundary)
             evidence=boundary.evidence, warehouses=boundary.warehouses,
             policy_loader=dict, ready=lambda: True, transport=Mock(),
         )
+
+
+@pytest.fixture
+def apim(boundary, signing_key):
+    app = create_app(identity=IDENTITY, services=boundary.bindings, gateway=ApimSettings(GATEWAY))
+    app.state.authenticate.keys = SimpleNamespace(
+        get_signing_key_from_jwt=lambda token: SimpleNamespace(key=signing_key.public_key()),
+    )
+    gateway_token = access_token(signing_key, oid=GATEWAY, roles=None)
+    user_token = access_token(signing_key, scp="access_as_user")
+    return SimpleNamespace(
+        client=TestClient(app), app=app, boundary=boundary, user_token=user_token,
+        gateway_token=gateway_token, headers={
+            "Authorization": f"Bearer {gateway_token}",
+            "X-R4T-User-Authorization": f"Bearer {user_token}",
+        },
+    )
+
+
+def test_apim_validates_both_tokens_preserving_user_identity_not_gateway(apim):
+    response = apim.client.post(
+        "/ai/claims/classify", headers=apim.headers, json={"parcel_id": "P1", "text": "Bonjour"},
+    )
+    assert response.status_code == 200
+    principal = apim.boundary.evidence.read.call_args.args[0]
+    assert principal.object_id == OBJECT and principal.object_id != GATEWAY
+    assert principal.user_assertion == apim.user_token
+    assert principal.scopes == frozenset({"access_as_user"})
+    assert apim.user_token not in repr(principal)
+    assert apim.user_token not in response.text and apim.gateway_token not in response.text
+    assert apim.boundary.audit.record.call_args.args[0].actor_sha256 == principal.audit_subject
+
+
+@pytest.mark.parametrize("overrides", [
+    {"oid": OBJECT},
+    {"oid": GATEWAY, "scp": ""},
+    {"oid": GATEWAY, "scp": "access_as_user"},
+    {"oid": GATEWAY, "tid": "44444444-4444-4444-8444-444444444444"},
+    {"oid": GATEWAY, "aud": "https://management.azure.com/"},
+    {"oid": GATEWAY, "ver": "1.0"},
+])
+def test_wrong_or_delegated_gateway_rejected_before_forwarded_user_parse(
+    apim, signing_key, overrides,
+):
+    gateway = access_token(signing_key, **overrides)
+    response = apim.client.get("/openapi.json", headers={
+        "Authorization": f"Bearer {gateway}",
+        "X-R4T-User-Authorization": "Bearer this-header-is-not-a-JWT",
+    })
+    assert response.status_code == 401
+    apim.boundary.evidence.read.assert_not_called()
+
+
+def test_apim_rejects_direct_valid_user_request_with_forged_forwarded_header(apim):
+    response = apim.client.get("/openapi.json", headers={
+        "Authorization": f"Bearer {apim.user_token}",
+        "X-R4T-User-Authorization": f"Bearer {apim.user_token}",
+    })
+    assert response.status_code == 401
+    assert apim.client.get("/openapi.json", headers={
+        "X-R4T-User-Authorization": f"Bearer {apim.user_token}",
+    }).status_code == 401
+
+
+def test_apim_requires_single_forwarded_user_bearer_token(apim):
+    for forwarded in (None, "Basic forbidden", "Bearer", f"Bearer {apim.gateway_token}"):
+        headers = {"Authorization": f"Bearer {apim.gateway_token}"}
+        if forwarded is not None:
+            headers["X-R4T-User-Authorization"] = forwarded
+        assert apim.client.get("/openapi.json", headers=headers).status_code == 401
+    headers = [
+        ("Authorization", f"Bearer {apim.gateway_token}"),
+        ("X-R4T-User-Authorization", f"Bearer {apim.user_token}"),
+        ("X-R4T-User-Authorization", f"Bearer {apim.user_token}"),
+    ]
+    assert apim.client.get("/openapi.json", headers=headers).status_code == 401
+
+
+def test_apim_never_derives_user_role_from_gateway(apim, signing_key):
+    user = access_token(signing_key, roles=[TOUR_ROLE], scp="access_as_user")
+    gateway = access_token(signing_key, oid=GATEWAY, roles=[SUPPORT_ROLE])
+    response = apim.client.post("/ai/claims/classify", headers={
+        "Authorization": f"Bearer {gateway}", "X-R4T-User-Authorization": f"Bearer {user}",
+    }, json={"parcel_id": "P1", "text": "Bonjour"})
+    assert response.status_code == 403
+    apim.boundary.evidence.read.assert_not_called()
+
+
+def test_apim_checks_forwarded_signature_and_tenant(apim, signing_key):
+    foreign_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    for user in (
+        access_token(foreign_key, scp="access_as_user"),
+        access_token(signing_key, scp="access_as_user", tid=GATEWAY),
+    ):
+        response = apim.client.get("/openapi.json", headers={
+            **apim.headers, "X-R4T-User-Authorization": f"Bearer {user}",
+        })
+        assert response.status_code == 401
+
+
+def test_local_mode_ignores_forged_forwarded_identity_header(boundary):
+    response = boundary.client.post("/ai/claims/classify", headers={
+        **boundary.headers, "X-R4T-User-Authorization": "Bearer forged-header",
+    }, json={"parcel_id": "P1", "text": "Bonjour"})
+    assert response.status_code == 200
+    assert boundary.evidence.read.call_args.args[0].object_id == OBJECT
+
+
+def test_apim_environment_is_fail_closed(monkeypatch):
+    monkeypatch.setenv("R4T_REQUIRE_APIM", "true")
+    monkeypatch.delenv("R4T_APIM_PRINCIPAL_ID", raising=False)
+    with pytest.raises(ValueError, match="R4T_APIM_PRINCIPAL_ID"):
+        create_app(identity=IDENTITY)
+    monkeypatch.setenv("R4T_APIM_PRINCIPAL_ID", GATEWAY)
+    with pytest.raises(ValueError, match="exact UUID audience"):
+        create_app(identity=EntraSettings(TENANT, f"api://{AUDIENCE}"))
+    assert create_app(identity=IDENTITY).state.authenticate.gateway.principal_id == GATEWAY
+    monkeypatch.setenv("R4T_REQUIRE_APIM", "FALSE")
+    with pytest.raises(ValueError):
+        create_app(identity=IDENTITY)

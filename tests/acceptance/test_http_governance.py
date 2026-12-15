@@ -1,15 +1,28 @@
 """Synthetic end-to-end HTTP/agent/Decision/audit integration, not live performance evidence."""
 
+import hashlib
 import json
+import time
 from dataclasses import asdict
 from types import SimpleNamespace
+from unittest.mock import Mock
 
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
 from r4t_ai.agents import AgentService
 from r4t_ai.audit import AuditJournal
+from r4t_ai.authgateway import ApimSettings
 from r4t_ai.decisions import DecisionService, load_policy
+from r4t_ai.fabricpolicy import (
+    FabricPolicyProvider,
+    FabricPolicyUnavailable,
+    FabricSettings,
+    ManagedIdentityObo,
+    OboSettings,
+)
 from r4t_ai.http import (
     SUPPORT_ROLE,
     EntraSettings,
@@ -174,3 +187,99 @@ def test_production_composition_snapshots_policy_and_binds_verified_actor(tmp_pa
     assert [link["metadata"]["decision_id"] for link in links] == [
         event["event_id"] for event in events
     ]
+
+
+@pytest.mark.parametrize("available", [True, False])
+def test_apim_user_obo_active_fabric_policy_drives_real_governed_workflow(tmp_path, available):
+    tenant = "11111111-1111-4111-8111-111111111111"
+    api_id = "22222222-2222-4222-8222-222222222222"
+    user_id = "33333333-3333-4333-8333-333333333333"
+    gateway_id = "55555555-5555-4555-8555-555555555555"
+    signing_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    issuer = f"https://login.microsoftonline.com/{tenant}/v2.0"
+    now = int(time.time())
+    base_claims = {
+        "aud": api_id, "iss": issuer, "tid": tenant, "ver": "2.0",
+        "iat": now - 1, "nbf": now - 1, "exp": now + 300,
+    }
+    user_token = jwt.encode({
+        **base_claims, "oid": user_id, "sub": "verified-user",
+        "roles": [SUPPORT_ROLE], "scp": "access_as_user",
+    }, signing_key, algorithm="RS256")
+    gateway_token = jwt.encode({
+        **base_claims, "oid": gateway_id, "sub": "verified-gateway",
+    }, signing_key, algorithm="RS256")
+    document = {
+        "policy_version": "actual-fabric-active-v7", "question_version": "decision-questions.v1",
+        "model_version": "microsoft-decision-1.1", "source": "approved registry",
+        "registry": "fabric-apps-rayfin",
+        # Synthetic low guard threshold proves the local 0.30 fallback is not used.
+        "thresholds": {"automatic": 0.9, "human_validates": 0.6, "guard_block": 0.005},
+        "tariff_grid": {"status": "unconfigured", "currency": "EUR", "entries": []},
+        "calendar": {"status": "unconfigured", "timezone": "Europe/Paris",
+                     "working_weekdays": [], "holidays": []},
+    }
+    payload = json.dumps(document, separators=(",", ":"))
+    digest = hashlib.sha256(payload.encode()).hexdigest()
+    application = Mock()
+    application.acquire_token_on_behalf_of.return_value = {
+        "access_token": "delegated-fabric-token", "token_type": "Bearer", "scope": "Item.Execute.All",
+    }
+    obo = ManagedIdentityObo(
+        OboSettings(tenant, api_id, gateway_id), credential=Mock(),
+        application_factory=Mock(return_value=application),
+    )
+    reader = Mock()
+    reader.settings = FabricSettings(
+        tenant, f"https://swedencentral.pbidedicated.windows.net/v1/tenants/{tenant}/"
+        f"workspaces/{api_id}/appbackends/{gateway_id}/BaaSService/", "public",
+    )
+    reader.read.return_value = {
+        "revision": 7, "policyId": api_id, "policyJson": payload, "sha256": digest,
+    }
+    if not available:
+        reader.read.side_effect = FabricPolicyUnavailable("NO_ACTIVE_POLICY")
+    provider = FabricPolicyProvider(obo, reader)
+    transport = DecisionTransport(None)
+    bindings = build_azure_services(
+        evidence=SimpleNamespace(read=lambda principal, kind, key: TrustedEvidence(
+            kind, key, {"status": "in_review"},
+        )),
+        warehouses=SimpleNamespace(permitted_warehouses=lambda principal: {"W1": "Paris"}),
+        policy_provider=provider, ready=lambda: True,
+        journal_factory=lambda principal: AuditJournal(
+            tmp_path / ("workflow.jsonl" if principal else "http.jsonl"),
+            actor=f"entra:{principal.object_id}" if principal else "service:r4t-http",
+        ),
+        settings=Settings("https://test.services.ai.azure.com", "", ""), transport=transport,
+    )
+    app = create_app(identity=EntraSettings(tenant, api_id), services=bindings,
+                     gateway=ApimSettings(gateway_id))
+    app.state.authenticate.keys = SimpleNamespace(
+        get_signing_key_from_jwt=lambda token: SimpleNamespace(key=signing_key.public_key()),
+    )
+    response = TestClient(app).post(
+        "/ai/parcels/P1/guard", json={"draft": "Dossier en cours de revue."},
+        headers={"Authorization": f"Bearer {gateway_token}",
+                 "X-R4T-User-Authorization": f"Bearer {user_token}"},
+    )
+    assert application.acquire_token_on_behalf_of.call_args.kwargs["user_assertion"] == user_token
+    assert reader.read.call_args.args[0].value == "delegated-fabric-token"
+    if not available:
+        assert response.status_code == 503
+        assert not transport.calls
+        assert not (tmp_path / "workflow.jsonl").exists()
+        return
+    assert response.status_code == 200
+    envelope = response.json()
+    assert envelope["result"]["policy_version"] == "actual-fabric-active-v7"
+    assert envelope["result"]["blocked"] is True
+    assert envelope["execution_authorized"] is False
+    event = json.loads((tmp_path / "workflow.jsonl").read_text(encoding="utf-8"))
+    assert event["actor"] == f"entra:{user_id}"
+    assert event["metadata"]["registry"] == {
+        "provider": "fabric-apps-rayfin", "revision": 7,
+        "policy_id": api_id, "sha256": digest,
+    }
+    assert event["human_validation"] is None
+    assert user_token not in json.dumps(event) and gateway_token not in json.dumps(event)

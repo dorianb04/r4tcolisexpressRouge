@@ -28,6 +28,10 @@ def build_parser():
     mailbox = commands.add_parser("import-mailbox")
     mailbox.add_argument("--tenant", required=True)
     mailbox.add_argument("--mailbox", required=True)
+    mailbox.add_argument(
+        "--operator-upn",
+        help="Expected signed-in operator for shared mailbox access; defaults to --mailbox.",
+    )
     mailbox.add_argument("--folder-id", required=True)
     mailbox.add_argument("--output", type=Path, required=True)
     mailbox.add_argument("--fictitious", action="store_true", required=True)
@@ -46,7 +50,9 @@ def execute(args, client=None, settings=None):
     if args.command == "import-mailbox":
         if args.output.exists():
             raise FileExistsError("Choose a new export path; existing labels must not be overwritten.")
-        corpus = GraphMailbox(tenant_id=args.tenant, mailbox=args.mailbox).import_folder(
+        corpus = GraphMailbox(
+            tenant_id=args.tenant, mailbox=args.mailbox, operator_upn=args.operator_upn,
+        ).import_folder(
             args.folder_id, fictitious=args.fictitious,
         )
         save_mail_corpus(corpus, args.output)

@@ -46,6 +46,12 @@ export class RayfinAuthService implements IAuthService {
     return toAuthUser(session.user);
   }
 
+  onSessionChange(listener: (user: AuthUser | null) => void): () => void {
+    return this.client.auth.onSessionChange((session) => {
+      listener(session?.isAuthenticated && session.user ? toAuthUser(session.user) : null);
+    });
+  }
+
   async initEmbeddedAuth(): Promise<AuthUser | null> {
     const session = await sdkInitEmbeddedAuth(
       this.client.auth,

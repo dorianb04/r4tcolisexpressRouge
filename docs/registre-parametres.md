@@ -27,11 +27,52 @@ management répond HTTP 200. L'adresse web affiche effectivement l'écran Fabric
 « This app is private ». Ces vérifications **ne prouvent pas** une ouverture de session utilisateur,
 une lecture des tables ni une invocation SQL applicative.
 
+La mise à jour de l'interface SSO a été publiée **sur le même item**, par
+`rayfin up staticapp deploy --skip-build`, déploiement `deploy-20261215214951-e860850a`.
+Aucun schéma, rôle, consentement, compte ou paramètre Entra n'a été changé.
+Après publication, les métadonnées confirment `auth.enabled`, `auth.fabric.enabled`,
+`externalEntraExchange`, `data.enabled`, `functions.enabled`, `staticHosting.enabled` à `true`,
+`staticHosting.anonymousAccess` à `false`, et la base propre
+`6c9add75-276f-4ed5-a84c-991686f89191`.
+Une requête navigateur anonyme (`Accept: text/html`) reçoit HTTP 200 et l'écran
+« This app is private » ; une requête sans cet en-tête reçoit HTTP 401
+`Authentication required`. Ce sont des contrôles d'hébergement protégé, pas une session applicative.
+
 Attention : `rayfin up status --json` a associé dans son champ `database` la première base
 du workspace, celle des colis (`45abf7f0-e176-4309-be92-2fb2b7bd6ddb`).
 Ne pas utiliser ce champ comme instruction de connexion. La liste REST des éléments confirme
 la base distincte du registre ci-dessus. Aucun connecteur, aucune chaîne de connexion à la base
 des colis, aucun appel Foundry ni aucune lecture de mails n'ont été ajoutés dans cette application.
+
+## Ouverture native dans Fabric : action minimale
+
+1. Ouvrir le lien **Portail** ci-dessus, qui fixe le tenant propriétaire avec `ctid`,
+   dans une session Fabric du tenant R4T. Le compte doit disposer de
+   **Run and interact / Execute** sur cet item ; un responsable habilité peut accorder
+   cette permission sans accorder l'administration du workspace.
+2. Dans Fabric, le SDK officiel récupère la session de la fenêtre hôte au démarrage
+   (`initEmbeddedAuth`) : aucune fenêtre de connexion n'est ouverte automatiquement.
+   Une identité non vérifiée n'est pas publiée pendant cette initialisation.
+3. Si le transfert n'aboutit pas, le bouton de connexion explicite relance le flux
+   officiel et affiche le message d'erreur. Hors portail, ce clic peut ouvrir le broker
+   Fabric ; si le navigateur interne le bloque, utiliser le navigateur habituel.
+   **Le SSO Fabric natif ne nécessite pas une nouvelle inscription Entra.**
+4. Après connexion, l'interface indique séparément la lecture des versions,
+   des activations et des fonctions/rôles. Une panne Functions ne masque plus les
+   données effectivement lisibles ; une lecture d'activations échouée n'affirme
+   ni l'absence de version active ni l'inactivité des versions affichées.
+5. Si les fonctions répondent mais qu'aucun rôle applicatif n'est attribué, le mode
+   **lecture seule** est explicite. L'accès au portail ne confère pas le droit d'écrire.
+   Le sujet SSO de la session est visible pour une attribution contrôlée par le responsable.
+
+Les jetons restent uniquement en mémoire (`storage: false`, `multiTabSync: false`) :
+pas de stockage local de session, pas de jeton saisi ou affiché par l'interface.
+Les changements de session sont observés et l'observateur est désinscrit au démontage ;
+une ancienne lecture ne peut remplacer les résultats d'une actualisation plus récente.
+Le tenant est propagé dans les coordonnées publiques de diagnostic, y compris sans
+configuration runtime injectée.
+**Aucune ouverture de session SSO ni lecture SQL distante réussie n'a encore été observée
+par cette validation** ; les contrôles ci-dessus ne doivent pas être présentés comme une recette métier.
 
 ## Authentification : blocage concret, pas de contournement
 
@@ -80,18 +121,19 @@ automatiquement. Une inscription dédiée reste un accès **utilisateur délégu
 toujours pas compatible le pull par identité managée. Pour l'interface existante, essayer
 d'abord le SSO Fabric normal, sans créer de nouvelle inscription.
 
-La voie normale restante est une ouverture de l'interface et du popup SSO Fabric par un
-utilisateur autorisé. Le chemin externe exige un **jeton utilisateur délégué**, émis dans
+La voie normale de l'interface est le SSO Fabric natif décrit plus haut, avec popup seulement
+sur action explicite lorsque nécessaire. Le chemin externe exige un **jeton utilisateur délégué**, émis dans
 le tenant propriétaire, pour l'audience Fabric/Power BI acceptée, avec `Item.Execute.All`,
 ainsi que la permission **Execute** sur l'AppBackend. Les jetons app-only / service principal
 et donc une identité managée Container Apps ne sont **pas acceptés** par cet échange.
 
-**Décision d'architecture humaine encore requise** : le pull autonome par identité managée
+**Limite d'architecture persistante** : le pull autonome par identité managée
 de l'API Python n'a pas de chemin d'authentification Rayfin documenté compatible.
 Ne pas installer une passerelle secrète, conserver le refresh token d'une personne, publier un
 endpoint anonyme, copier les paramètres dans un autre store ou présenter le repli JSON comme
-un registre de production. Une intégration déléguée/OBO éventuelle doit être décidée et
-autorisée explicitement ; elle ne résout pas un traitement de fond sans utilisateur.
+un registre de production. Le raccordement API délégué/OBO est traité séparément par
+l'intégrateur API ; son implémentation ne prouve pas une connexion live à ce registre
+et ne résout pas un traitement de fond sans utilisateur.
 
 ## Modèle immuable et permissions
 
@@ -112,7 +154,8 @@ Les fonctions d'écriture vérifient le sujet de `ctx.user.id` contre les listes
 Ces listes sont initialement vides : aucune auto-attribution, aucun rôle Nora inventé.
 Un mainteneur autorisé doit y inscrire les sujets SSO vérifiés, séparément dans `authors`
 et `activators`, puis redéployer. L'interface affiche à chacun son propre sujet via
-`registryCapabilities` ; ne jamais déduire ce sujet d'un jeton décodé ou d'une adresse supposée.
+`registryCapabilities`, ou via les métadonnées de sa propre session SDK si Functions
+est indisponible ; ne jamais déduire ce sujet d'un jeton décodé ou d'une adresse supposée.
 
 L'activation reçoit `expectedRevision`. Un **seul INSERT conditionnel paramétré** vérifie
 la révision courante et la présence du brouillon. La contrainte unique sur `revision`
@@ -211,14 +254,17 @@ activation obsolète, retour arrière, lecture active et intégrité. Ils exécu
 sur SQLite en mémoire après adaptation des noms SQL/horloge : **pas une preuve de conformité
 ni de concurrence sous charge MSSQL distante**.
 
-**Contrôle checkout propre effectué :** copie des seuls 42 fichiers publiables, sans
+**Contrôle checkout propre effectué :** copie des seuls fichiers publiables, sans
 `.env`, checkpoint de déploiement, métadonnées runtime, déclaration de secrets, dépendances
 ou caches de compilation ; installation des deux lockfiles avec les deux commandes `npm ci`
 ci-dessus ; puis les trois scripts ont réussi avec les accès réseau Node désactivés et les
 variables de configuration/authentification cloud retirées.
-Résultat : **26 tests (25 backend, 1 composant frontend AuthProvider)**, build et lint réussis.
-Il n'y a pas de test E2E navigateur, de popup SSO, de test HomePage complet ou d'intégration
-Fabric dans cette suite locale.
+Résultat : **33 tests (25 backend, 8 frontend)**, build et lint réussis.
+Les composants frontend couvrent l'initialisation embarquée sans popup, l'invalidation de
+session et la désinscription, le lien du tenant et l'erreur de connexion explicite,
+les lectures partielles de HomePage et le mode lecteur.
+Il n'y a pas de test E2E navigateur, de popup SSO réel, de test HomePage complet ou
+d'intégration Fabric dans cette suite locale.
 
 Le build exécute `tsc -b rayfin/functions && tsc -b && vite build` :
 il **typecheck et compile le backend Functions et ses entités référencées** (émission locale
@@ -249,13 +295,13 @@ ou le dialecte, accorder des droits ou changer de compte pour contourner une err
 `npm run verify:live` constate le rejet sans session par le SDK (`NO_REFRESH_TOKEN` pour data
 et Functions), puis tente l'échange avec le jeton en mémoire. Ce rejet client ne prouve pas
 un contrôle réseau des mutations ; le jeton management actuel est insuffisant,
-conformément au blocage décrit plus haut. Dernière validation locale : **26 tests, build
+conformément au blocage décrit plus haut. Dernière validation locale : **33 tests, build
 TypeScript/Vite et lint sans erreur ni avertissement**.
 
 **Actions humaines restantes** : ouverture SSO avec un compte habilité ; attribution contrôlée
 des rôles serveur ; test distant de la lecture et des écritures/raw SQL ; création du brouillon
 initial avec provenance réelle puis activation explicite ; confirmation des tarifs/calendrier ;
-décision sur le contrat API Python incompatible avec un pull MI.
+recette du contrat API délégué/OBO, sans prétendre rendre compatible un pull MI autonome.
 
 ## Sources officielles consultées
 

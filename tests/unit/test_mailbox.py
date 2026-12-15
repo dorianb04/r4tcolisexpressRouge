@@ -7,7 +7,7 @@ from r4t_ai.mailbox import GraphMailbox, save_mail_corpus
 from r4t_ai.replay import replay_claims
 
 
-def reader(*responses):
+def reader(*responses, operator_upn=None):
     session = Mock()
     session.get.side_effect = [
         Mock(status_code=200, is_redirect=False, json=Mock(return_value=response))
@@ -17,6 +17,7 @@ def reader(*responses):
     credential.get_token.return_value = SimpleNamespace(token="not-a-real-token")
     return GraphMailbox(
         tenant_id="test-tenant", mailbox="hackathon@example.test",
+        operator_upn=operator_upn,
         session=session, credential=credential,
     )
 
@@ -40,6 +41,50 @@ def test_no_fictitious_attestation_means_no_network():
     with pytest.raises(ValueError, match="fictitious"):
         mailbox.import_folder("corpus", fictitious=False)
     mailbox.session.get.assert_not_called()
+
+
+def test_shared_mailbox_requires_the_explicit_operator_before_target_folder_read():
+    mailbox = reader(
+        {"userPrincipalName": "Operator@example.test"},
+        {"value": [message()]},
+        operator_upn="operator@example.test",
+    )
+    corpus = mailbox.import_folder("inbox", fictitious=True)
+    assert mailbox.session.get.call_args_list[1].args[0] == (
+        "https://graph.microsoft.com/v1.0/users/hackathon%40example.test"
+        "/mailFolders/inbox/messages"
+    )
+    assert corpus["source"]["operator_sha256"] != corpus["source"]["mailbox_sha256"]
+    assert corpus["labels_reviewed_by_human"] is False
+    mailbox.session.post.assert_not_called()
+    mailbox.session.patch.assert_not_called()
+
+
+def test_shared_target_is_not_accepted_as_the_selected_operator():
+    mailbox = reader(
+        {"userPrincipalName": "hackathon@example.test"},
+        operator_upn="operator@example.test",
+    )
+    with pytest.raises(PermissionError, match="connected account"):
+        mailbox.import_folder("inbox", fictitious=True)
+    assert mailbox.session.get.call_count == 1
+
+
+def test_shared_pagination_cannot_switch_to_the_operators_own_mailbox():
+    mailbox = reader(
+        {"userPrincipalName": "operator@example.test"},
+        {
+            "value": [message()],
+            "@odata.nextLink": (
+                "https://graph.microsoft.com/v1.0/users/operator%40example.test"
+                "/mailFolders/inbox/messages?$skiptoken=next"
+            ),
+        },
+        operator_upn="operator@example.test",
+    )
+    with pytest.raises(ValueError, match="authorized mailbox"):
+        mailbox.import_folder("inbox", fictitious=True)
+    assert mailbox.session.get.call_count == 2
 
 
 def test_import_is_read_only_deduplicated_and_never_invents_labels():

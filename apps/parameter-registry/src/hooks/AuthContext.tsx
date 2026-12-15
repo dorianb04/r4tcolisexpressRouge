@@ -34,6 +34,10 @@ export function AuthProvider({ children, authService }: AuthProviderProps) {
 
   useEffect(() => {
     let cancelled = false;
+    let initialized = false;
+    const unsubscribe = authService.onSessionChange?.((current) => {
+      if (!cancelled && initialized) setUser(current);
+    });
     authService
       .initEmbeddedAuth()
       .then((embedded) => embedded ?? authService.getCurrentUser())
@@ -47,10 +51,12 @@ export function AuthProvider({ children, authService }: AuthProviderProps) {
         }
       })
       .finally(() => {
+        initialized = true;
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
+      unsubscribe?.();
     };
   }, [authService]);
 
@@ -71,11 +77,13 @@ export function AuthProvider({ children, authService }: AuthProviderProps) {
   }, [authService]);
 
   const signOut = useCallback(async () => {
+    setError(null);
     try {
       await authService.signOut();
-      window.location.reload();
+      setUser(null);
     } catch (err) {
-      console.error('Logout error:', err);
+      setError(err instanceof Error ? err.message : 'Déconnexion impossible.');
+      throw err;
     }
   }, [authService]);
 

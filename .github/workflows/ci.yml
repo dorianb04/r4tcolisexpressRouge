@@ -119,11 +119,14 @@ jobs:
 
       - name: Lint
         if: steps.detect.outputs.present == 'true'
-        run: python -m ruff check src tests
+        run: python -m ruff check src tests tools
 
       - name: Unit and acceptance tests
         if: steps.detect.outputs.present == 'true'
         run: python -m pytest tests/unit tests/acceptance -q --junitxml=test-results.xml
+
+      - name: Check APIM routing contract
+        run: PYTHONPATH=src python tools/export_ai_openapi.py --check
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -132,6 +135,12 @@ jobs:
           cache-dependency-path: |
             apps/parameter-registry/package-lock.json
             apps/parameter-registry/rayfin/functions/package-lock.json
+            src/api/fabric-client/package-lock.json
+
+      - name: Fabric SDK bridge dependencies and tests
+        run: |
+          npm --prefix src/api/fabric-client ci --ignore-scripts
+          npm --prefix src/api/fabric-client test
 
       - name: Install registry dependencies
         working-directory: apps/parameter-registry

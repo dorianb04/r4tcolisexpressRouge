@@ -29,7 +29,7 @@ function createClient(config: {
 }) {
   return RayfinClient.create({
     ...config,
-    auth: browserSession({ storage: true }),
+    auth: browserSession({ storage: false, multiTabSync: false }),
     services: {
       data: dataService<AppSchema>(),
       functions: functionsService<AppFunctionsSchema>(),
@@ -80,4 +80,14 @@ export function getRayfinClient(): AppClient {
 /** True when the app was bootstrapped against a localhost backend. */
 export function isLocalBackend(): boolean {
   return localDev;
+}
+
+export function getFabricConnectionInfo() {
+  const config = getRayfinClient().runtimeConfig;
+  return {
+    workspaceId: config?.workspaceId,
+    itemId: config?.itemId,
+    tenantId: config?.tenantId,
+    portalUrl: config?.portalUrl,
+  };
 }

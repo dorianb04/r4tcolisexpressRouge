@@ -11,11 +11,19 @@ from .audit import fingerprint
 
 
 class GraphMailbox:
-    def __init__(self, *, tenant_id: str, mailbox: str, credential=None, session=None):
-        if not tenant_id.strip() or not mailbox.strip() or "@" not in mailbox:
-            raise ValueError("An explicit hackathon tenant and mailbox are required.")
-        self.tenant_id = tenant_id
-        self.mailbox = mailbox
+    def __init__(
+        self, *, tenant_id: str, mailbox: str, operator_upn: str | None = None,
+        credential=None, session=None,
+    ):
+        operator_upn = mailbox if operator_upn is None else operator_upn
+        if (
+            not tenant_id.strip()
+            or any(not value.strip() or "@" not in value for value in (mailbox, operator_upn))
+        ):
+            raise ValueError("An explicit hackathon tenant, mailbox and operator are required.")
+        self.tenant_id = tenant_id.strip()
+        self.mailbox = mailbox.strip()
+        self.operator_upn = operator_upn.strip()
         self.credential = credential or AzureCliCredential(tenant_id=tenant_id)
         self.session = session or requests.Session()
 
@@ -38,9 +46,14 @@ class GraphMailbox:
         if response.is_redirect:
             raise RuntimeError("Graph redirect refused.")
         if response.status_code in (401, 403):
+            permission = (
+                "Mail.Read" if self.operator_upn.casefold() == self.mailbox.casefold()
+                else "Mail.Read.Shared"
+            )
             raise PermissionError(
                 f"Graph read refused ({response.status_code}). The hackathon account needs "
-                "authorized Mail.Read access; no consent or privilege grant was attempted."
+                f"authorized {permission} access and mailbox rights; "
+                "no consent or privilege grant was attempted."
             )
         response.raise_for_status()
         return response.json()
@@ -54,8 +67,12 @@ class GraphMailbox:
             "https://graph.microsoft.com/v1.0/me",
             params={"$select": "userPrincipalName"},
         )
-        if profile.get("userPrincipalName", "").casefold() != self.mailbox.casefold():
-            raise PermissionError("The connected account is not the selected hackathon mailbox.")
+        connected_upn = profile.get("userPrincipalName")
+        if (
+            not isinstance(connected_upn, str)
+            or connected_upn.casefold() != self.operator_upn.casefold()
+        ):
+            raise PermissionError("The connected account is not the selected hackathon operator.")
         collection = (
             f"https://graph.microsoft.com/v1.0/users/{quote(self.mailbox, safe='')}"
             f"/mailFolders/{quote(folder_id, safe='')}/messages"
@@ -105,6 +122,7 @@ class GraphMailbox:
             "source": {
                 "provider": "microsoft-graph-read-only",
                 "tenant_id": self.tenant_id,
+                "operator_sha256": fingerprint(self.operator_upn.casefold()),
                 "mailbox_sha256": fingerprint(self.mailbox.casefold()),
                 "folder_sha256": fingerprint(folder_id),
             },

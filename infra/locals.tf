@@ -10,6 +10,7 @@ locals {
   names = {
     log_analytics      = format("log-%s", local.resource_suffix_kebabcase)
     app_insights       = format("appi-%s", local.resource_suffix_kebabcase)
+    api_management     = format("apim-%s", local.resource_suffix_kebabcase)
     key_vault          = format("kv%s", local.resource_suffix_lowercase)
     storage_account    = format("st%s", local.resource_suffix_lowercase)
     container_registry = format("cr%s", local.resource_suffix_lowercase)
@@ -60,7 +61,8 @@ locals {
 
   # L'URL de l'API se déduit du domaine de l'environnement : pas de dépendance
   # circulaire entre les applications.
-  api_url = format("https://%s.%s", local.app_names.api, azurerm_container_app_environment.this.default_domain)
+  api_backend_url = format("https://%s.%s", local.app_names.api, azurerm_container_app_environment.this.default_domain)
+  api_url         = local.api_backend_url
 
   resource_group_id = coalesce(
     try(data.azurerm_resource_group.this[0].id, null),
@@ -112,20 +114,26 @@ locals {
 
   app_env = merge(local.web_env, {
     api = merge(local.common_env, local.fabric_env, {
-      R4T_APP                  = "api"
-      R4T_API_TENANT_ID        = var.tenant_id
-      R4T_API_AUDIENCE         = var.api_auth_audience
-      PORT                     = tostring(var.app_port)
-      KUSTO_QUERY_URI          = fabric_eventhouse.this.properties.query_service_uri
-      KQL_DATABASE_NAME        = fabric_kql_database.positions.display_name
-      PROOFS_BLOB_ENDPOINT     = azurerm_storage_account.proofs.primary_blob_endpoint
-      PROOFS_CONTAINER         = azurerm_storage_container.proofs.name
-      AZURE_MAPS_CLIENT_ID     = azurerm_maps_account.this.x_ms_client_id
-      FOUNDRY_ENDPOINT         = azurerm_cognitive_account.foundry.endpoint
-      FOUNDRY_PROJECT_ENDPOINT = format("https://%s.services.ai.azure.com/api/projects/%s", azurerm_cognitive_account.foundry.custom_subdomain_name, azurerm_cognitive_account_project.this.name)
-      AI_SEARCH_ENDPOINT       = var.ai_search_enabled ? format("https://%s.search.windows.net", azurerm_search_service.this[0].name) : ""
-      AI_AUDIT_BLOB_ENDPOINT   = azurerm_storage_account.proofs.primary_blob_endpoint
-      AI_AUDIT_CONTAINER       = azurerm_storage_container.ai_audit.name
+      R4T_APP                            = "api"
+      R4T_API_TENANT_ID                  = var.tenant_id
+      R4T_API_AUDIENCE                   = var.api_auth_audience
+      R4T_REQUIRE_APIM                   = tostring(var.apim_enabled)
+      R4T_APIM_PRINCIPAL_ID              = var.apim_enabled ? azurerm_api_management.gateway[0].identity[0].principal_id : ""
+      R4T_OBO_CLIENT_ID                  = trimprefix(var.api_auth_audience, "api://")
+      R4T_OBO_MANAGED_IDENTITY_CLIENT_ID = azurerm_user_assigned_identity.workload["api"].client_id
+      R4T_FABRIC_BACKEND_URL             = var.fabric_registry_backend_url
+      R4T_FABRIC_PUBLISHABLE_KEY         = var.fabric_registry_publishable_key
+      PORT                               = tostring(var.app_port)
+      KUSTO_QUERY_URI                    = fabric_eventhouse.this.properties.query_service_uri
+      KQL_DATABASE_NAME                  = fabric_kql_database.positions.display_name
+      PROOFS_BLOB_ENDPOINT               = azurerm_storage_account.proofs.primary_blob_endpoint
+      PROOFS_CONTAINER                   = azurerm_storage_container.proofs.name
+      AZURE_MAPS_CLIENT_ID               = azurerm_maps_account.this.x_ms_client_id
+      FOUNDRY_ENDPOINT                   = azurerm_cognitive_account.foundry.endpoint
+      FOUNDRY_PROJECT_ENDPOINT           = format("https://%s.services.ai.azure.com/api/projects/%s", azurerm_cognitive_account.foundry.custom_subdomain_name, azurerm_cognitive_account_project.this.name)
+      AI_SEARCH_ENDPOINT                 = var.ai_search_enabled ? format("https://%s.search.windows.net", azurerm_search_service.this[0].name) : ""
+      AI_AUDIT_BLOB_ENDPOINT             = azurerm_storage_account.proofs.primary_blob_endpoint
+      AI_AUDIT_CONTAINER                 = azurerm_storage_container.ai_audit.name
     })
   })
 

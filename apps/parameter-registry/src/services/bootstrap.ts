@@ -14,6 +14,7 @@ export async function bootstrapAuth(): Promise<IAuthService> {
       workspaceId: import.meta.env.VITE_FABRIC_WORKSPACE_ID,
       itemId: import.meta.env.VITE_FABRIC_ITEM_ID,
       portalUrl: import.meta.env.VITE_FABRIC_PORTAL_URL,
+      tenantId: import.meta.env.VITE_FABRIC_TENANT_ID,
     },
   });
 

@@ -16,7 +16,8 @@ ni les regles transactionnelles de l'API.
 Rayfin est le registre interne SSO des parametres, avec sa propre base, et non le
 framework confirme des applications persona. Il ne doit jamais ecrire directement
 dans la base metier colis. Le registre n'est pas remplace par un ecran fictif :
-`policy-v1.json` est explicitement le repli local initial, versionne.
+`policy-v1.json` sert aux scenarios CLI/tests locaux, pas de repli de production :
+l'API composee avec Fabric exige une politique effectivement active.
 
 ## Corpus Search
 
@@ -207,10 +208,20 @@ etre effectuee par un utilisateur effectivement autorise, pas simulee par les te
 
 `getActivePolicy` fournit le contrat de lecture, mais Fabric Apps exige un jeton
 delegue et le droit Execute sur l'item : la lecture directe par l'identite managee
-Container Apps n'est pas supportee. Le chargeur de politique de l'API reste donc
-non branche. L'equipe doit valider un flux delegue pris en charge ou une autre
-architecture autorisee ; aucun secret partage ni repli silencieux ne remplace
-ce contrat.
+Container Apps n'est pas supportee. L'adaptateur `FabricPolicyProvider` est maintenant implemente : jeton utilisateur
+API verifie, OBO par assertion federee UAMI sans secret, puis SDK officiel Rayfin
+en session isolee pour lire la version active et verifier sa provenance et son
+hash. Sa configuration ACA et sa transmission CI/CD sont fournies.
+L'inscription Entra/FIC, le consentement delegue, Execute utilisateur et
+l'activation initiale restent a realiser et a verifier a distance. Le code
+n'invente ni droits, ni version active, ni donnees metier de remplacement.
+Le SSO navigateur du registre a aussi ete corrige et republie ; une reponse
+anonyme 401 ne prouve toujours pas le parcours SQL authentifie.
+
+La passerelle APIM Basic v2 et sa double validation utilisateur/MI sont livrees
+en IaC ; voir [integration-api-ia.md](integration-api-ia.md#deployer-la-passerelle).
+Son provisionnement reste bloque par le droit d'enregistrement du fournisseur
+Azure. Aucun APIM distant ni deploiement ACA fonctionnel n'est annonce.
 
 ## Evaluation et limites encore ouvertes
 
@@ -238,12 +249,26 @@ n'est pas un delai de bout en bout ; transport, retrieval et garde peuvent le de
 python -m r4t_ai.cli import-mailbox --tenant $env:R4T_MAIL_TENANT_ID --mailbox $env:R4T_MAILBOX_UPN --folder-id $env:R4T_MAIL_FOLDER_ID --output .ai-work\corpus-a-etiqueter.json --fictitious
 ```
 
-Le compte Graph doit etre celui de la boite de hackathon selectionnee, et disposer
-de `Mail.Read`. L'import exige un dossier dedie et une attestation explicite de
+Pour une boite partagee, distinguer explicitement le compte operateur de la cible :
+
+```powershell
+python -m r4t_ai.cli import-mailbox --tenant $env:R4T_MAIL_TENANT_ID --operator-upn $env:R4T_MAIL_OPERATOR_UPN --mailbox $env:R4T_MAILBOX_UPN --folder-id inbox --output .ai-work\corpus-partage-a-etiqueter.json --fictitious
+```
+
+Sans `--operator-upn`, le compte Graph doit etre celui de la boite selectionnee
+et disposer de `Mail.Read`. Avec cette option, `/me` doit correspondre exactement
+a l'operateur attendu **avant toute lecture de mail**, puis Graph doit autoriser
+`Mail.Read.Shared` et l'acces Exchange a la boite cible. L'acces Exchange seul ne
+remplace pas ce consentement OAuth. L'option ne reconnecte pas Azure CLI et ne
+demande ni consentement ni elevation automatiquement.
+
+L'import exige un dossier dedie et une attestation explicite de
 corpus fictif. Il utilise uniquement GET, ne marque aucun message comme lu, ne
 telecharge aucune piece jointe, n'envoie rien et n'indexe rien dans Search.
 Les identifiants sont dedupliques ; un dossier plus grand que le maximum est refuse
-plutot que tronque. Un export existant ne peut pas etre ecrase.
+plutot que tronque. La pagination ne peut changer ni compte cible ni dossier,
+meme vers la boite propre de l'operateur. Un export existant ne peut pas etre
+ecrase. L'export garde seulement les empreintes des identites source/operateur.
 
 L'export met chaque `expected_reason` a `null` et laisse
 `labels_reviewed_by_human=false`. Isabel/l'equipe doit fournir les vrais motifs

@@ -52,6 +52,14 @@ locals {
         principal_type = "ServicePrincipal"
       }
     },
+    var.apim_enabled ? {
+      "apim-metrics-publisher" = {
+        scope          = azurerm_application_insights.this.id
+        role           = "Monitoring Metrics Publisher"
+        principal_id   = azurerm_api_management.gateway[0].identity[0].principal_id
+        principal_type = "ServicePrincipal"
+      }
+    } : {},
     var.ai_search_enabled ? {
       "api-search-reader" = {
         scope          = azurerm_search_service.this[0].id

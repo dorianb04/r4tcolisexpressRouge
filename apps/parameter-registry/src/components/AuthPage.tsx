@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useAuth } from '@/hooks/AuthContext';
+import { getFabricConnectionInfo } from '@/services/rayfinClient';
 
 const msLogo = (
   <svg
@@ -19,6 +20,10 @@ const msLogo = (
 
 export function AuthPage() {
   const { signIn, fabricAuthEnabled, error: authError } = useAuth();
+  const connection = getFabricConnectionInfo();
+  const portal = new URL(connection.portalUrl ?? 'https://app.fabric.microsoft.com');
+  portal.pathname = `/groups/${connection.workspaceId}/appbackends/${connection.itemId}`;
+  if (connection.tenantId) portal.searchParams.set('ctid', connection.tenantId);
   // Seed from the context so on-load sign-in errors are shown too.
   const [error, setError] = useState<string | null>(authError);
   const [isLoading, setIsLoading] = useState(false);
@@ -71,6 +76,27 @@ export function AuthPage() {
             {error && (
               <p role="alert" className="mt-3 text-center text-sm text-red-600">{error}</p>
             )}
+            {!error && authError && <p role="alert">{authError}</p>}
+            <p className="mt-4 text-sm">
+              Dans le portail Fabric, la session est transmise par la fenêtre hôte.
+              Sinon, cliquez sur le bouton de connexion : aucune fenêtre ne s’ouvre automatiquement.
+            </p>
+            <p className="text-sm">
+              Si le navigateur interne bloque la connexion, ouvrez le
+              {' '}<a className="underline" href={portal.toString()} target="_blank" rel="noreferrer">
+                registre dans le portail Fabric
+              </a>{' '}depuis votre navigateur habituel avec le compte du tenant indiqué ci-dessous.
+            </p>
+            <details className="text-sm">
+              <summary>Connexion et permission requises</summary>
+              <p>Tenant : <code>{connection.tenantId ?? 'non fourni par le déploiement'}</code></p>
+              <p>Workspace : <code>{connection.workspaceId}</code></p>
+              <p>Élément : <code>{connection.itemId}</code></p>
+              <p>Permission : Run and interact / Execute sur cet élément.
+                Le SSO Fabric natif ne demande pas une nouvelle inscription Entra.
+                Les rôles auteur/activation du registre sont attribués séparément.</p>
+              <p>Aucun jeton n’est à saisir, copier ou conserver dans cette interface.</p>
+            </details>
           </div>
         </div>
       </div>

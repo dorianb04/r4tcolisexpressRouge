@@ -11,7 +11,8 @@ Toutes les routes `/ai` exigent un access token Entra **v2**, signe RS256, du
 tenant et de l'audience API exacts. La signature, `iss`, `tid`, `aud`, `exp`, `nbf`,
 `iat`, `oid`, `sub`, `ver` et les roles sont controles. Les jetons ARM, Graph,
 Foundry et Fabric ne constituent pas des jetons pour cette API. Aucun en-tete de
-principal transmis par un proxy ni secret partage ne contourne ces controles.
+principal ni secret partage ne contourne ces controles. Le seul transport du
+jeton utilisateur par APIM est soumis a la double validation decrite ci-dessous.
 
 Les roles d'application proposes ci-dessous doivent etre declares et attribues
 par **Dorian** ; le code ne cree aucune inscription ou attribution Entra.
@@ -69,14 +70,16 @@ Signatures dans `r4t_ai.http` :
 
 ```python
 create_app(*, identity: EntraSettings | None = None,
-           services: ServiceBindings | None = None) -> FastAPI
+           services: ServiceBindings | None = None,
+           gateway: ApimSettings | None = None) -> FastAPI
 
 create_router(*, authenticate: EntraAuthenticator,
               services: ServiceBindings | None) -> APIRouter
 
 build_azure_services(
     *, evidence: EvidenceProvider, warehouses: WarehouseProvider,
-    policy_loader: Callable[[], dict], ready: Callable[[], bool],
+    ready: Callable[[], bool], policy_loader: Callable[[], dict] | None = None,
+    policy_provider: Callable[[Principal], ActiveFabricPolicy] | None = None,
     journal_factory: Callable[[Principal | None], AuditJournal] | None = None,
     settings: Settings | None = None, transport: AzureTransport | None = None,
 ) -> ServiceBindings
@@ -86,36 +89,90 @@ Exemple de composition a realiser **dans l'API proprietaire**, avec ses vrais
 adaptateurs, et non des implementations fictives :
 
 ```python
+from r4t_ai.fabricpolicy import FabricPolicyProvider
 from r4t_ai.http import EntraSettings, build_azure_services, create_app
 
 # Autorisation + lectures metier et registre fournis par leurs proprietaires.
 services = build_azure_services(
     evidence=business_evidence_provider,
     warehouses=business_warehouse_provider,
-    policy_loader=load_active_validated_policy,
+    policy_provider=FabricPolicyProvider.from_env(),
     ready=check_owner_dependencies,
 )
 app = create_app(identity=EntraSettings.from_env(), services=services)
 ```
 
-`policy_loader()` est appele a chaque requete, avant l'inference ; une requete
-capture une seule version validee par `DecisionService`. Le lecteur du registre
-doit lever une erreur si aucune politique active autorisee n'est disponible :
-pas de repli implicite sur une politique locale. Un cache versionne eventuel
-releve du lecteur proprietaire.
+`policy_provider(principal)` est appele a chaque requete, avant l'inference ; une
+requete capture une seule version, ensuite validee par `DecisionService`.
+L'alternative historique `policy_loader()` reste injectable pour un autre
+adaptateur proprietaire ou des tests : choisir **exactement un** des deux.
+La composition Fabric n'utilise jamais `load_policy()` ni le JSON local.
+`api.main.compose_business_api(evidence=..., warehouses=..., ready=...)` fournit
+ce raccordement avec les trois vrais adaptateurs metier requis.
 
-**Limite Fabric Apps confirmee le 15/12/2026 :** le registre deploye expose la
-fonction `getActivePolicy`, dont le resultat est
-`{revision, policyId, policyJson, sha256}`. Son invocation exige un jeton
-**delegue** Fabric/Power BI avec `Item.Execute.All` et le droit Execute sur
-l'element. L'echange direct d'un jeton applicatif/service principal, y compris
-celui de l'identite managee Container Apps, n'est pas pris en charge.
-`build_azure_services` ne pretend donc pas lire ce registre sous l'identite
-managee et n'implemente ni contournement par secret ni repli silencieux.
-Le mode d'acces de l'API a la politique active reste une **decision
-d'architecture humaine bloquante**. Un futur adaptateur delegue devra verifier
-la structure de `policyJson`, son empreinte `sha256` et sa version, puis retourner
-la politique validee ; la seule disponibilite du site SSO ne leve pas ce blocage.
+### Fabric delegue et OBO sans secret
+
+Le registre deploye expose `getActivePolicy()` :
+`{revision, policyId, policyJson, sha256}`. Il exige un jeton **utilisateur
+delegue** Power BI avec `Item.Execute.All`, du tenant proprietaire, et le droit
+Execute sur l'AppBackend. Un jeton applicatif MI ne remplace jamais ce jeton.
+
+Le chemin implemente est :
+
+1. Verifier le jeton utilisateur de l'API et ses roles ; conserver son assertion
+   uniquement en memoire pendant la requete, hors representation de `Principal`.
+2. `ManagedIdentityObo` utilise une **UAMI ACA** pour obtenir une assertion de
+   client `api://AzureADTokenExchange/.default`. Ce n'est pas le jeton transmis
+   a Fabric : cette assertion authentifie l'application API aupres d'Entra.
+3. MSAL Python `acquire_token_on_behalf_of` echange le **jeton utilisateur API**
+   avec cette assertion de client, pour le scope delegue exact
+   `https://analysis.windows.net/powerbi/api/Item.Execute.All`.
+4. Un processus Node 24, SDK Rayfin officiel **2.1.0**, ouvre une session isolee
+   `storage:false`, appelle `signInWithEntraToken`, puis uniquement
+   `client.functions.getActivePolicy.invoke()`, et ferme la session.
+5. Python verifie revision positive, identifiant UUID, SHA-256 des **octets UTF-8
+   exacts** de `policyJson`, absence de cles JSON dupliquees/non-finies, provenance
+   `fabric-apps-rayfin`, schema IA et version approuvee du modele Decision.
+   Le journal de la vraie decision conserve version, revision, policy ID et hash.
+
+Chaque requete cree son application/cache MSAL et son client SDK. Aucun jeton
+utilisateur, de refresh, d'assertion ou de session n'est persiste, mis en variable
+d'environnement, place dans une ligne de commande ou partage entre utilisateurs.
+Le jeton delegue Fabric passe au processus SDK par **stdin** ; stdout ne contient
+que la politique. Les diagnostics SDK sont supprimes, stderr n'est pas retransmis.
+Le SDK gere son enveloppe et ses en-tetes officiels : aucun endpoint Python
+interne invente, aucun `UserDataAuthToken`. Les redirections sont refusees et les
+requetes SDK restent sous le backend configure. Une absence de consentement,
+de scope, de droit Execute, de version active ou une integrite invalide donne
+un echec ferme, **jamais** un repli local/app-only.
+
+Le schema IA valide les seuils utilises ici. Les objets `tariff_grid` et `calendar`
+ne sont pas interpretes ni utilises pour calculer des droits, prix ou dates.
+Leurs consommateurs metier doivent les valider et refuser leurs etats
+`unconfigured` ; la presence d'une politique active ne les rend pas configures.
+
+**Prerequis Entra a realiser par le proprietaire, sans mutation automatique :**
+
+- l'application API monolocataire doit emettre des access tokens v2 et etre
+  l'audience du jeton utilisateur echange ; `R4T_OBO_CLIENT_ID` est son client ID ;
+- elle doit posseder l'autorisation **deleguee** Power BI `Item.Execute.All` avec
+  consentement habilite ; le client utilisateur doit disposer du consentement
+  du scope API utilise, par exemple `access_as_user` ;
+- l'UAMI designee doit etre affectee a ACA ; creer sur l'application API une
+  federated identity credential avec issuer
+  `https://login.microsoftonline.com/<tenant>/v2.0`, subject = **principal/object
+  ID UAMI** (pas son client ID), audience `api://AzureADTokenExchange` ;
+- l'utilisateur doit avoir Execute sur l'AppBackend et le registre doit avoir
+  une activation reelle ; `externalEntraExchange:true` est declare cote registre.
+
+Ces primitives sont documentees par Microsoft :
+[OBO](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-on-behalf-of-flow),
+[application faisant confiance a une MI](https://learn.microsoft.com/entra/workload-id/workload-identity-federation-config-app-trust-managed-identity),
+[echange Fabric delegue](https://learn.microsoft.com/fabric/apps/fabric-authentication).
+Leur combinaison est implementee et testee hors ligne ; **aucun consentement,
+echange OBO distant, Execute utilisateur ou parcours Fabric de production n'est
+demontre par ces tests**. Le blocage courant est leur provisionnement/validation,
+plus les fournisseurs metier manquants, pas une pretendue lecture MI directe.
 
 `EvidenceProvider.read(principal, kind, resource_id)` doit **autoriser l'acteur
 sur cette ressource avant de lire les donnees**, puis retourner
@@ -157,6 +214,113 @@ d'entree des erreurs de validation, proteger sa propre documentation OpenAPI,
 desactiver les logs de corps/jetons et configurer `Cache-Control: no-store`.
 Elle ne doit pas ajouter un chemin alternatif non garde vers les memes operations.
 
+## Frontiere APIM production-like
+
+Contrat confirme avec le proprietaire infrastructure :
+
+| Variable backend | Valeur |
+| --- | --- |
+| `R4T_REQUIRE_APIM` | `true` quand APIM est active ; `false` par defaut hors APIM |
+| `R4T_APIM_PRINCIPAL_ID` | UUID **object/principal ID** exact de la MI APIM |
+| `R4T_API_TENANT_ID` | Tenant commun de l'API, de la MI et des utilisateurs |
+| `R4T_API_AUDIENCE` | **UUID client ID exact** de l'API dans ce mode, pas `api://...` |
+
+APIM valide d'abord le JWT utilisateur destine a l'API. Il **ecrase** tout
+`X-R4T-User-Authorization` fourni par le client avec l'Authorization originale,
+puis `authentication-managed-identity(resource="api://<API-clientUUID>")`
+remplace `Authorization` par le jeton MI. L'inscription API doit demander des
+access tokens v2, y compris pour cette MI ; son audience emise est l'UUID API.
+
+Le backend refuse de lire le jeton utilisateur transmis avant d'avoir verifie
+cryptographiquement le jeton MI : RS256/JWKS du tenant, issuer v2, audience exacte,
+validite temporelle et `oid` egal a `R4T_APIM_PRINCIPAL_ID`, **sans claim `scp`**.
+L'allowlist de cet object ID suffit : aucun role `Gateway.Invoke` ni attribution
+Graph n'est exige. Un JWT utilisateur direct, une autre MI ou un en-tete seul
+ne franchit pas cette verification.
+
+Il exige ensuite exactement un `X-R4T-User-Authorization: Bearer <JWT>`, revalide
+independamment sa signature, son tenant, son audience, ses dates, ses roles et
+son scope delegue, et conserve **l'identite utilisateur**, jamais celle de la
+passerelle, pour le metier, OBO et l'audit. Les roles de la MI ne conferent aucun
+droit utilisateur. Les en-tetes d'autorisation dupliques sont refuses ; aucun de
+ces jetons n'est journalise. APIM/Application Insights doivent egalement exclure
+**les deux** en-tetes et les corps du tracing et du diagnostic.
+
+Configuration incomplete/invalide en mode APIM : demarrage refuse, pas de repli
+sur l'acces direct. Hors APIM, seul `Authorization` est pris en compte et le
+mode local historique est conserve. `/healthz` et `/readyz` restent des sondes
+directes sans donnees metier ; toute route IA et la specification OpenAPI sont
+protegees. La restriction reseau de l'ingress ACA est une defense supplementaire
+du proprietaire infra, pas un remplacement de cette double validation.
+Les quotas/rate limits et le choix du SKU APIM appartiennent a l'infrastructure ;
+ce code ne pretend pas activer des policies non prises en charge par Consumption.
+
+### Deployer la passerelle
+
+[`infra/apim.tf`](../infra/apim.tf) livre la passerelle **Basic v2**, choisie pour
+ce dev production-like : identite systeme, HTTPS, JWT v2 du tenant/audience API,
+scope delegue `access_as_user`, role Support ou Tour, limitation partagee a
+10 appels/minute et par utilisateur a 5 appels/minute par defaut. Les limites
+distribuees APIM sont approximatives et ne remplacent pas le traitement des 429
+Foundry. Ce ne sont ni un quota journalier ni une reservation de capacite.
+
+L'API publiee est exclusivement `/ai`. Le backend reste `<ACA>/ai` : le prefixe
+n'est ajoute qu'une fois et aucun appel ne reboucle sur la passerelle. Les URL
+metier `R4T_API_URL` existantes ne sont pas redirigees vers ces cinq seules routes ;
+la facade des autres routes appartient a leur proprietaire. La sortie Terraform
+`api_gateway_url` fournit la base APIM, ou `null` si elle est desactivee.
+Les cinq routes IA directes ACA exigent quand meme la MI APIM lorsque ce mode est
+actif ; les sondes ne contournent pas cette verification.
+
+Le contrat [`ai.openapi.json`](../infra/api/ai.openapi.json) est exporte du vrai
+serveur, sans les sondes, par `tools/export_ai_openapi.py`. La CI controle sa
+synchronisation. APIM importe OpenAPI 3.1 sans en appliquer toutes les semantiques :
+la policy impose l'authentification explicitement et laisse la validation du JSON
+et des modeles a Pydantic. La limite du corps reste **128 Kio**, comme le backend.
+La verification de taille APIM repose sur Content-Length ; le middleware backend
+borne aussi les corps fragmentes. Aucune validation de schema APIM incomplete
+n'est presentee comme une garantie metier.
+
+Application Insights utilise la MI de la passerelle et le role
+`Monitoring Metrics Publisher`, limite a cette ressource. La correlation est W3C ;
+corps et en-tetes ne sont pas captures, l'IP client n'est pas journalisee, les
+erreurs sont conservees et les autres traces echantillonnees a 20 %. Les URL
+peuvent encore contenir des identifiants de ressource : appliquer les droits et
+la retention adequats a la telemetrie et ne pas activer de tracing de jetons.
+
+Configuration non secrete dans l'environnement de bootstrap, puis variables
+GitHub correspondantes (le job PR doit lire les memes valeurs que le CD dev) :
+
+| Champ `environments.dev` du bootstrap | Variable GitHub |
+| --- | --- |
+| `apim_enabled = true` | `APIM_ENABLED=true` |
+| `apim_publisher_email` | `APIM_PUBLISHER_EMAIL` : contact equipe |
+| `api_auth_audience` | `API_AUTH_AUDIENCE` : UUID API v2 |
+| `fabric_registry_backend_url` | `FABRIC_REGISTRY_BACKEND_URL` |
+| `fabric_registry_publishable_key` | `FABRIC_REGISTRY_PUBLISHABLE_KEY` : cle publique SDK |
+
+Le bootstrap/action transmet ces valeurs a Terraform puis a ACA, y compris les
+client IDs OBO/API/UAMI et le principal ID APIM. Cela **ne cree pas** l'inscription
+Entra, la FIC, les consentements ni les fournisseurs metier. APIM reste desactive
+par defaut pour ne pas engager de cout sans configuration explicite. Le test de
+fumee du CD exige maintenant `/readyz` pour l'API : une composition non branchee
+ne peut plus etre annoncee disponible grace a son seul `/healthz`.
+
+Basic v2 represente environ **0,27 USD/heure, soit 197 USD/730 heures en plus du
+reste du socle**, hors taxes, franchises et eventuels depassements. Le budget
+Azure de 300 reste une alerte, pas un plafond garanti. Ce niveau dispose d'un SLA
+mais pas de l'integration reseau privee de Standard v2 : ce n'est pas une
+certification de production ni une promesse d'isolation reseau.
+
+**Etat distant : pas encore provisionne.** L'enregistrement de
+`Microsoft.ApiManagement` est refuse a l'operateur (HTTP403). Un administrateur
+de la souscription doit enregistrer ce fournisseur ; il figure aussi dans le
+bootstrap. Apres configuration Entra/Fabric et revue du plan d'adoption,
+utiliser le CD existant, sans appliquer globalement le poste local sur le socle
+partage. Verifier ensuite les refus sans JWT/role/MI, les tailles et 429, puis un
+parcours delegue avec politique active et donnees metier autorisees. Les tests
+hors ligne ne demontrent aucun de ces echanges Azure distants.
+
 ## Audit et exploitation
 
 Par defaut `build_azure_services` exige `AI_AUDIT_BLOB_ENDPOINT` et
@@ -184,6 +348,15 @@ Variables non secretes :
 - `R4T_API_AUDIENCE` : UUID de l'application API ou `api://<UUID>`, selon le jeton
   d'acces de son inscription ; ce n'est pas l'identifiant de l'application web ;
 - `AI_AUDIT_BLOB_ENDPOINT`, `AI_AUDIT_CONTAINER` : stockage d'audit prive ;
+- `R4T_OBO_CLIENT_ID` : client ID application API, identique a son audience
+  (ou a la partie UUID de l'audience URI hors mode APIM) ;
+- `R4T_OBO_MANAGED_IDENTITY_CLIENT_ID` : **client ID UAMI ACA** utilisee comme
+  credential federe, distinct du principal ID configure dans la FIC ;
+- `R4T_FABRIC_BACKEND_URL` : URL AppBackend HTTPS exacte de
+  [registre-parametres.md](registre-parametres.md), jamais l'URL du site statique ;
+- `R4T_FABRIC_PUBLISHABLE_KEY` : cle **publique** de routage obtenue dans les
+  metadonnees de deploiement, pas un secret ni une autorisation ;
+- `R4T_REQUIRE_APIM`, `R4T_APIM_PRINCIPAL_ID` : controles precedents ;
 - les variables `FOUNDRY_*`, `AI_SEARCH_*`, `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`
   decrites dans [ia-nora.md](ia-nora.md) ;
 - `PORT` : port HTTP du conteneur, `8080` par defaut.
@@ -210,16 +383,23 @@ Depuis la racine :
 
 ```powershell
 python -m pip install -r tests\requirements.txt -r src\api\requirements-test.txt
-python -m pytest tests\unit\test_http.py tests\acceptance\test_http_governance.py -q
+python -m pytest tests\unit\test_http.py tests\unit\test_fabricpolicy.py tests\acceptance\test_http_governance.py -q
+npm --prefix src\api\fabric-client ci --ignore-scripts
+npm --prefix src\api\fabric-client test
 python -m uvicorn api.main:app --app-dir src --host 127.0.0.1 --port 8080 --no-access-log
 docker build -f src\api\Dockerfile -t r4t-api src
 ```
 
-Le contexte Docker est `src`, comme le CD existant. L'image installe les
-dependances declarees, embarque le module et ses ressources sans `pyproject.toml`
-racine, s'execute sans root et n'embarque ni secret ni donnees d'audit. Ajouter
+Le contexte Docker est `src`, comme le CD existant. L'image multi-stage Python
+3.12 / Node 24 installe les dependances declarees et le lockfile SDK 2.1.0,
+embarque le module et ses ressources sans `pyproject.toml` racine, s'execute sans
+root et exclut fichiers d'environnement, caches et journaux via
+`Dockerfile.dockerignore`. Elle n'embarque ni secret ni donnees d'audit. Ajouter
 `-r ../src/api/requirements-test.txt` dans `tests/requirements.txt` est le
 branchement requis pour les tests CI (le proprietaire du manifeste le fait).
+MSAL est une dependance directe dans `src/api/requirements.txt` ; aucun manifeste
+racine n'est modifie. Les tests Fabric Python sont dans
+`tests/unit/test_fabricpolicy.py` ; les tests SDK utilisent le runner Node natif.
 Les tests utilisent des preuves synthetiques et des doublures de transport,
 jamais un backend colis fictif de production. Ils ne certifient ni les droits
 Azure deployes ni les performances du parcours reel.

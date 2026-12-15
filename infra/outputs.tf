@@ -90,3 +90,18 @@ output "foundry_project_endpoint" {
   description = "The Foundry project endpoint used by the agents"
   value       = local.app_env.api.FOUNDRY_PROJECT_ENDPOINT
 }
+
+output "api_gateway_url" {
+  description = "Governed AI gateway base URL; only /ai is published, not the future tracking/business API"
+  value       = var.apim_enabled ? azurerm_api_management.gateway[0].gateway_url : null
+}
+
+output "api_backend_url" {
+  description = "Backend URL; governed AI routes require APIM identity when the gateway is enabled"
+  value       = local.api_backend_url
+}
+
+output "apim_principal_id" {
+  description = "System-assigned APIM identity accepted by the governed API"
+  value       = var.apim_enabled ? azurerm_api_management.gateway[0].identity[0].principal_id : null
+}

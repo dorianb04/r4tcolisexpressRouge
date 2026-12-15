@@ -86,6 +86,11 @@ variable "environments" {
     existing_fabric_capacity_id     = optional(string, "")
     existing_fabric_workspace_id    = optional(string, "")
     existing_fabric_sql_database_id = optional(string, "")
+    api_auth_audience               = optional(string, "")
+    apim_enabled                    = optional(bool, false)
+    apim_publisher_email            = optional(string, "")
+    fabric_registry_backend_url     = optional(string, "")
+    fabric_registry_publishable_key = optional(string, "")
   }))
   default = {
     dev = {}
