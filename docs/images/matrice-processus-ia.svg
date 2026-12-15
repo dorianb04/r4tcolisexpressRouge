@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1280" viewBox="0 0 1400 1280" role="img" aria-labelledby="title description">
 <title id="title">R4T — Matrice impact métier et effort de refonte</title>
-<desc id="description">24 processus. Zéro processus intégralement vérifié, dix briques ou prototypes testés, zéro processus au seul stade en cours et quatorze non implémentés constatés. Des parcours locaux sont vérifiés, sans validation complète cloud. Sept recommandations ont un contour violet. Les positions sont des estimations qualitatives, pas des mesures.</desc>
+<desc id="description">24 processus. Zéro processus intégralement vérifié, neuf briques ou prototypes testés, une brique en cours non testée et quatorze non implémentés constatés. Réclamations support est en ambre, non testée. Des parcours locaux sont vérifiés pour le suivi, sans validation complète cloud. Sept recommandations ont un contour violet.</desc>
 <rect width="1400" height="1280" fill="#FFFFFF"/>
 <text x="50" y="59.5" font-family="Arial, sans-serif" font-size="30" fill="#0F172A" font-weight="700" text-anchor="start">R4T · Où réinventer le métier avec l&#x27;IA ?</text>
 <text x="50" y="97.0" font-family="Arial, sans-serif" font-size="19" fill="#475569" font-weight="400" text-anchor="start">Impact métier potentiel × effort de refonte · portefeuille des 24 processus</text>
-<text x="50" y="129.0" font-family="Arial, sans-serif" font-size="16" fill="#64748B" font-weight="400" text-anchor="start">Photographie au 16/12/2026 · 00:18 +0100 (suivi) ; autres : 15/12 · 23:35 · code + Azure/Fabric + sessions</text>
+<text x="50" y="129.0" font-family="Arial, sans-serif" font-size="16" fill="#64748B" font-weight="400" text-anchor="start">Photographie au 16/12/2026 · 00:25 +0100 (support corrigé) ; dates détaillées dans la notice · code + Azure/Fabric + sessions</text>
 <rect x="50" y="150" width="1300" height="40" rx="12" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
-<text x="70" y="176.5" font-family="Arial, sans-serif" font-size="18" fill="#1E40AF" font-weight="700" text-anchor="start">0 processus intégralement vérifié   /   10 briques testées   /   0 au seul stade en cours   /   14 non implémentés</text>
+<text x="70" y="176.5" font-family="Arial, sans-serif" font-size="18" fill="#1E40AF" font-weight="700" text-anchor="start">0 processus intégralement vérifié   /   9 briques testées   /   1 en cours non testée   /   14 non implémentés</text>
 <rect x="90" y="210" width="600" height="390" rx="12" fill="#FAFBFE" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="6 4" />
 <text x="110" y="243.0" font-family="Arial, sans-serif" font-size="19" fill="#0F172A" font-weight="700" text-anchor="start">LEVIERS IMMÉDIATS</text>
 <text x="110" y="271.0" font-family="Arial, sans-serif" font-size="15" fill="#64748B" font-weight="400" text-anchor="start">Impact fort · effort limité</text>
@@ -14,11 +14,11 @@
 <text x="118" y="315" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">14  Suivi proactif</text>
 <text x="118" y="355" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · brique testée</text>
 <text x="118" y="371" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · GAIN RAPIDE</text>
-<g><title>Classification et brouillon avec recherche, citations, garde et audit exercés. Aucun envoi réel, corpus des 46 mails non évalué, raccordement au dossier requis.</title><rect x="298" y="294" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#7C3AED" stroke-width="3"/></g>
+<g><title>Correction utilisateur du 16/12 à 00:25 : brique Réclamations support non testée, classée en cours. Les essais techniques précédemment rapportés ne valent pas validation de la brique métier. Test du parcours support à réaliser ; intégration au dossier et évaluation du corpus autorisé manquantes.</title><rect x="298" y="294" width="180" height="86" rx="10" fill="#FEF3C7" stroke="#7C3AED" stroke-width="3"/></g>
 <text x="308" y="315" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">15  Réclamations</text>
 <text x="308" y="334" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">support</text>
-<text x="308" y="355" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · brique testée</text>
-<text x="308" y="371" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · SOCLE IA</text>
+<text x="308" y="355" font-family="Arial,sans-serif" font-size="12" fill="#92400E">C · non testée</text>
+<text x="308" y="371" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · À TESTER</text>
 <g><title>Calcul SLA et indemnité complet non réalisé. Prochain incrément borné envisageable avec règles déterministes, prix du transport, profil client et preuves de dates ; pas de remboursement autonome.</title><rect x="488" y="294" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#7C3AED" stroke-width="3"/></g>
 <text x="498" y="315" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">16  Indemnisation</text>
 <text x="498" y="355" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non implémenté</text>

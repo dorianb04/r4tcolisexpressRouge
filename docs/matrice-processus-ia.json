@@ -18,6 +18,13 @@
         12,
         14
       ]
+    },
+    {
+      "source": "U1",
+      "at": "2026-12-16T00:25:09+01:00",
+      "processes": [
+        15
+      ]
     }
   ],
   "semantics": {
@@ -177,11 +184,11 @@
       "id": 15,
       "name": "Réclamations support",
       "quadrant": "A",
-      "status": "V",
+      "status": "C",
       "priority": "P1",
-      "reason": "SOCLE IA",
-      "evidence": "Classification et brouillon avec recherche, citations, garde et audit exercés. Aucun envoi réel, corpus des 46 mails non évalué, raccordement au dossier requis.",
-      "sources": "S4"
+      "reason": "À TESTER",
+      "evidence": "Correction utilisateur du 16/12 à 00:25 : brique Réclamations support non testée, classée en cours. Les essais techniques précédemment rapportés ne valent pas validation de la brique métier. Test du parcours support à réaliser ; intégration au dossier et évaluation du corpus autorisé manquantes.",
+      "sources": "S4/U1"
     },
     {
       "id": 16,

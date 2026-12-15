@@ -6,6 +6,8 @@
 
 > Mise à jour ciblée du 16 décembre à 00 h 18 : suivi/opérations publiés sur `main` à `0391e164b8c89a312bd23053ec0f9d12dba2cb28`, guide vérifié dans cette révision. Les processus 06, 09, 10, 12 et 14 passent en V : sous-périmètres testés localement, pas déploiement métier cloud. Les autres statuts restent ceux de la photographie initiale.
 
+> Correction utilisateur du 16 décembre à 00 h 25 (U1) : **la brique Réclamations support n'est pas testée**. Le processus 15 passe en C, ambre, et non en V. Les essais techniques rapportés antérieurement ne constituent pas sa validation métier.
+
 ![Matrice des 24 processus métier : impact et effort, maturité hackathon et recommandations](images/matrice-processus-ia.svg)
 
 **[Ouvrir la source modifiable draw.io](matrice-processus-ia.drawio)** · [Image PNG](images/matrice-processus-ia.png) · [Visuel SVG vectoriel](images/matrice-processus-ia.svg) · [Données et preuves par processus](matrice-processus-ia.json) · [Analyse métier complète](analyse-metier-et-ia.md)
@@ -30,7 +32,7 @@ Les quatre quadrants adaptent le principe d'une matrice marketing sans reprendre
 | **C** | Ambre | Réalisation en cours signalée par une session ; pas de preuve de parcours complet. |
 | **N** | Gris | Réinvention non implémentée constatée dans le périmètre consulté ; peut être spécifiée ou exister sous forme de legacy. Ce n'est pas une preuve d'absence universelle. |
 
-**Bilan après mise à jour : 0 processus intégralement vérifié, 10 avec une brique/prototype testé, 0 au seul stade « en cours », 14 non implémentés constatés.** Des parcours locaux de bout en bout ont été vérifiés pour le suivi ; les intégrations cloud restent à valider. Les travaux partiels continuent malgré le passage en V. Ces nombres décrivent le portefeuille, pas un pourcentage d'achèvement.
+**Bilan après correction : 0 processus intégralement vérifié, 9 avec une brique/prototype testé, 1 en cours non testée (Réclamations support), 14 non implémentés constatés.** Des parcours locaux de bout en bout ont été vérifiés pour le suivi ; les intégrations cloud restent à valider. Les travaux partiels continuent malgré le passage en V. Ces nombres décrivent le portefeuille, pas un pourcentage d'achèvement.
 
 Le niveau V ne signifie jamais « conformité obtenue », « prêt pour la production » ou « résultat économique démontré ». Les vérifications locales de tests rapportées par les autres sessions sont attribuées à ces sessions ; elles n'ont pas toutes été rejouées ici.
 
@@ -46,7 +48,7 @@ Un processus peut être à la fois bleu ou ambre **et** recommandé. La recomman
 | **14 — Suivi proactif · P1** | Dossier, portail filtré et alerte de retard exercés localement. | Valider le déploiement et les intégrations réelles, en conservant la distinction entre faits, estimation et engagement ; sans notification à une personne réelle dans le démonstrateur. |
 | **10 — Remise au premier passage · P1** | Valeur directe pour le coût de service et la satisfaction. | Relier le choix autorisé du destinataire à la tentative et à sa preuve, plutôt que multiplier les écrans. |
 | **11 — Gestion des imprévus · P1** | Brique IA consultative déjà exercée et forte valeur du fil d'or. | Relier qualification, impact sur les colis, proposition faisable, approbation et information ; ne jamais confondre explication et replanification exécutée. |
-| **15 — Réclamations · P1** | Recherche documentaire, citations et garde déjà disponibles. | Réponse factuelle sur dossier fictif intégré ou transmission humaine complète. Ne pas revendiquer l'évaluation sur 46 mails tant que le corpus autorisé et ses labels humains manquent. |
+| **15 — Réclamations · P1** | Socle technique présent, mais brique métier non testée : priorité à sa validation. | Tester une réponse factuelle sur dossier fictif intégré ou une transmission humaine complète. Ne pas revendiquer l'évaluation sur 46 mails tant que le corpus autorisé et ses labels humains manquent. |
 | **08 — Chargement · P1** | Prototype local réutilisable ; quatre défauts corrigés et tests réussis selon la session propriétaire. | Consolider l'intégration aux commandes et vérifier le parcours opérationnel. Aucun déploiement Azure, calcul routier ou pilotage de robot réel ; SLA conditionnel. |
 | **16 — Indemnisation · P2** | Incrément borné explicable et différenciant pour la confiance. | Calcul déterministe simulé sur quelques cas, après ajout des prix, profils et dates fiables. Le SLA complet n'est pas livré ; un LLM ne calcule pas le contrat et ne rembourse pas seul. |
 | **03 — Promesse réalisable · P2** | Plus forte rupture commerciale : promettre ce que le réseau peut exécuter. | Comparer des options réalisables avant acceptation, après fiabilisation des capacités et des calendriers. Ce n'est pas un « quick win » sans ces prérequis. |
@@ -71,7 +73,7 @@ Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motif
 | 12 | Retours et refus | V | Rappel, livraison refusée et retour approuvé/prouvé exercés localement ; pas de collecte optimisée démontrée. |
 | 13 | International et partenaires | N | Références documentaires présentes, pas de chaîne internationale automatisée démontrée. |
 | 14 | Suivi proactif | V · P1 | Portail à six rôles, filtrage client et alerte après bouchon simulé exercés localement ; cloud et Entra réel non vérifiés. |
-| 15 | Réclamations et support | V · P1 | Classification et brouillon ancré exercés ; envoi, intégration et évaluation du corpus complet manquants. |
+| 15 | Réclamations et support | C · P1 | **Non testée**, selon correction utilisateur U1. Les essais techniques ne prouvent pas le parcours métier ; intégration et évaluation du corpus complet manquantes. |
 | 16 | Indemnisation et sinistres | N · P2 | Moteur SLA/indemnité complet non réalisé ; données financières et preuves nécessaires. |
 | 17 | Prévision de demande et capacité | N | La sélection saisonnière ne constitue pas une prévision de demande validée. |
 | 18 | Maintenance de flotte | N | Pas de maintenance prédictive démontrée. |
@@ -115,6 +117,8 @@ Operations, Tracking et Mobility séparés, portails à six rôles, garde/contr�
 - modules `src/r4t_ai/`, adaptateur et tests présents dans l'aperçu de changements.
 
 La session rapporte un corpus Search de six sources / 176 chunks et des essais fictifs réussis pour le brouillon support avec garde/audit et l'explication d'incident. Ces essais n'exécutent aucun remboursement, envoi ni replanification métier. Les 46 mails étiquetés ne sont pas évalués. Le registre est hébergé, mais les fonctions/SQL authentifiés, les rôles et l'activation initiale ne sont pas validés. Les contrôles hors ligne ne lèvent pas ces limites.
+
+**U1 — Correction utilisateur du 16/12 à 00 h 25 : la brique Réclamations support n'est pas testée.** Ce constat prévaut pour le statut du processus 15. Le rapport antérieur reste attribué à sa source et limité aux essais techniques annoncés ; il ne justifie plus une couleur « brique testée » pour le support. Son parcours métier reste à tester.
 
 ### S5 — Chargement saisonnier
 
