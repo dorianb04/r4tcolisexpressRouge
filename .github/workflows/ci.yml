@@ -76,12 +76,9 @@ jobs:
           config_file: .checkov.yaml
           output_format: sarif
 
-      - name: Save scanner SARIF
-        if: ${{ !cancelled() }}
-        run: |
-          if [ -z "${CHECKOV_RESULTS:-}" ]; then exit 0; fi
-          printf '%s\n' "${CHECKOV_RESULTS}" > results.sarif
-          jq -e '.version == "2.1.0" and (.runs | type == "array")' results.sarif > /dev/null
+      - name: Validate scanner SARIF
+        if: ${{ !cancelled() && hashFiles('results.sarif') != '' }}
+        run: jq -e '.version == "2.1.0" and (.runs | type == "array")' results.sarif > /dev/null
 
       - name: Publish to code scanning
         if: ${{ !cancelled() && hashFiles('results.sarif') != '' }}
