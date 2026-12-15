@@ -220,8 +220,10 @@ anonyme 401 ne prouve toujours pas le parcours SQL authentifie.
 
 La passerelle APIM Basic v2 et sa double validation utilisateur/MI sont livrees
 en IaC ; voir [integration-api-ia.md](integration-api-ia.md#deployer-la-passerelle).
-Son provisionnement reste bloque par le droit d'enregistrement du fournisseur
-Azure. Aucun APIM distant ni deploiement ACA fonctionnel n'est annonce.
+Le fournisseur Azure `Microsoft.ApiManagement` est maintenant `Registered`.
+Le deploiement attend encore le bootstrap/OIDC et la configuration GitHub,
+ainsi que l'inscription Entra API v2 et les prerequis Fabric documentes.
+Aucun APIM distant ni deploiement ACA fonctionnel n'est annonce.
 
 ## Evaluation et limites encore ouvertes
 
