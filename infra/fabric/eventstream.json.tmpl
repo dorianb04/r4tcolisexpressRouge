@@ -1,0 +1,47 @@
+{
+  "sources": [
+    {
+      "name": "positions-camions",
+      "type": "CustomEndpoint",
+      "properties": {}
+    }
+  ],
+  "destinations": [
+    {
+      "name": "eventhouse-positions",
+      "type": "Eventhouse",
+      "properties": {
+        "dataIngestionMode": "ProcessedIngestion",
+        "workspaceId": "{{ .WorkspaceId }}",
+        "itemId": "{{ .KqlDatabaseId }}",
+        "databaseName": "{{ .KqlDatabaseName }}",
+        "tableName": "Positions",
+        "inputSerialization": {
+          "type": "Json",
+          "properties": {
+            "encoding": "UTF8"
+          }
+        }
+      },
+      "inputNodes": [
+        {
+          "name": "positions-stream"
+        }
+      ]
+    }
+  ],
+  "streams": [
+    {
+      "name": "positions-stream",
+      "type": "DefaultStream",
+      "properties": {},
+      "inputNodes": [
+        {
+          "name": "positions-camions"
+        }
+      ]
+    }
+  ],
+  "operators": [],
+  "compatibilityLevel": "1.0"
+}

@@ -1,0 +1,41 @@
+# Analyse de sécurité de l'IaC (job iac-security). Chaque exception est un compromis
+# assumé pour l'environnement dev du hackathon (données fictives, 24 heures), relu
+# en pull request. À réexaminer avant tout environnement de production.
+framework:
+  - terraform
+skip-path:
+  - infra/bootstrap/.terraform
+  - infra/.terraform
+skip-check:
+  # Réseau privé (points de terminaison privés, accès public désactivé) : reporté.
+  # dev n'expose que des points de terminaison authentifiés par Entra ID, sans clé.
+  - CKV2_AZURE_32  # Key Vault : point de terminaison privé
+  - CKV_AZURE_109  # Key Vault : refus par défaut au niveau réseau
+  - CKV_AZURE_189  # Key Vault : accès public désactivé
+  - CKV2_AZURE_33  # Stockage : point de terminaison privé
+  - CKV_AZURE_59   # Stockage : accès public désactivé
+  - CKV_AZURE_35   # Stockage : refus par défaut au niveau réseau
+  - CKV_AZURE_139  # Registre : accès public désactivé
+  - CKV_AZURE_134  # Foundry : accès public désactivé
+  - CKV_AZURE_124  # AI Search : accès public désactivé
+  - CKV_AZURE_247  # Foundry : restriction des accès sortants (agents et outils)
+  # Chiffrement par clé gérée par le client : clés gérées par Microsoft suffisantes ici.
+  - CKV2_AZURE_1   # Stockage : clé gérée par le client
+  - CKV2_AZURE_22  # Foundry : clé gérée par le client
+  # Résilience de production (réplication, zones, réplicas) : hors périmètre de dev.
+  - CKV_AZURE_206  # Stockage : réplication géographique (LRS en dev, variable)
+  - CKV_AZURE_165  # Registre : géoréplication (Premium)
+  - CKV_AZURE_233  # Registre : redondance de zone (Premium)
+  - CKV_AZURE_208  # AI Search : au moins 2 réplicas pour le SLA de lecture
+  - CKV_AZURE_209  # AI Search : au moins 3 réplicas pour le SLA de lecture et d'écriture
+  # Fonctions du niveau Premium du registre, non requises pour une image interne.
+  - CKV_AZURE_163  # Analyse de vulnérabilités (Defender) au niveau du registre
+  - CKV_AZURE_164  # Images signées
+  - CKV_AZURE_166  # Quarantaine des images
+  - CKV_AZURE_167  # Politique de rétention des images non balisées
+  - CKV_AZURE_237  # Points de terminaison de données dédiés
+  # Journalisation du stockage : les preuves sont journalisées par l'application (NFR-008).
+  - CKV_AZURE_33   # Stockage : journalisation du service de files
+  - CKV2_AZURE_21  # Stockage : journalisation des lectures de blobs
+  # Clés partagées désactivées : aucune SAS par clé de compte ne peut être émise.
+  - CKV2_AZURE_41  # Stockage : politique d'expiration des SAS

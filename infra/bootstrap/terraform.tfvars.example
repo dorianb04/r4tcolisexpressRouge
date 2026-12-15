@@ -1,0 +1,33 @@
+# Copier en terraform.tfvars (ignoré par git : contient des identifiants du tenant).
+# Valeurs relevées le 15/12/2026 sur l'environnement du hackathon (lecture seule).
+
+subscription_id = "51398503-2173-4ae0-a22c-70ba3e7ba2c8"
+tenant_id       = "c85c5d86-e320-4e18-ac8a-a18da3f2b54d"
+
+github_owner      = "dorianb04"
+github_repository = "r4tcolisexpressRouge"
+
+# L'opérateur n'a que Contributor sur ce groupe : l'état et les identités CI/CD y
+# sont créés, et l'administrateur de la souscription enregistre les fournisseurs.
+cicd_resource_group_name    = "rg-dev-swc-r4t-clxp-0f36"
+register_resource_providers = false
+
+# Adoption de l'environnement créé par le Terraform d'origine : rien n'est recréé.
+environments = {
+  dev = {
+    resource_group_name             = "rg-dev-swc-r4t-clxp-0f36"
+    name_suffix                     = "0f36"
+    existing_fabric_capacity_id     = "e91ce644-fb40-4aba-94be-2c4e2846668a"
+    existing_fabric_workspace_id    = "17750ac0-667d-4758-af2d-a8c7f9d34528"
+    existing_fabric_sql_database_id = "45abf7f0-e176-4309-be92-2fb2b7bd6ddb"
+  }
+}
+
+# Administrateur actuel de la capacité, à conserver.
+fabric_capacity_admin_upns = ["admin@diax15157562.onmicrosoft.com"]
+
+# Groupe Entra de l'équipe (administrateur de l'espace de travail, rôles de données).
+team_group_object_id = ""
+
+# Personnes autorisées à exécuter Terraform depuis leur poste (adoption initiale).
+state_contributor_object_ids = ["<object id de la personne qui fait l'adoption>"]
