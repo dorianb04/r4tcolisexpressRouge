@@ -288,8 +288,12 @@ erreurs sont conservees et les autres traces echantillonnees a 20 %. Les URL
 peuvent encore contenir des identifiants de ressource : appliquer les droits et
 la retention adequats a la telemetrie et ne pas activer de tracing de jetons.
 
-Configuration non secrete dans l'environnement de bootstrap, puis variables
-GitHub correspondantes (le job PR doit lire les memes valeurs que le CD dev) :
+Configuration non secrete dans `environments.dev` du fichier local
+`infra/bootstrap/terraform.tfvars`, a partir de l'exemple fourni. Le bootstrap
+publie les variables GitHub correspondantes au niveau du depot et de
+l'environnement `dev` : le job PR doit lire les memes valeurs que le CD dev.
+Ne pas creer une seconde passerelle hors Terraform ni saisir des valeurs
+divergentes directement dans GitHub.
 
 | Champ `environments.dev` du bootstrap | Variable GitHub |
 | --- | --- |
@@ -312,14 +316,17 @@ Azure de 300 reste une alerte, pas un plafond garanti. Ce niveau dispose d'un SL
 mais pas de l'integration reseau privee de Standard v2 : ce n'est pas une
 certification de production ni une promesse d'isolation reseau.
 
-**Etat distant : pas encore provisionne.** L'enregistrement de
-`Microsoft.ApiManagement` est refuse a l'operateur (HTTP403). Un administrateur
-de la souscription doit enregistrer ce fournisseur ; il figure aussi dans le
-bootstrap. Apres configuration Entra/Fabric et revue du plan d'adoption,
-utiliser le CD existant, sans appliquer globalement le poste local sur le socle
-partage. Verifier ensuite les refus sans JWT/role/MI, les tailles et 429, puis un
-parcours delegue avec politique active et donnees metier autorisees. Les tests
-hors ligne ne demontrent aucun de ces echanges Azure distants.
+**Etat distant : pas encore provisionne.** Le dernier controle Azure confirme
+`Microsoft.ApiManagement = Registered` : l'ancien refus d'enregistrement n'est
+plus un blocage. Aucune instance APIM n'est presente dans le groupe applicatif.
+Les variables `APIM_ENABLED`, `APIM_PUBLISHER_EMAIL` et `API_AUTH_AUDIENCE` ne sont
+pas encore publiees dans le depot ni dans l'environnement GitHub `dev`.
+Il reste a finaliser le bootstrap/OIDC, renseigner l'inscription Entra API v2 et
+les autres prerequis Entra/Fabric, puis revoir le plan d'adoption avant le CD
+existant. Ne pas appliquer globalement le poste local sur le socle partage.
+Verifier ensuite les refus sans JWT/role/MI, les tailles et 429, puis un parcours
+delegue avec politique active et donnees metier autorisees. Les tests hors ligne
+ne demontrent aucun de ces echanges Azure distants.
 
 ## Audit et exploitation
 

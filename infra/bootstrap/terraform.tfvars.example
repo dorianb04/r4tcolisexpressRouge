@@ -20,6 +20,12 @@ environments = {
     existing_fabric_capacity_id     = "e91ce644-fb40-4aba-94be-2c4e2846668a"
     existing_fabric_workspace_id    = "17750ac0-667d-4758-af2d-a8c7f9d34528"
     existing_fabric_sql_database_id = "45abf7f0-e176-4309-be92-2fb2b7bd6ddb"
+
+    # APIM Basic v2 : passer a true une fois le contact et l'UUID API v2 renseignes.
+    # Le bootstrap publie ces valeurs dans GitHub ; le CD cree la passerelle.
+    apim_enabled         = false
+    apim_publisher_email = ""
+    api_auth_audience    = ""
   }
 }
 
