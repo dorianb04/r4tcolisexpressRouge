@@ -21,6 +21,12 @@ locals {
         principal_id   = azurerm_user_assigned_identity.workload["api"].principal_id
         principal_type = "ServicePrincipal"
       }
+      "api-ai-audit-contributor" = {
+        scope          = azurerm_storage_container.ai_audit.id
+        role           = "Storage Blob Data Contributor"
+        principal_id   = azurerm_user_assigned_identity.workload["api"].principal_id
+        principal_type = "ServicePrincipal"
+      }
       "api-maps-reader" = {
         scope          = azurerm_maps_account.this.id
         role           = "Azure Maps Data Reader"
@@ -29,8 +35,14 @@ locals {
       }
       "api-foundry-user" = {
         scope          = azurerm_cognitive_account.foundry.id
-        role           = "Azure AI User"
+        role           = "Foundry User"
         principal_id   = azurerm_user_assigned_identity.workload["api"].principal_id
+        principal_type = "ServicePrincipal"
+      }
+      "project-foundry-user" = {
+        scope          = azurerm_cognitive_account.foundry.id
+        role           = "Foundry User"
+        principal_id   = azurerm_cognitive_account_project.this.identity[0].principal_id
         principal_type = "ServicePrincipal"
       }
       "collector-secrets-user" = {
@@ -69,7 +81,7 @@ locals {
     local.team_enabled ? {
       "team-foundry-user" = {
         scope          = azurerm_cognitive_account.foundry.id
-        role           = "Azure AI User"
+        role           = "Foundry User"
         principal_id   = var.team_group_object_id
         principal_type = "Group"
       }

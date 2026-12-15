@@ -22,6 +22,18 @@ variable "tenant_id" {
   }
 }
 
+variable "api_auth_audience" {
+  description = "Audience of the team's Entra API registration; empty keeps the API unconfigured and not ready"
+  type        = string
+  nullable    = false
+  default     = ""
+
+  validation {
+    condition     = var.api_auth_audience == "" || can(regex("^(api://)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.api_auth_audience))
+    error_message = "The API audience must be its Entra client UUID or api://<UUID>, or empty before configuration."
+  }
+}
+
 variable "use_oidc" {
   description = "Authenticate with GitHub Actions OIDC (true in CI) instead of the Azure CLI (local runs)"
   type        = bool

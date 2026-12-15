@@ -125,6 +125,27 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: python -m pytest tests/unit tests/acceptance -q --junitxml=test-results.xml
 
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            apps/parameter-registry/package-lock.json
+            apps/parameter-registry/rayfin/functions/package-lock.json
+
+      - name: Install registry dependencies
+        working-directory: apps/parameter-registry
+        run: |
+          npm ci
+          npm --prefix rayfin/functions ci
+
+      - name: Registry tests, build and lint
+        working-directory: apps/parameter-registry
+        run: |
+          npm test
+          npm run build
+          npm run lint
+
       - name: Container builds
         run: |
           for dockerfile in src/*/Dockerfile; do

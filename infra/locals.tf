@@ -113,6 +113,8 @@ locals {
   app_env = merge(local.web_env, {
     api = merge(local.common_env, local.fabric_env, {
       R4T_APP                  = "api"
+      R4T_API_TENANT_ID        = var.tenant_id
+      R4T_API_AUDIENCE         = var.api_auth_audience
       PORT                     = tostring(var.app_port)
       KUSTO_QUERY_URI          = fabric_eventhouse.this.properties.query_service_uri
       KQL_DATABASE_NAME        = fabric_kql_database.positions.display_name
@@ -122,6 +124,8 @@ locals {
       FOUNDRY_ENDPOINT         = azurerm_cognitive_account.foundry.endpoint
       FOUNDRY_PROJECT_ENDPOINT = format("https://%s.services.ai.azure.com/api/projects/%s", azurerm_cognitive_account.foundry.custom_subdomain_name, azurerm_cognitive_account_project.this.name)
       AI_SEARCH_ENDPOINT       = var.ai_search_enabled ? format("https://%s.search.windows.net", azurerm_search_service.this[0].name) : ""
+      AI_AUDIT_BLOB_ENDPOINT   = azurerm_storage_account.proofs.primary_blob_endpoint
+      AI_AUDIT_CONTAINER       = azurerm_storage_container.ai_audit.name
     })
   })
 

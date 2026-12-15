@@ -186,6 +186,11 @@ run "security_baseline_without_keys" {
   }
 
   assert {
+    condition     = azurerm_role_assignment.this["project-foundry-user"].principal_id == azurerm_cognitive_account_project.this.identity[0].principal_id && azurerm_role_assignment.this["project-foundry-user"].scope == azurerm_cognitive_account.foundry.id
+    error_message = "The project identity must be authorized on its parent Foundry account to call its models."
+  }
+
+  assert {
     condition     = alltrue([for app in azurerm_container_app.this : app.ingress[0].allow_insecure_connections == false])
     error_message = "Every application is served over HTTPS only."
   }
