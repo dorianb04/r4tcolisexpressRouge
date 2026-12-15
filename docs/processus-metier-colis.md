@@ -378,6 +378,8 @@ Le démonstrateur doit prouver la cohérence du processus et des garde-fous. Il 
 
 ## 14. Sources de référence
 
+- [Mise en œuvre technique du démonstrateur](architecture-technique-colis.md) : API séparées, portails, Terraform, exécution locale et limites de livraison.
+
 - `Hackathon202612-BriefParticipants.pdf` : mission, partenaires, imprévus, contraintes du hackathon.
 - [Spécification 0.3.0](specification.md) : exigences, décisions, seuils, SLA et critères d'acceptation existants.
 - [Règles de transport saisonnier](regles-transport-saisonnier.md) : sécurité, faisabilité, priorités, anti-oubli, budgets et information client ; plusieurs valeurs restent des propositions.

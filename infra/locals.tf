@@ -37,7 +37,7 @@ locals {
     suivi = {
       identity = "web"
       personas = "Destinataires, expéditeurs particuliers et entreprises"
-      access   = "Public, par numéro de suivi"
+      access   = "Entra ID et droits sur les colis"
     }
     tour = {
       identity = "web"
@@ -109,7 +109,13 @@ locals {
       R4T_APP     = key
       R4T_API_URL = local.api_url
       PORT        = tostring(var.app_port)
-    })
+      }, var.parcel_enabled ? {
+      R4T_BUSINESS_GATEWAY_URL = local.parcel_gateway_url
+      R4T_PARCEL_AUTH_MODE     = "entra"
+      R4T_API_TENANT_ID        = var.tenant_id
+      R4T_API_AUDIENCE         = var.parcel_auth_audience
+      R4T_PORTAL_CLIENT_ID     = var.parcel_portal_client_id
+    } : {})
   }
 
   app_env = merge(local.web_env, {
@@ -138,12 +144,14 @@ locals {
   })
 
   job_env = {
-    collector = merge(local.common_env, local.fabric_env, {
+    collector = merge(local.common_env, local.fabric_env, var.parcel_enabled ? local.parcel_job_env : {}, {
+      R4T_JOB                    = "collector"
       KEY_VAULT_URI              = azurerm_key_vault.this.vault_uri
       EVENTS_API_URL             = var.events_api_url
       EVENTS_API_KEY_SECRET_NAME = var.events_api_key_secret_name
     })
-    simulator = merge(local.common_env, {
+    simulator = merge(local.common_env, var.parcel_enabled ? local.parcel_job_env : {}, {
+      R4T_JOB                 = "simulator"
       FABRIC_WORKSPACE_ID     = fabric_workspace.this.id
       EVENTSTREAM_ID          = fabric_eventstream.positions.id
       EVENTSTREAM_SOURCE_NAME = "positions-camions"

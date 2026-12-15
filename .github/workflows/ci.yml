@@ -39,7 +39,7 @@ jobs:
 
       - name: Validate
         run: |
-          for dir in infra infra/bootstrap; do
+          for dir in infra infra/bootstrap infra/parcel-access; do
             terraform -chdir="${dir}" init -backend=false -input=false -no-color
             terraform -chdir="${dir}" validate -no-color
           done
@@ -57,7 +57,9 @@ jobs:
           tflint --chdir=infra/bootstrap --config=../.tflint.hcl --format=compact
 
       - name: Unit tests (mocked providers)
-        run: terraform -chdir=infra test -no-color
+        run: |
+          terraform -chdir=infra test -no-color
+          terraform -chdir=infra/parcel-access test -no-color
 
   iac-security:
     name: iac-security
@@ -139,6 +141,9 @@ jobs:
             apps/parameter-registry/package-lock.json
             apps/parameter-registry/rayfin/functions/package-lock.json
             src/api/fabric-client/package-lock.json
+
+      - name: Check parcel portal JavaScript
+        run: node --check src/portal/static/app.js
 
       - name: Fabric SDK bridge dependencies and tests
         run: |

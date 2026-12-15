@@ -1,5 +1,10 @@
 # Architecture technique — R4T Colis Express
 
+> **Mise en œuvre du démonstrateur :** le [guide des API et portails colis](architecture-technique-colis.md)
+> précise la séparation Operations / Tracking / Mobility derrière l'APIM partagé,
+> le parcours local et les prérequis cloud. Les schémas ci-dessous décrivent la cible
+> initiale ; ils ne constituent pas une preuve de déploiement.
+
 > Version 0.1 du 15/12/2026, établie à partir de la spécification 0.3.0 (`docs/specification.md`).
 > Schéma 0.2 du 15/12/2026, aligné sur le Terraform (`infra/`) et la matrice RACI (`docs/raci.md`) : `docs/architecture.drawio` (source modifiable), rendu en `docs/images/architecture.svg` et `docs/images/architecture.png`. Il porte six principes, les frontières de confiance, le fil d'or numéroté et, sur chaque brique, la personne redevable (A) avec son numéro d'activité.
 

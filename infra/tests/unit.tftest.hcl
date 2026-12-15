@@ -127,6 +127,54 @@ variables {
   fabric_capacity_admins = ["00000000-0000-0000-0000-000000000003"]
 }
 
+run "parcel_services_are_isolated_behind_the_existing_gateway" {
+  command = apply
+  variables {
+    apim_enabled            = true
+    apim_publisher_email    = "platform@example.test"
+    api_auth_audience       = "00000000-0000-0000-0000-000000000010"
+    parcel_enabled          = true
+    parcel_auth_audience    = "00000000-0000-0000-0000-000000000011"
+    parcel_portal_client_id = "00000000-0000-0000-0000-000000000012"
+    parcel_delay_minutes    = 22
+    component_images = {
+      tracking = "cr.azurecr.io/r4t-tracking@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  }
+  assert {
+    condition     = length(azurerm_container_app.parcel) == 3 && length(azurerm_api_management.gateway) == 1
+    error_message = "The three business backends must not create another APIM or replace the AI backend."
+  }
+  assert {
+    condition = alltrue([
+      for key, api in azurerm_api_management_api.parcel :
+      api.service_url == "${local.parcel_urls[key]}/${key}" &&
+      api.path == key && api.api_management_name == azurerm_api_management.gateway[0].name
+    ])
+    error_message = "Each bounded API must route once to its own backend through the existing gateway."
+  }
+  assert {
+    condition     = local.web_env.suivi.R4T_BUSINESS_GATEWAY_URL == "https://apim-test.azure-api.net" && local.web_env.suivi.R4T_PARCEL_AUTH_MODE == "entra"
+    error_message = "Cloud portals require Entra and cannot expose local profile switching."
+  }
+  assert {
+    condition     = local.parcel_env.R4T_DELAY_MINUTES == "22" && local.parcel_env.R4T_APIM_PRINCIPAL_ID == "00000000-0000-0000-0000-00000000000f"
+    error_message = "Threshold and gateway principal must be configured by Terraform."
+  }
+  assert {
+    condition     = azurerm_container_app.parcel["tracking"].template[0].container[0].image == var.component_images.tracking
+    error_message = "Terraform must own the immutable release image rather than ignore application drift."
+  }
+  assert {
+    condition     = fabric_workspace_role_assignment.parcel["tracking"].role == "Viewer" && fabric_workspace_role_assignment.parcel["operations"].role == "Viewer"
+    error_message = "Business APIs must not inherit workspace Contributor permissions."
+  }
+  assert {
+    condition     = join(" ", azurerm_container_app_job.migrator[0].template[0].container[0].command) == "python -m parcel_core.manage migrate"
+    error_message = "Schema creation must be a separate explicit job, not a web startup side effect."
+  }
+}
+
 run "governed_ai_gateway_preserves_backend_boundary" {
   command = apply
 

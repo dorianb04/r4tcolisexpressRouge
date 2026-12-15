@@ -1,6 +1,6 @@
 # Déploiement continu : toute fusion dans main déploie l'environnement dev.
-# 1. infrastructure (Terraform)  2. une image par application ou tâche, en parallèle
-# 3. tests de fumée et d'intégration sur dev.
+# 1. infrastructure  2. images immuables par composant  3. release via Terraform
+# 4. tests de fumée et d'intégration sur dev.
 # L'environnement GitHub « dev » n'accepte que la branche main (infra/bootstrap).
 
 name: CD
@@ -102,7 +102,7 @@ jobs:
           az keyvault secret set --vault-name "${KEY_VAULT}" --name "${SECRET_NAME}" --value "${EVENTS_API_KEY}" --output none
 
   app:
-    name: deploy-${{ matrix.component }}-dev
+    name: build-${{ matrix.component }}-dev
     needs: infra
     runs-on: ubuntu-latest
     environment: dev
@@ -113,7 +113,7 @@ jobs:
       fail-fast: false
       matrix:
         # Applications par persona et tâches : src/<component>/Dockerfile.
-        component: [api, suivi, tour, terrain, collector, simulator]
+        component: [api, suivi, tour, terrain, operations, tracking, mobility, collector, simulator, migrator]
     env:
       COMPONENT: ${{ matrix.component }}
       RG: ${{ fromJSON(needs.infra.outputs.outputs).resource_group }}
@@ -126,7 +126,10 @@ jobs:
       - name: Detect component
         id: detect
         run: |
-          if [ -f "src/${COMPONENT}/Dockerfile" ]; then
+          if [ "${COMPONENT}" != "api" ] && [ "${{ vars.PARCEL_ENABLED }}" != "true" ]; then
+            echo "present=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::Démonstrateur colis non activé ; composant inchangé."
+          elif [ -f "src/${COMPONENT}/Dockerfile" ] && { [ -n "${APP_NAME}" ] || [ -n "${JOB_NAME}" ]; }; then
             echo "present=true" >> "${GITHUB_OUTPUT}"
           else
             echo "present=false" >> "${GITHUB_OUTPUT}"
@@ -148,20 +151,71 @@ jobs:
           image="${REGISTRY}.azurecr.io/r4t-${COMPONENT}:${GITHUB_SHA}"
           docker build --pull --label "org.opencontainers.image.revision=${GITHUB_SHA}" -t "${image}" -f "src/${COMPONENT}/Dockerfile" src
           docker push "${image}"
-          echo "IMAGE=${image}" >> "${GITHUB_ENV}"
+          digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "${image}")
+          jq -cn --arg component "${COMPONENT}" --arg image "${digest}" '{($component): $image}' > image.json
 
-      - name: Roll out
+      - name: Publish the immutable image reference
         if: steps.detect.outputs.present == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-image-${{ matrix.component }}
+          path: image.json
+          retention-days: 30
+
+  release:
+    name: release-with-terraform
+    needs: [infra, app]
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/terraform-init
+        with:
+          github-vars: ${{ toJSON(vars) }}
+          state-key: dev.tfstate
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: release-image-*
+          path: image-results
+      - name: Record and apply the complete release manifest
         run: |
-          if [ -n "${APP_NAME}" ]; then
-            az containerapp update --resource-group "${RG}" --name "${APP_NAME}" --image "${IMAGE}" --revision-suffix "${GITHUB_SHA::7}" --output none
-          else
-            az containerapp job update --resource-group "${RG}" --name "${JOB_NAME}" --image "${IMAGE}" --output none
-          fi
+          jq -s --argjson base "${TF_VAR_component_images}" 'reduce .[] as $image ($base; . * $image)' \
+            image-results/*/image.json > release-images.json
+          export TF_VAR_component_images="$(jq -c . release-images.json)"
+          terraform -chdir=infra plan -no-color -var-file=environments/dev.tfvars -out=tfplan > /dev/null
+          terraform -chdir=infra apply -no-color -input=false tfplan > "${RUNNER_TEMP}/release.log"
+          tail -n 1 "${RUNNER_TEMP}/release.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-manifest
+          path: release-images.json
+          retention-days: 90
+      - name: Execute the explicit additive SQL migration
+        if: vars.PARCEL_ENABLED == 'true'
+        env:
+          RG: ${{ fromJSON(needs.infra.outputs.outputs).resource_group }}
+          JOB: ${{ fromJSON(needs.infra.outputs.outputs).jobs.migrator }}
+        run: |
+          execution=$(az containerapp job start --resource-group "${RG}" --name "${JOB}" --query name -o tsv)
+          for attempt in $(seq 1 70); do
+            status=$(az containerapp job execution show --resource-group "${RG}" --name "${JOB}" \
+              --job-execution-name "${execution}" --query properties.status -o tsv)
+            if [ "${status}" = "Succeeded" ]; then exit 0; fi
+            if [ "${status}" = "Failed" ] || [ "${status}" = "Stopped" ]; then
+              echo "::error::Migration ${execution} : ${status}. Consulter les journaux du job ; aucune donnée historique remplacée."
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "::error::Migration non confirmée dans le délai imparti."
+          exit 1
 
   verify:
     name: smoke-tests-dev
-    needs: [infra, app]
+    needs: [infra, release]
     runs-on: ubuntu-latest
     environment: dev
     permissions:
@@ -181,8 +235,11 @@ jobs:
           failed=0
           for entry in $(jq -r 'to_entries[] | "\(.key)=\(.value)"' <<< "${R4T_URLS}"); do
             name="${entry%%=*}"; url="${entry#*=}"
-            path="/"; [ -f "src/${name}/Dockerfile" ] && path="/healthz"
-            if [ "${name}" = "api" ] && [ -f src/api/Dockerfile ]; then path="/readyz"; fi
+            path="/"
+            if [ -f "src/${name}/Dockerfile" ] && { [ "${name}" = "api" ] || [ "${{ vars.PARCEL_ENABLED }}" = "true" ]; }; then
+              path="/healthz"
+            fi
+            case "${name}" in api|operations|tracking|mobility) path="/readyz";; esac
             ok=false
             for attempt in $(seq 1 30); do
               if [ "$(curl -s -o /dev/null -w '%{http_code}' "${url}${path}" || true)" = "200" ]; then ok=true; break; fi

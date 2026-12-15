@@ -4,8 +4,7 @@
 #   tour    : tour de contrôle, superviseurs, support ;
 #   terrain : application mobile des chauffeurs et des agents de quai.
 # Deux tâches : collector (planifiée, FR-010) et simulator (manuelle, FR-028).
-# Terraform possède la configuration ; le pipeline applicatif possède l'image
-# (ignore_changes), pour que les deux cycles de vie restent indépendants.
+# Terraform possède aussi les références d'images immuables de la release.
 
 resource "azurerm_container_app_environment" "this" {
   name                       = local.names.container_env
@@ -59,7 +58,7 @@ resource "azurerm_container_app" "this" {
 
     container {
       name   = each.key
-      image  = var.placeholder_app_image
+      image  = lookup(var.component_images, each.key, var.placeholder_app_image)
       cpu    = each.key == "api" ? 1 : 0.5
       memory = each.key == "api" ? "2Gi" : "1Gi"
 
@@ -91,10 +90,6 @@ resource "azurerm_container_app" "this" {
       name                = "http"
       concurrent_requests = "50"
     }
-  }
-
-  lifecycle {
-    ignore_changes = [template[0].container[0].image]
   }
 
   depends_on = [azurerm_role_assignment.this]
@@ -129,7 +124,7 @@ resource "azurerm_container_app_job" "collector" {
   template {
     container {
       name   = "collector"
-      image  = var.placeholder_job_image
+      image  = lookup(var.component_images, "collector", var.placeholder_job_image)
       cpu    = 0.25
       memory = "0.5Gi"
 
@@ -146,10 +141,6 @@ resource "azurerm_container_app_job" "collector" {
         }
       }
     }
-  }
-
-  lifecycle {
-    ignore_changes = [template[0].container[0].image]
   }
 
   depends_on = [azurerm_role_assignment.this]
@@ -183,7 +174,7 @@ resource "azurerm_container_app_job" "simulator" {
   template {
     container {
       name   = "simulator"
-      image  = var.placeholder_job_image
+      image  = lookup(var.component_images, "simulator", var.placeholder_job_image)
       cpu    = 0.25
       memory = "0.5Gi"
 
@@ -200,10 +191,6 @@ resource "azurerm_container_app_job" "simulator" {
         }
       }
     }
-  }
-
-  lifecycle {
-    ignore_changes = [template[0].container[0].image]
   }
 
   depends_on = [azurerm_role_assignment.this]
