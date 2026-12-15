@@ -1,0 +1,46 @@
+# Optimisation des coûts : suspendre la capacité Fabric quand l'équipe ne travaille
+# pas, la reprendre avant de travailler. Une capacité suspendue n'est pas facturée,
+# mais Fabric (et donc le plan Terraform) est alors inaccessible.
+
+name: Fabric capacity
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Action sur la capacité Fabric de dev
+        type: choice
+        options: [resume, suspend]
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  capacity:
+    name: fabric-capacity-dev
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Azure login
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: ${{ inputs.action }}
+        env:
+          ACTION: ${{ inputs.action }}
+          RG: ${{ vars.RESOURCE_GROUP_NAME }}
+        run: |
+          id=$(az resource list --resource-group "${RG}" --resource-type Microsoft.Fabric/capacities --query "[0].id" --output tsv)
+          if [ -z "${id}" ]; then
+            echo "::error::Aucune capacité Fabric dans ${RG}."
+            exit 1
+          fi
+          az resource invoke-action --action "${ACTION}" --ids "${id}" --output none
+          az resource show --ids "${id}" --query "properties.state" --output tsv

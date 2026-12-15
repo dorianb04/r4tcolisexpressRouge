@@ -1,0 +1,40 @@
+name: r4tcolisexpressRouge
+version: 1.0.0
+description: APM project for r4tcolisexpressRouge
+# Which agent platforms to deploy to.
+# Resolution order: --target flag > this field > 'apm config set target'
+# > auto-detect from filesystem.
+# Accepted values: agent-skills, antigravity, claude, codex, copilot, cursor, gemini, grok-bot, grok-build, hermes, kiro, opencode, pi, windsurf
+targets:
+  - copilot
+dependencies:
+  apm:
+    - microsoft/azure-skills/skills/microsoft-foundry#968f7bfaa01672e782dae2c6bab4fb9505ae047a
+    - Azure/aigateway/skills/use-ai-gateway#8cba384de61ab9d438450a79f44fba0528c56d0a
+    - microsoft/azure-skills/skills/azure-aigateway#968f7bfaa01672e782dae2c6bab4fb9505ae047a
+    - microsoft/CAIRA/skills/caira#a36d043784b0ac899764212178df6d0f9e9b85d9
+    - microsoft/azure-skills/skills/appinsights-instrumentation#968f7bfaa01672e782dae2c6bab4fb9505ae047a
+    - Azure/agentops/plugins/agentops/skills/agentops-agent#0f2173d03a63c73b9cf4a4d9978136cc5dec2909
+    - microsoft/eval-guide/skills/eval-faq#7a22a8957ced79a35fd7b4634fd5b5eac56c308e
+    - Azure/agentops/plugins/agentops/skills/agentops-config#0f2173d03a63c73b9cf4a4d9978136cc5dec2909
+    - Azure/agentops/plugins/agentops/skills/agentops-eval#0f2173d03a63c73b9cf4a4d9978136cc5dec2909
+    - Azure/agentops/plugins/agentops/skills/agentops-report#0f2173d03a63c73b9cf4a4d9978136cc5dec2909
+    - microsoft/agent-governance-toolkit/docs/skills/agt-policy-authoring#678070abf15417acdb4a5dd826667a5d83f54d67
+    - microsoft/skills-for-fabric/skills/semantic-model-authoring#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/powerbi-report-cli#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/e2e-medallion-architecture#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/sqldw-cli#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/sqldb-cli#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/eventhouse-cli#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/eventstream-cli#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/activator-cli#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/spark-cli#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/dataflows-cli#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/onelake-catalog-cli#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/databricks-migration#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/synapse-migration#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/hdinsight-migration#e31422e7d1045ef3a0906df9ff5991f2338af010
+    - microsoft/skills-for-fabric/skills/pipeline-migration#e31422e7d1045ef3a0906df9ff5991f2338af010
+  mcp: []
+includes: auto
+scripts: {}

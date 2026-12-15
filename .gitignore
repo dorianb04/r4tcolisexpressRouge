@@ -3,9 +3,32 @@
 *.tfstate
 *.tfstate.*
 *.tfplan
+tfplan
 *.tfvars
 *.tfvars.json
+# Paramètres non sensibles par environnement, versionnés et relus en PR.
+!infra/environments/*.tfvars
 crash.log
 crash.*.log
-*.terraform.lock.hcl
 *plan.out
+
+
+# APM dependencies
+apm_modules/
+
+# Python build/test output and local AI operational data (never customer records).
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+build/
+dist/
+.ai-work/
+node_modules/
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm

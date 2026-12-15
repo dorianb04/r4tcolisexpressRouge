@@ -3,6 +3,9 @@
 Welcome to the Ready4Tech hackathon. Follow this guide to create your
 Microsoft Fabric environment and prepare the challenge data.
 
+For the team's AI/Search module, agent boundaries and Nora's RACI handoff, see
+[`docs/ia-nora.md`](./docs/ia-nora.md).
+
 ## Step 1: Deploy the environment
 
 - [Option 1: Deploy with Terraform](#option-1-deploy-with-terraform)
@@ -36,12 +39,18 @@ Azure RBAC permissions are separate from Fabric workspace roles: being a workspa
 
 Select the target subscription in Azure CLI before running the commands below.
 
+> **Team Rouge:** the infrastructure now uses a remote Terraform state and is
+> deployed by GitHub Actions (OIDC). Follow [`docs/deploiement.md`](./docs/deploiement.md)
+> instead of the commands below, which describe the original local-state template.
+
 From the repository root:
 
 ```bash
 export TF_VAR_subscription_id="$(az account show --query id --output tsv)"
-terraform -chdir=infra init
-terraform -chdir=infra plan -out plan.out
+export TF_VAR_tenant_id="$(az account show --query tenantId --output tsv)"
+export TF_VAR_fabric_capacity_admins="[\"$(az ad signed-in-user show --query userPrincipalName --output tsv)\"]"
+terraform -chdir=infra init -backend=false
+terraform -chdir=infra plan -var-file=environments/dev.tfvars -out plan.out
 terraform -chdir=infra apply plan.out
 ```
 

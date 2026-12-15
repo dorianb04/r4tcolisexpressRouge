@@ -1,0 +1,12 @@
+// Positions des camions pendant les tournées (FR-024, FR-025).
+// Aucune donnée sur le chauffeur (NFR-007, AC-034) ; positions marquées simulées (AC-033).
+.create-merge table Positions (CamionId:string, TourneeId:string, Latitude:real, Longitude:real, HorodatageEvenement:datetime, Simulee:bool)
+
+// NFR-015 : les positions détaillées ne sont pas conservées au-delà de la tournée.
+.alter-merge table Positions policy retention softdelete = 1d recoverability = disabled
+
+// Dernière position connue de chaque camion, pour la carte de la tour de contrôle.
+.create-or-alter function with (docstring = "Dernière position de chaque camion", folder = "TourDeControle") DernieresPositions() {
+    Positions
+    | summarize arg_max(HorodatageEvenement, *) by CamionId
+}

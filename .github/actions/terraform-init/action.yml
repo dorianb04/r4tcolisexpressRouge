@@ -1,0 +1,102 @@
+name: Terraform init (remote state)
+description: >
+  Installe Terraform, traduit les variables GitHub en variables d'environnement
+  Terraform (OIDC, TF_VAR_*) pour les étapes suivantes du job, puis initialise infra/
+  sur l'état distant Azure.
+
+inputs:
+  github-vars:
+    description: Variables GitHub visibles du job, en JSON (toJSON(vars))
+    required: true
+  state-key:
+    description: Clé de l'état (un fichier par environnement)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Export Azure and Terraform variables
+      shell: bash
+      env:
+        GH_VARS: ${{ inputs.github-vars }}
+      run: |
+        get() { jq -r --arg k "$1" '.[$k] // empty' <<< "${GH_VARS}"; }
+        export_if_set() { [ -n "$2" ] && echo "$1=$2" >> "${GITHUB_ENV}" || true; }
+        for required in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID TFSTATE_RESOURCE_GROUP TFSTATE_STORAGE_ACCOUNT TFSTATE_CONTAINER FABRIC_CAPACITY_ADMINS; do
+          if [ -z "$(get "${required}")" ]; then
+            echo "::error::Variable GitHub manquante : ${required}. Exécuter infra/bootstrap (docs/deploiement.md)."
+            exit 1
+          fi
+        done
+        {
+          echo "ARM_USE_OIDC=true"
+          echo "ARM_CLIENT_ID=$(get AZURE_CLIENT_ID)"
+          echo "ARM_TENANT_ID=$(get AZURE_TENANT_ID)"
+          echo "ARM_SUBSCRIPTION_ID=$(get AZURE_SUBSCRIPTION_ID)"
+          echo "FABRIC_CLIENT_ID=$(get AZURE_CLIENT_ID)"
+          echo "TF_VAR_use_oidc=true"
+          echo "TF_VAR_tenant_id=$(get AZURE_TENANT_ID)"
+          echo "TF_VAR_subscription_id=$(get AZURE_SUBSCRIPTION_ID)"
+          echo "TF_VAR_fabric_capacity_admins=$(get FABRIC_CAPACITY_ADMINS)"
+        } >> "${GITHUB_ENV}"
+        export_if_set TF_VAR_resource_group_name             "$(get RESOURCE_GROUP_NAME)"
+        export_if_set TF_VAR_name_suffix                     "$(get NAME_SUFFIX)"
+        export_if_set TF_VAR_import_existing_fabric_capacity "$(get IMPORT_EXISTING_FABRIC_CAPACITY)"
+        export_if_set TF_VAR_existing_fabric_capacity_id     "$(get EXISTING_FABRIC_CAPACITY_ID)"
+        export_if_set TF_VAR_existing_fabric_workspace_id    "$(get EXISTING_FABRIC_WORKSPACE_ID)"
+        export_if_set TF_VAR_existing_fabric_sql_database_id "$(get EXISTING_FABRIC_SQL_DATABASE_ID)"
+        export_if_set TF_VAR_fabric_workspace_admins         "$(get FABRIC_WORKSPACE_ADMINS)"
+        export_if_set TF_VAR_team_group_object_id            "$(get TEAM_GROUP_OBJECT_ID)"
+        export_if_set TF_VAR_events_api_url                  "$(get EVENTS_API_URL)"
+        export_if_set TF_VAR_budget_contact_emails           "$(get BUDGET_CONTACT_EMAILS)"
+        export_if_set TF_VAR_api_auth_audience               "$(get API_AUTH_AUDIENCE)"
+        export_if_set TF_VAR_apim_enabled                    "$(get APIM_ENABLED)"
+        export_if_set TF_VAR_apim_publisher_email            "$(get APIM_PUBLISHER_EMAIL)"
+        export_if_set TF_VAR_fabric_registry_backend_url     "$(get FABRIC_REGISTRY_BACKEND_URL)"
+        export_if_set TF_VAR_fabric_registry_publishable_key "$(get FABRIC_REGISTRY_PUBLISHABLE_KEY)"
+        {
+          echo "TFSTATE_RG=$(get TFSTATE_RESOURCE_GROUP)"
+          echo "TFSTATE_ACCOUNT=$(get TFSTATE_STORAGE_ACCOUNT)"
+          echo "TFSTATE_CONTAINER=$(get TFSTATE_CONTAINER)"
+        } >> "${GITHUB_ENV}"
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      with:
+        terraform_version: 1.17.3
+        terraform_wrapper: false
+
+    - name: Azure login
+      uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+      with:
+        client-id: ${{ env.ARM_CLIENT_ID }}
+        tenant-id: ${{ env.ARM_TENANT_ID }}
+        subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
+
+    - name: Check that the Fabric capacity is active
+      # Fabric est inaccessible quand la capacité est suspendue : on s'arrête net
+      # plutôt que de laisser Terraform conclure à la disparition des éléments.
+      shell: bash
+      env:
+        RG: ${{ fromJSON(inputs.github-vars).RESOURCE_GROUP_NAME }}
+      run: |
+        [ -z "${RG}" ] && exit 0
+        state=$(az resource list --resource-group "${RG}" --resource-type Microsoft.Fabric/capacities --query "[0].id" --output tsv \
+          | xargs -r -I{} az resource show --ids {} --query properties.state --output tsv)
+        if [ -n "${state}" ] && [ "${state}" != "Active" ]; then
+          echo "::error::Capacité Fabric dans l'état ${state} : la reprendre avec le workflow « Fabric capacity » (resume)."
+          exit 1
+        fi
+
+    - name: Terraform init
+      shell: bash
+      env:
+        STATE_KEY: ${{ inputs.state-key }}
+      run: |
+        terraform -chdir=infra init -input=false -no-color \
+          -backend-config="resource_group_name=${TFSTATE_RG}" \
+          -backend-config="storage_account_name=${TFSTATE_ACCOUNT}" \
+          -backend-config="container_name=${TFSTATE_CONTAINER}" \
+          -backend-config="key=${STATE_KEY}" \
+          -backend-config="use_azuread_auth=true" \
+          -backend-config="use_oidc=true"

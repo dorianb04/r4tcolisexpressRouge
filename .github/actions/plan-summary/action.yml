@@ -1,0 +1,60 @@
+name: Terraform plan summary
+description: >
+  Résume un plan Terraform (adresse et action de chaque ressource) sans aucune valeur
+  d'attribut : le dépôt est public, les journaux et commentaires aussi.
+
+inputs:
+  plan-file:
+    description: Chemin du plan, relatif à infra/
+    required: true
+  title:
+    description: Titre du résumé
+    required: true
+
+outputs:
+  summary-file:
+    description: Fichier Markdown du résumé
+    value: ${{ steps.summary.outputs.summary-file }}
+  has-changes:
+    description: true si le plan modifie au moins une ressource
+    value: ${{ steps.summary.outputs.has-changes }}
+
+runs:
+  using: composite
+  steps:
+    - id: summary
+      shell: bash
+      env:
+        PLAN_FILE: ${{ inputs.plan-file }}
+        TITLE: ${{ inputs.title }}
+      run: |
+        out="${RUNNER_TEMP}/plan-summary.md"
+        terraform -chdir=infra show -json "${PLAN_FILE}" > "${RUNNER_TEMP}/plan.json"
+        changes=$(jq '[.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])]' "${RUNNER_TEMP}/plan.json")
+        count=$(jq 'length' <<< "${changes}")
+        {
+          echo "### ${TITLE}"
+          echo
+          echo "| Ajouts | Modifications | Remplacements | Suppressions |"
+          echo "|---:|---:|---:|---:|"
+          jq -r '[
+            ([.[] | select(.change.actions == ["create"])] | length),
+            ([.[] | select(.change.actions == ["update"])] | length),
+            ([.[] | select((.change.actions | length) == 2)] | length),
+            ([.[] | select(.change.actions == ["delete"])] | length)
+          ] | "| \(.[0]) | \(.[1]) | \(.[2]) | \(.[3]) |"' <<< "${changes}"
+          echo
+          if [ "${count}" -gt 0 ]; then
+            echo "<details><summary>${count} ressource(s) concernée(s)</summary>"
+            echo
+            echo '```'
+            jq -r '.[] | "\(.change.actions | join("/"))\t\(.address)"' <<< "${changes}"
+            echo '```'
+            echo "</details>"
+          else
+            echo "Aucun changement : l'infrastructure correspond au code."
+          fi
+        } > "${out}"
+        cat "${out}" >> "${GITHUB_STEP_SUMMARY}"
+        echo "summary-file=${out}" >> "${GITHUB_OUTPUT}"
+        echo "has-changes=$([ "${count}" -gt 0 ] && echo true || echo false)" >> "${GITHUB_OUTPUT}"

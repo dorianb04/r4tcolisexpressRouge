@@ -1,0 +1,64 @@
+{
+  "bindings": [
+    {
+      "allowedOperations": [
+        "read",
+        "write"
+      ],
+      "allowedRoles": [
+        "*"
+      ],
+      "authRef": "env:GH_TOKEN",
+      "bindingId": "gh-work-main",
+      "isolationMode": "strict",
+      "metadata": {
+        "description": "Push and PR work on the team repository (user-approved 2026-12-15)"
+      },
+      "provider": "github",
+      "serverId": "gh-cli",
+      "status": "active",
+      "target": {
+        "account": "dorianb04",
+        "host": "github.com",
+        "purpose": "work",
+        "repository": "r4tcolisexpressRouge"
+      }
+    },
+    {
+      "allowedOperations": [
+        "read",
+        "write",
+        "diagnose"
+      ],
+      "allowedRoles": [
+        "*"
+      ],
+      "authRef": "env:AZURE_CONFIG_DIR",
+      "bindingId": "azure-dev-rg",
+      "isolationMode": "strict",
+      "metadata": {
+        "description": "Deploy dev resources to the hackathon subscription (user-approved 2026-12-15)"
+      },
+      "provider": "azure",
+      "serverId": "az-cli",
+      "status": "active",
+      "target": {
+        "environment": "dev",
+        "resourceGroup": "rg-dev-swc-r4t-clxp-0f36",
+        "subscriptionId": "51398503-2173-4ae0-a22c-70ba3e7ba2c8",
+        "tenantId": "c85c5d86-e320-4e18-ac8a-a18da3f2b54d"
+      }
+    }
+  ],
+  "defaultBindings": {
+    "capabilities": {},
+    "connectors": {},
+    "providers": {
+      "azure": "azure-dev-rg",
+      "github": "gh-work-main"
+    },
+    "roles": {}
+  },
+  "schemaVersion": "1.0",
+  "scope": "squad"
+}

@@ -1,0 +1,218 @@
+# Déploiement continu : toute fusion dans main déploie l'environnement dev.
+# 1. infrastructure (Terraform)  2. une image par application ou tâche, en parallèle
+# 3. tests de fumée et d'intégration sur dev.
+# L'environnement GitHub « dev » n'accepte que la branche main (infra/bootstrap).
+
+name: CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - "src/**"
+      - "tests/**"
+      - ".github/workflows/cd.yml"
+      - ".github/actions/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  infra:
+    name: deploy-infra-dev
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      outputs: ${{ steps.outputs.outputs.json }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/terraform-init
+        with:
+          github-vars: ${{ toJSON(vars) }}
+          state-key: dev.tfstate
+
+      - name: Plan
+        run: terraform -chdir=infra plan -no-color -var-file=environments/dev.tfvars -out=tfplan > /dev/null
+
+      - uses: ./.github/actions/plan-summary
+        with:
+          plan-file: tfplan
+          title: Déploiement de l'infrastructure — dev
+
+      - name: Apply
+        # Le détail reste hors des journaux publics ; les erreurs s'affichent.
+        run: terraform -chdir=infra apply -no-color -input=false tfplan > "${RUNNER_TEMP}/apply.log" && tail -n 1 "${RUNNER_TEMP}/apply.log"
+
+      - name: Idempotency check
+        run: |
+          set +e
+          terraform -chdir=infra plan -no-color -detailed-exitcode -lock=false -var-file=environments/dev.tfvars > /dev/null
+          code=$?
+          set -e
+          if [ "${code}" -eq 2 ]; then
+            echo "::warning::Un second plan propose encore des changements : l'infrastructure n'est pas idempotente."
+          elif [ "${code}" -ne 0 ]; then
+            exit "${code}"
+          fi
+
+      - name: Export outputs
+        id: outputs
+        # Sorties non sensibles uniquement (noms, URL, identifiants d'éléments).
+        run: |
+          json=$(terraform -chdir=infra output -json | jq -c '{
+            resource_group: .resource_group_name.value,
+            registry: .container_registry_name.value,
+            apps: .container_apps.value,
+            jobs: .container_app_jobs.value,
+            urls: .app_urls.value,
+            key_vault: .key_vault_name.value,
+            events_secret: .events_api_key_secret_name.value,
+            sql_server: .fabric_sql_server_fqdn.value,
+            sql_database: .fabric_sql_database_name.value
+          }')
+          echo "json=${json}" >> "${GITHUB_OUTPUT}"
+          jq -r '.urls | to_entries[] | "- **\(.key)** : \(.value)"' <<< "${json}" | { echo "### Applications"; cat; } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Store the incidents API key
+        # Secret GitHub EVENTS_API_KEY, communiqué le jour J (CON-006) ; jamais dans l'état Terraform.
+        env:
+          EVENTS_API_KEY: ${{ secrets.EVENTS_API_KEY }}
+          KEY_VAULT: ${{ fromJSON(steps.outputs.outputs.json).key_vault }}
+          SECRET_NAME: ${{ fromJSON(steps.outputs.outputs.json).events_secret }}
+        run: |
+          if [ -z "${EVENTS_API_KEY}" ]; then
+            echo "::notice::Secret EVENTS_API_KEY absent : clé de l'API d'imprévus non mise à jour."
+            exit 0
+          fi
+          az keyvault secret set --vault-name "${KEY_VAULT}" --name "${SECRET_NAME}" --value "${EVENTS_API_KEY}" --output none
+
+  app:
+    name: deploy-${{ matrix.component }}-dev
+    needs: infra
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # Applications par persona et tâches : src/<component>/Dockerfile.
+        component: [api, suivi, tour, terrain, collector, simulator]
+    env:
+      COMPONENT: ${{ matrix.component }}
+      RG: ${{ fromJSON(needs.infra.outputs.outputs).resource_group }}
+      REGISTRY: ${{ fromJSON(needs.infra.outputs.outputs).registry }}
+      APP_NAME: ${{ fromJSON(needs.infra.outputs.outputs).apps[matrix.component] }}
+      JOB_NAME: ${{ fromJSON(needs.infra.outputs.outputs).jobs[matrix.component] }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Detect component
+        id: detect
+        run: |
+          if [ -f "src/${COMPONENT}/Dockerfile" ]; then
+            echo "present=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "present=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::Pas encore de src/${COMPONENT}/Dockerfile : l'image provisoire reste en place."
+          fi
+
+      - name: Azure login
+        if: steps.detect.outputs.present == 'true'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build and push the image
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          az acr login --name "${REGISTRY}"
+          image="${REGISTRY}.azurecr.io/r4t-${COMPONENT}:${GITHUB_SHA}"
+          docker build --pull --label "org.opencontainers.image.revision=${GITHUB_SHA}" -t "${image}" -f "src/${COMPONENT}/Dockerfile" src
+          docker push "${image}"
+          echo "IMAGE=${image}" >> "${GITHUB_ENV}"
+
+      - name: Roll out
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          if [ -n "${APP_NAME}" ]; then
+            az containerapp update --resource-group "${RG}" --name "${APP_NAME}" --image "${IMAGE}" --revision-suffix "${GITHUB_SHA::7}" --output none
+          else
+            az containerapp job update --resource-group "${RG}" --name "${JOB_NAME}" --image "${IMAGE}" --output none
+          fi
+
+  verify:
+    name: smoke-tests-dev
+    needs: [infra, app]
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      R4T_URLS: ${{ toJSON(fromJSON(needs.infra.outputs.outputs).urls) }}
+      SQL_SERVER_FQDN: ${{ fromJSON(needs.infra.outputs.outputs).sql_server }}
+      SQL_DATABASE_NAME: ${{ fromJSON(needs.infra.outputs.outputs).sql_database }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Wait for every application
+        # L'API doit être prête, pas seulement vivante ; les autres applications
+        # conservent /healthz et l'image provisoire répond sur /.
+        run: |
+          failed=0
+          for entry in $(jq -r 'to_entries[] | "\(.key)=\(.value)"' <<< "${R4T_URLS}"); do
+            name="${entry%%=*}"; url="${entry#*=}"
+            path="/"; [ -f "src/${name}/Dockerfile" ] && path="/healthz"
+            if [ "${name}" = "api" ] && [ -f src/api/Dockerfile ]; then path="/readyz"; fi
+            ok=false
+            for attempt in $(seq 1 30); do
+              if [ "$(curl -s -o /dev/null -w '%{http_code}' "${url}${path}" || true)" = "200" ]; then ok=true; break; fi
+              sleep 10
+            done
+            if ${ok}; then echo "${name} : disponible (${path})"; else echo "::error::${name} : ${url}${path} ne répond pas 200."; failed=1; fi
+          done
+          exit "${failed}"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: hashFiles('tests/smoke/**/*.py', 'tests/integration/**/*.py') != ''
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Smoke tests
+        if: hashFiles('tests/smoke/**/*.py') != ''
+        run: |
+          python -m pip install -r tests/requirements.txt
+          python -m pytest tests/smoke -q
+
+      - name: Azure login
+        if: hashFiles('tests/integration/**/*.py') != ''
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Integration tests (AC-020 and the golden thread on dev)
+        if: hashFiles('tests/integration/**/*.py') != ''
+        run: |
+          python -m pip install -r tests/requirements.txt
+          python -m pytest tests/integration -q
