@@ -39,6 +39,17 @@
       <button id="refresh" class="secondary">Actualiser</button></div>
     <button type="button" id="scan-open" aria-haspopup="dialog" hidden>Scanner un colis</button>
     <div class="metrics" id="metrics"></div>
+    <details id="declaration" hidden>
+      <summary>Déclarer un colis et préparer sa tournée</summary>
+      <form id="parcel-declaration">
+        <label>Référence du colis<input name="parcel_id" required maxlength="60" pattern="[A-Za-z0-9-]+"></label>
+        <label>Atelier de réception<select name="warehouse" required></select></label>
+        <label>Destination du colis<input name="destination" required maxlength="200" placeholder="Ville ou adresse de démonstration"></label>
+        <label>Tournée prévue<select name="tour" required></select></label>
+        <p>La tournée est prévue, pas un chargement confirmé. Réceptionnez, contrôlez la photo, validez la sortie puis confirmez le chargement.</p>
+        <button type="submit">Enregistrer le colis</button>
+      </form>
+    </details>
     <section id="loading-workshop" hidden aria-labelledby="loading-workshop-title">
       <h2 id="loading-workshop-title">Atelier de chargement et CO₂</h2>
       <p>Préparer un départ simulé, consulter son trajet et estimer le CO₂ du chargement.</p>

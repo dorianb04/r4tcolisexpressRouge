@@ -85,6 +85,15 @@ class Recall(BaseModel):
         return value
 
 
+class Declaration(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    event_id: uuid.UUID
+    parcel_id: str = Field(pattern=r"^[A-Za-z0-9-]{1,60}$")
+    warehouse: str = Field(min_length=1, max_length=80)
+    destination: str = Field(min_length=1, max_length=200)
+    tour: str = Field(min_length=1, max_length=80)
+
+
 def emit(session, kind, payload):
     session.add(Outbox(id=str(uuid.uuid4()), kind=kind, payload=payload))
 
@@ -381,6 +390,61 @@ def build_app(settings=None, engine=None):
         DamageVision(AzureTransport(), settings.vision_endpoint, settings.vision_deployment)
         if settings.vision_endpoint else None
     )
+
+    @app.get("/operations/declaration-options")
+    def declaration_options(principal: Caller, session: Database):
+        principal.require("Workshop", "Tour")
+        warehouses = session.scalars(select(Parcel.warehouse).distinct()).all()
+        if "Tour" not in principal.roles:
+            from parcel_core.database import Access
+
+            warehouses = session.scalars(select(Access.resource).where(
+                Access.subject == principal.subject, Access.kind == "warehouse",
+            )).all()
+        return {
+            "warehouses": sorted(warehouses),
+            "routes": [{"id": item.id, "truck": item.truck}
+                       for item in session.scalars(select(Route).order_by(Route.id))],
+        }
+
+    @app.post("/operations/parcels", status_code=201)
+    def declare_parcel(body: Declaration, principal: Caller, session: Database):
+        principal.require("Workshop", "Tour")
+        require_warehouse(session, principal, body.warehouse)
+        payload = body.model_dump(mode="json")
+        prior = session.get(ParcelEvent, str(body.event_id))
+        if prior:
+            if prior.actor != principal.subject or prior.action != "declare" or prior.data != payload:
+                raise HTTPException(409, "Identifiant de declaration deja utilise")
+            return {"id": prior.parcel_id, "duplicate": True}
+        if session.get(Parcel, body.parcel_id):
+            raise HTTPException(409, "Reference colis deja utilisee")
+        planned = session.get(Route, body.tour)
+        if planned is None:
+            raise HTTPException(422, "Tournee introuvable")
+        session.add(Parcel(
+            id=body.parcel_id, warehouse=body.warehouse, stage="Prise en charge",
+            condition="Non contrôlé", holder="À confirmer",
+        ))
+        session.flush()
+        session.add(ParcelEvent(
+            id=str(body.event_id), parcel_id=body.parcel_id, action="declare",
+            actor=principal.subject, occurred_at=now(), data=payload,
+        ))
+        emit(session, "parcel.declared", {"parcel_id": body.parcel_id, "planned_tour": body.tour})
+        session.commit()
+        logger.info("parcel_declared parcel_id=%s planned_tour=%s", body.parcel_id, body.tour)
+        return {"id": body.parcel_id, "duplicate": False, "planned_tour": body.tour}
+
+    @app.get("/operations/parcels/{parcel_id}/planned-route")
+    def planned_route(parcel_id: str, principal: Caller, session: Database):
+        principal.require("Workshop", "Driver", "Tour")
+        get_parcel(session, principal, parcel_id)
+        declaration = session.scalar(select(ParcelEvent).where(
+            ParcelEvent.parcel_id == parcel_id, ParcelEvent.action == "declare",
+        ).order_by(ParcelEvent.occurred_at))
+        planned = session.get(Route, declaration.data["tour"]) if declaration else None
+        return {"tour": planned.id, "truck": planned.truck} if planned else None
 
     @app.post("/operations/parcels/{parcel_id}/commands")
     def command(parcel_id: str, body: Command, principal: Caller, session: Database):

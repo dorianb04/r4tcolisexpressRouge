@@ -594,6 +594,95 @@
         }
       }
     },
+    "/declaration-options": {
+      "get": {
+        "summary": "Declaration Options",
+        "operationId": "declaration_options_operations_declaration_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parcels": {
+      "post": {
+        "summary": "Declare Parcel",
+        "operationId": "declare_parcel_operations_parcels_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Declaration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parcels/{parcel_id}/planned-route": {
+      "get": {
+        "summary": "Planned Route",
+        "operationId": "planned_route_operations_parcels__parcel_id__planned_route_get",
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parcels/{parcel_id}/commands": {
       "post": {
         "summary": "Command",
@@ -1182,6 +1271,48 @@
         "additionalProperties": false,
         "type": "object",
         "title": "DeadlineBody"
+      },
+      "Declaration": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "parcel_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,60}$",
+            "title": "Parcel Id"
+          },
+          "warehouse": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Warehouse"
+          },
+          "destination": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Destination"
+          },
+          "tour": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Tour"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event_id",
+          "parcel_id",
+          "warehouse",
+          "destination",
+          "tour"
+        ],
+        "title": "Declaration"
       },
       "DimensionsBody": {
         "properties": {

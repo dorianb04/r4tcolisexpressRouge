@@ -75,6 +75,8 @@ function resetSession() {
   document.querySelectorAll("dialog[data-proof-dialog]").forEach(dialog => dialog.close());
   closeScanner(); el("scan-open").hidden = true;
   token = identity = selected = undefined;
+  el("declaration").hidden = true; el("declaration").open = false;
+  el("parcel-declaration").reset(); delete el("parcel-declaration").dataset.eventId;
   updateWorkshopNavigation();
   el("parcels").replaceChildren(); delete el("parcels").dataset.snapshot;
   el("detail").replaceChildren(node("h2", "Dossier du colis"), node("p", "Ouvrez un colis pour commencer."));
@@ -191,11 +193,53 @@ async function connected() {
   el("receipts").hidden = !identity.roles.some(r => ["Tour", "Workshop"].includes(r));
   el("quality").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
   el("scan-open").hidden = !identity.roles.some(r => ["Workshop", "Driver", "Tour"].includes(r));
+  el("declaration").hidden = !identity.roles.some(r => ["Workshop", "Tour"].includes(r));
   setView("parcels");
   if (poll) clearInterval(poll);
   await refresh();
   poll = setInterval(() => act(() => refresh(true)), 10000);
 }
+el("declaration").addEventListener("toggle", () => {
+  if (!el("declaration").open || !identity) return;
+  act(async () => {
+    const options = await request("operations", "/operations/declaration-options");
+    const form = el("parcel-declaration");
+    for (const [name, values] of [
+      ["warehouse", options.warehouses.map(value => [value, value])],
+      ["tour", options.routes.map(value => [value.id, `${value.id} · ${value.truck}`])],
+    ]) {
+      const select = form.elements.namedItem(name);
+      select.replaceChildren(...values.map(([value, label]) => {
+        const option = node("option", label); option.value = value; return option;
+      }));
+    }
+    if (!options.warehouses.length || !options.routes.length)
+      throw new Error("Un atelier autorisé et une tournée existante sont nécessaires.");
+  });
+});
+el("parcel-declaration").addEventListener("input", () => {
+  delete el("parcel-declaration").dataset.eventId;
+});
+el("parcel-declaration").addEventListener("submit", event => {
+  event.preventDefault();
+  act(async () => {
+    const form = event.target, submit = form.querySelector("button");
+    if (submit.disabled) return;
+    submit.disabled = true;
+    try {
+      form.dataset.eventId ||= crypto.randomUUID();
+      const data = Object.fromEntries(new FormData(form));
+      const result = await request("operations", "/operations/parcels", {
+        ...data, event_id: form.dataset.eventId,
+      });
+      form.reset(); delete form.dataset.eventId;
+      el("declaration").open = false;
+      selected = result.id;
+      await refresh(); setView("detail"); el("detail").focus();
+      message(`Colis ${result.id} déclaré. Réceptionnez-le puis contrôlez-le avant la sortie vers sa tournée.`);
+    } finally { submit.disabled = false; }
+  });
+});
 async function refresh(preserveForm = false) {
   const parcels = await request("tracking", "/tracking/parcels");
   el("metrics").replaceChildren(...[
@@ -933,6 +977,17 @@ function actions(target, parcel) {
   const fields = node("details"); fields.append(node("summary", "Destination et tournée"));
   const destination = input(fields, "Destination / camion", "text", parcel.blocked ? parcel.warehouse || "DEMO-TOURS" : "DEMO-T12");
   const tour = input(fields, "Tournée", "text", "DEMO-TOUR"); form.append(fields);
+  if (parcel.events?.some(event => event.data?.parcel_id === parcel.id && event.data?.tour)) {
+    let edited = false;
+    fields.addEventListener("input", () => { edited = true; });
+    request("operations", `/operations/parcels/${encodeURIComponent(parcel.id)}/planned-route`)
+      .then(planned => {
+        if (planned && form.isConnected && !edited) {
+          destination.value = planned.truck; tour.value = planned.tour; fields.open = true;
+          fields.append(node("p", "Tournée prévue : le chargement reste soumis au contrôle conforme et à la sortie validée.", "help"));
+        }
+      }).catch(error => { if (error.name !== "AbortError") message(error.message); });
+  }
   const openTransfer = parcel.transfers?.some(t => !t.received);
   const inspection = identity.roles.some(r => ["Workshop", "Tour"].includes(r))
     && parcel.stage === "Préparation" && !parcel.truck && !openTransfer;

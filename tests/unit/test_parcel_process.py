@@ -146,6 +146,23 @@ def test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof(de
     assert demo.detail(actor="chauffeur")["stage"] == "Livré"
 
 
+def test_declaration_is_persistent_idempotent_and_requires_control_before_tour(demo):
+    body = {"event_id": str(uuid.uuid4()), "parcel_id": "DEMO-NEW-001",
+            "warehouse": "DEMO-TOURS", "destination": "Destination fictive",
+            "tour": "DEMO-TOUR"}
+    assert demo.post("/operations/parcels", body, "chauffeur").status_code == 403
+    assert demo.post("/operations/parcels", body).status_code == 201
+    assert demo.post("/operations/parcels", body).json()["duplicate"] is True
+    detail = demo.detail("DEMO-NEW-001")
+    assert detail["stage"] == "Prise en charge" and detail["tour"] is None
+    planned = demo.get("/operations/parcels/DEMO-NEW-001/planned-route").json()
+    assert planned == {"tour": "DEMO-TOUR", "truck": "DEMO-T12"}
+    assert demo.command("load", parcel="DEMO-NEW-001", actor="superviseur",
+                        truck="DEMO-T12", tour="DEMO-TOUR").status_code == 409
+    demo.load("DEMO-NEW-001")
+    assert demo.detail("DEMO-NEW-001")["tour"] == "DEMO-TOUR"
+
+
 def test_real_journey_queries_use_sql_server_compatible_predicates_and_ordering(demo):
     statements = []
 
