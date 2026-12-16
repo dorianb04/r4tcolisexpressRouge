@@ -305,7 +305,15 @@ docker build -f src\terrain\Dockerfile.loading -t r4t-loading-web:local src
 
 Les images s'exécutent avec des utilisateurs non-root. `terrain` écoute sur 8080 et relaie les appels vers `R4T_API_URL`, fournie par Terraform ; le navigateur n'appelle pas arbitrairement une URL d'API configurable par l'utilisateur.
 
-**Composition dédiée, inactive par défaut :** `infra/loading.tf` n'ajoute rien tant que `loading_enabled=false`. Son activation prévoit **deux Container Apps supplémentaires**, à signaler avant création : `ca-loading-api-…`, interne à l'environnement existant, et `ca-loading-web-…`, seul point d'entrée public HTTPS. Aucun remplacement de `ca-api` IA, du portail colis `terrain`, de Fabric, d'APIM, de Maps ou de l'ACR. Une identité managée dédiée à l'API reçoit uniquement `AcrPull` sur le registre et `Azure Maps Data Reader` sur le compte existant ; le frontend réutilise l'identité web existante. 
+**Composition dédiée, inactive par défaut :** `infra/loading.tf` n'ajoute rien tant
+que `loading_enabled=false`. Son activation prévoit **deux Container Apps
+supplémentaires**, à signaler avant création : `ca-loading-api-…`, interne à
+l'environnement existant, et `ca-loading-web-…`, seul point d'entrée public HTTPS.
+Aucun remplacement de `ca-api` IA, du portail colis `terrain`, de Fabric, d'APIM,
+de Maps ou de l'ACR. Une identité managée dédiée à l'API reçoit uniquement
+`AcrPull` sur le registre et `Azure Maps Data Reader` sur le compte existant ;
+le frontend réutilise l'identité web existante. Les permissions SQL limitées
+ci-dessus restent une étape explicite du migrateur, pas un rôle workspace large.
 
 Paramètres de la release, sans nouvel identifiant ou mot de passe :
 
