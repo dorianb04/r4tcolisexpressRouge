@@ -328,7 +328,57 @@
       "automated_criteria": [
         "AC-006"
       ],
-      "direct_tests": []
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_parcel_custody.py::test_parcel_left_on_the_truck_after_its_tour_until_an_attempt_is_recorded",
+          "sources": [
+            "docstring"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_parcel_custody.py::test_reading_custody_alerts_never_declares_a_loss_and_stays_with_tower_roles",
+          "sources": [
+            "docstring"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_parcel_custody.py::test_silent_parcel_at_the_depot_is_flagged_and_its_next_event_clears_it",
+          "sources": [
+            "docstring"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_parcel_custody.py::test_tower_sees_an_unconfirmed_handover_until_the_truck_confirms_it",
+          "sources": [
+            "docstring"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_rules_custody.py::test_open_handover_alerts_strictly_after_the_acknowledgement_window",
+          "sources": [
+            "docstring"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_rules_custody.py::test_parcel_left_on_a_truck_after_the_grace_period_of_its_finished_tour",
+          "sources": [
+            "docstring"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_rules_custody.py::test_silent_transit_alerts_strictly_after_its_threshold",
+          "sources": [
+            "docstring"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "FR-005",
@@ -3178,6 +3228,70 @@
       ]
     },
     {
+      "id": "tests/unit/test_parcel_custody.py::test_parcel_left_on_the_truck_after_its_tour_until_an_attempt_is_recorded",
+      "path": "tests/unit/test_parcel_custody.py",
+      "name": "test_parcel_left_on_the_truck_after_its_tour_until_an_attempt_is_recorded",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-004",
+          "sources": [
+            "docstring"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_custody.py::test_reading_custody_alerts_never_declares_a_loss_and_stays_with_tower_roles",
+      "path": "tests/unit/test_parcel_custody.py",
+      "name": "test_reading_custody_alerts_never_declares_a_loss_and_stays_with_tower_roles",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-004",
+          "sources": [
+            "docstring"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_custody.py::test_silent_parcel_at_the_depot_is_flagged_and_its_next_event_clears_it",
+      "path": "tests/unit/test_parcel_custody.py",
+      "name": "test_silent_parcel_at_the_depot_is_flagged_and_its_next_event_clears_it",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-004",
+          "sources": [
+            "docstring"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_custody.py::test_tower_sees_an_unconfirmed_handover_until_the_truck_confirms_it",
+      "path": "tests/unit/test_parcel_custody.py",
+      "name": "test_tower_sees_an_unconfirmed_handover_until_the_truck_confirms_it",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-004",
+          "sources": [
+            "docstring"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
       "id": "tests/unit/test_parcel_process.py::test_command_replay_conflict_old_version_and_old_event",
       "path": "tests/unit/test_parcel_process.py",
       "name": "test_command_replay_conflict_old_version_and_old_event",
@@ -3236,6 +3350,54 @@
           "id": "FR-008",
           "sources": [
             "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_rules_custody.py::test_open_handover_alerts_strictly_after_the_acknowledgement_window",
+      "path": "tests/unit/test_rules_custody.py",
+      "name": "test_open_handover_alerts_strictly_after_the_acknowledgement_window",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-004",
+          "sources": [
+            "docstring"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_rules_custody.py::test_parcel_left_on_a_truck_after_the_grace_period_of_its_finished_tour",
+      "path": "tests/unit/test_rules_custody.py",
+      "name": "test_parcel_left_on_a_truck_after_the_grace_period_of_its_finished_tour",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-004",
+          "sources": [
+            "docstring"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_rules_custody.py::test_silent_transit_alerts_strictly_after_its_threshold",
+      "path": "tests/unit/test_rules_custody.py",
+      "name": "test_silent_transit_alerts_strictly_after_its_threshold",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-004",
+          "sources": [
+            "docstring"
           ],
           "known": true
         }
