@@ -274,6 +274,25 @@ def _indemnity(value) -> dict:
     }
 
 
+def _custody(value) -> dict:
+    """Custody-gap thresholds (FR-004 extension), added to v1 on 16/12/2026."""
+    block = _object(value, (
+        "handover_ack_hours", "left_on_truck_grace_minutes", "silent_transit_hours",
+    ), "alerts.custody")
+    return {
+        "handover_ack_hours": _integer(
+            block["handover_ack_hours"], "alerts.custody.handover_ack_hours", 1, 240,
+        ),
+        "left_on_truck_grace_minutes": _integer(
+            block["left_on_truck_grace_minutes"], "alerts.custody.left_on_truck_grace_minutes",
+            0, 1440,
+        ),
+        "silent_transit_hours": _integer(
+            block["silent_transit_hours"], "alerts.custody.silent_transit_hours", 1, 240,
+        ),
+    }
+
+
 @dataclass(frozen=True)
 class ContractPolicy:
     """Validated, immutable contract parameters; build it with load_policy or parse_policy."""
@@ -296,6 +315,9 @@ class ContractPolicy:
     payment_delay_days: int
     human_validation_above_cents: int
     unpicked_after_hours: int
+    handover_ack_hours: int
+    left_on_truck_grace_minutes: int
+    silent_transit_hours: int
     tariff_status: str
     tariff_cents: Mapping[str, int]
     calendar: WorkingCalendar
@@ -336,10 +358,11 @@ def _build(document: Mapping, registry: dict | None) -> ContractPolicy:
         specification, parameters, sources = _sources(top["source"])
         sla = _sla(top["sla"])
         indemnity = _indemnity(top["indemnity"])
-        alerts = _object(top["alerts"], ("unpicked_after_hours",), "alerts")
+        alerts = _object(top["alerts"], ("unpicked_after_hours", "custody"), "alerts")
         unpicked = _integer(
             alerts["unpicked_after_hours"], "alerts.unpicked_after_hours", 1, 10_000,
         )
+        custody = _custody(alerts["custody"])
         tariff_status, prices = _tariff_grid(top["tariff_grid"])
         calendar = _calendar(top["calendar"])
         document_json = json.dumps(top, ensure_ascii=False, sort_keys=True, allow_nan=False)
@@ -366,6 +389,9 @@ def _build(document: Mapping, registry: dict | None) -> ContractPolicy:
         payment_delay_days=indemnity["payment_delay_days"],
         human_validation_above_cents=indemnity["human_validation_above_cents"],
         unpicked_after_hours=unpicked,
+        handover_ack_hours=custody["handover_ack_hours"],
+        left_on_truck_grace_minutes=custody["left_on_truck_grace_minutes"],
+        silent_transit_hours=custody["silent_transit_hours"],
         tariff_status=tariff_status,
         tariff_cents=MappingProxyType(prices),
         calendar=calendar,
