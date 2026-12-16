@@ -11,6 +11,7 @@ from sqlalchemy import select, true
 
 from parcel_core.access import get_parcel, require_warehouse
 from parcel_core.app import Caller, Database, create_app, logger
+from parcel_core.contract import apply_at_pickup
 from parcel_core.database import (
     Constraint,
     ExceptionCase,
@@ -108,7 +109,7 @@ def apply_command(session, principal, parcel_id, command):
         if (
             prior.parcel_id != parcel_id
             or prior.actor != principal.subject
-            or {k: v for k, v in prior.data.items() if k != "_receipt_warehouse"} != payload
+            or {k: v for k, v in prior.data.items() if not k.startswith("_")} != payload
         ):
             raise HTTPException(409, "Identifiant d'événement déjà utilisé pour une autre commande")
         return {"id": prior.id, "version": parcel.version, "duplicate": True}
@@ -165,11 +166,16 @@ def apply_command(session, principal, parcel_id, command):
     if len(pending_transfers) > 1:
         raise HTTPException(409, "Plusieurs remises ouvertes : réconciliation requise")
     open_transfer = pending_transfers[0] if pending_transfers else None
+    decision = None
     if command.action == "receive":
         destination = receipt_destination(parcel, pending_transfers)
         if destination is None:
             raise HTTPException(409, "Aucune réception atelier attendue à cette étape")
         require_warehouse(session, principal, destination)
+        # DEC-001: the first receipt is the pickup (FR-003); later receipts are transfers.
+        decision = apply_at_pickup(
+            parcel, command.occurred_at, first_pickup=parcel.stage == "Prise en charge",
+        )
         if open_transfer:
             parcel.warehouse = open_transfer.destination
             open_transfer.received_at = occurred
@@ -300,6 +306,8 @@ def apply_command(session, principal, parcel_id, command):
     parcel.version += 1
     if command.action == "receive":
         payload["_receipt_warehouse"] = parcel.warehouse
+        if decision:
+            payload["_contract"] = decision
     session.add(
         ParcelEvent(
             id=str(command.event_id),
