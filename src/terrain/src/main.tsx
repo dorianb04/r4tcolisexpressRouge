@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowDownToLine, ArrowRight, Check, ClipboardList, Layers3, LoaderCircle,
-  Package, Play, RotateCcw, ShieldCheck, Truck, Wifi, AlertTriangle,
+  Package, Play, RotateCcw, ShieldCheck, Truck, Wifi, AlertTriangle, Leaf,
 } from "lucide-react";
 import {
   initialize, request, signIn, signedIn, passwordSignIn, passwordSignOut, workshopSignIn,
@@ -12,6 +12,7 @@ import {
 import "./style.css";
 import { LoadView } from "./LoadView";
 import { RouteMap } from "./RouteMap";
+import { CarbonPanel, carbonNumber } from "./CarbonPanel";
 
 const money = (cents: number) => new Intl.NumberFormat("fr-FR", {
   style: "currency", currency: "EUR", maximumFractionDigits: 2,
@@ -28,6 +29,7 @@ const risk = (sla: SlaSummary) => sla.potential_loss_cents === null && sla.scena
 const shortId = (id: string) => id.replace(/^COLIS-[a-f0-9]{32}-(\d{3})$/, "COLIS-$1");
 
 function App() {
+  const [fromPortal] = useState(() => new URLSearchParams(location.search).get("from") === "portal");
   const [config, setConfig] = useState<Config>();
   const [connected, setConnected] = useState(false);
   const [robots, setRobots] = useState<Robot[]>([]);
@@ -51,7 +53,7 @@ function App() {
   const [focus, setFocus] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<"loading" | "orders" | "route">("loading");
+  const [tab, setTab] = useState<"loading" | "orders" | "route" | "carbon">("loading");
   const resultRef = useRef<HTMLElement>(null);
   const budgetRef = useRef<HTMLDetailsElement>(null);
   const preparationRef = useRef<HTMLDetailsElement>(null);
@@ -118,6 +120,12 @@ function App() {
   const legacy = Boolean(plan && (legacy2d || plan.result.policy_version !== config?.policy_version));
   const locked = Boolean(plan && !legacy && plan.status !== "proposed");
   const robot = robots.find(r => r.id === robotId);
+  const calculationHint = busy ? "Action en cours : patientez."
+    : locked ? "Plan verrouillé : terminez ou annulez ce scénario avant d’en préparer un autre."
+      : !robot ? "Chargement du catalogue : choisissez ensuite un robot préparateur."
+        : !connected ? "Prochaine étape : simulez la connexion du robot préparateur."
+          : !parcels.length ? "Prochaine étape : récupérez les commandes du lot de simulation."
+            : "Prêt à calculer : aucun mouvement physique ni engagement de dépense.";
   const vehicle = vehicles.find(v => v.id === vehicleId);
   const selected = plan?.result.placements.find(p => p.id === focus);
   const next = plan?.result.load_order[plan.loaded.length];
@@ -134,7 +142,9 @@ function App() {
 
   function invalidate() {
     setPlan(undefined); setFocus(undefined); setError("");
-    history.replaceState(null, "", location.pathname);
+    const params = new URLSearchParams(location.search);
+    params.delete("plan");
+    history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}`);
   }
   async function action(work: () => Promise<void>) {
     setBusy(true); setError("");
@@ -145,7 +155,16 @@ function App() {
   function savePlan(value: SimulationPlan) {
     setPlan(value);
     if (value.execution) setDailyBudget(value.execution.budget);
-    history.replaceState(null, "", `?plan=${encodeURIComponent(value.id)}`);
+    const params = new URLSearchParams(location.search);
+    params.set("plan", value.id);
+    history.replaceState(null, "", `${location.pathname}?${params}`);
+  }
+  function returnToPortal() {
+    if (busy) return;
+    if (parcels.length && !plan && !window.confirm(
+      "Ce scénario n’a pas encore été calculé et ne sera pas conservé. Revenir au portail ?",
+    )) return;
+    history.back();
   }
   async function importOrders(distinct = false) {
     await action(async () => {
@@ -207,12 +226,15 @@ function App() {
   }
 
   return <div className="app-shell"><div className="main-shell workshop">
-    <header className="topbar"><span><Package size={20} /><strong>R4T Colis Express</strong></span><div className="session-tools"><span className="demo-pill">SIMULATION • DONNÉES FICTIVES</span>
+    <header className="topbar"><span><Package size={20} /><strong>R4T Colis Express</strong></span><div className="session-tools">
+      {fromPortal && <button className="text-button" disabled={busy} onClick={returnToPortal}>← Retour au portail</button>}
+      <span className="demo-pill">SIMULATION • DONNÉES FICTIVES</span>
       {config?.auth_mode === "password" && signedIn() && <button className="text-button" disabled={busy} onClick={() => action(async () => {
         try { await passwordSignOut(); } finally { clearWorkshop(); }
       })}>Se déconnecter</button>}</div></header>
     <main>
       <div className="page-heading"><div><p className="eyebrow">PRÉPARER LE PROCHAIN DÉPART</p><h1>Atelier de chargement</h1></div><Truck size={30} /></div>
+      {fromPortal && <p className="field-note">Votre plan calculé est enregistré et peut être repris depuis son adresse après connexion. Les sessions restent séparées du portail ; aucun identifiant de connexion n’est transmis.</p>}
       {error && <div role="alert" className="error"><AlertTriangle size={20} /><span>{error} Une action en erreur n’est pas confirmée ; rechargez le plan avant de la répéter.</span></div>}
       {!config ? <div className="empty"><LoaderCircle className="spin" /> Connexion au service…</div>
         : !signedIn()
@@ -260,6 +282,7 @@ function App() {
             </section>
             <section className="orders-bar"><div className="orders-copy"><h2>{parcels.length ? `${parcels.length} commandes dans votre atelier` : "Récupérez les commandes pour commencer."}</h2>
               {serviceDate && <p>Départ : {serviceDate} · Prochaine présentation du planning : <strong>{nextPresentation || "inconnue"}</strong></p>}
+              <p>{config.orders_source === "fabric" ? "Lot de simulation conservé dans Fabric" : "Lot de simulation généré"} · indépendant du dossier sélectionné dans le portail.</p>
               {parcels.length > 0 && <p>{planningSource === "fictitious-calendar" ? "Calendrier fictif fourni" : "Planning fourni"} · ordre des arrêts fourni, trajet non optimisé.</p>}</div>
               <div className="order-actions"><button className="secondary" disabled={busy || locked} onClick={() => importOrders()}><ArrowDownToLine size={16} />{parcels.length ? "Recharger le lot" : "Récupérer les commandes"}</button>{parcels.length > 0 && <button className="text-button" disabled={busy || locked} onClick={() => importOrders(true)}>Nouveau lot distinct</button>}</div>
             </section>
@@ -275,14 +298,32 @@ function App() {
                 : <button className="secondary" disabled={busy || budgetLoading || !serviceDate || !/^[a-zA-Z0-9_-]{1,64}$/.test(depotId)} onClick={openDailyBudget}>{budgetLoading ? "Lecture de la journée…" : "Ouvrir l’enveloppe simulée de la journée"}</button>}
               <p className="field-note">Une seule enveloppe cumulée par dépôt et jour, fixée à l’ouverture : +10 % en période courante, +25 % en période sensible. Le surcoût s’ajoute au coût du véhicule ({vehicle ? money(vehicle.reference_cost_cents) : "—"}), consomme cette enveloppe à l’approbation et ne réserve aucun renfort réel. Aucun plafond supplémentaire par scénario, aucune dépense réelle.</p>
             </details>}
-            <div className="calculate-row"><span>Aucun mouvement physique ni engagement de dépense.</span><button className="primary" disabled={busy || !connected || !parcels.length || locked} onClick={calculate}>{busy ? <LoaderCircle size={18} className="spin" /> : <Play size={16} />} Calculer le chargement <ArrowRight size={17} /></button></div>
+            <div className="calculate-row"><span id="calculation-hint" role="status">{calculationHint}</span><button className="primary" aria-describedby="calculation-hint" disabled={busy || !robot || !connected || !parcels.length || locked} onClick={calculate}>{busy ? <LoaderCircle size={18} className="spin" /> : <Play size={16} />} Calculer le chargement <ArrowRight size={17} /></button></div>
             </details>
 
             <section className="results" ref={resultRef} aria-label="Résultat du chargement">
               <div className="result-heading"><h2>Le plan proposé</h2>{plan && <span className="tag connected">{statuses[plan.status]}</span>}</div>
               {plan && <p className="field-note planning-note">{planningSource === "fictitious-calendar" ? "Calendrier fictif fourni" : "Planning fourni"} · départ {serviceDate} · prochain passage {nextPresentation || "inconnu"} · trajet non optimisé.</p>}
-              <div className="tabs" role="group" aria-label="Vue du résultat"><button aria-pressed={tab === "loading"} className={tab === "loading" ? "tab active-tab" : "tab"} onClick={() => setTab("loading")}><Layers3 size={16} /> Chargement</button><button aria-pressed={tab === "route"} className={tab === "route" ? "tab active-tab" : "tab"} onClick={() => setTab("route")}>Trajet</button><button aria-pressed={tab === "orders"} className={tab === "orders" ? "tab active-tab" : "tab"} onClick={() => setTab("orders")}><ClipboardList size={16} /> Commandes <span>{parcels.length}</span></button></div>
-              {tab === "route" ? plan ? <RouteMap key={plan.id} plan={plan} config={config} /> : <div className="empty"><p>Calculez un chargement pour retrouver ses clients sur la carte.</p></div>
+              {plan && <button className="carbon-impact" onClick={() => setTab("carbon")} aria-label="Voir le détail de l’impact carbone">
+                <Leaf size={23} /><span><span>Impact carbone estimé · {plan.result.vehicle.name}</span>
+                  <strong>{plan.emissions?.status === "estimated"
+                    ? `${carbonNumber(plan.emissions.emissions_kgco2e)} kgCO₂e` : "À compléter"}</strong>
+                  <small>{plan.emissions?.status === "estimated"
+                    ? `${carbonNumber(plan.emissions.total_distance_km)} km · retour compris · ${plan.emissions.selected_count}/${plan.emissions.demand_count} colis couverts · hypothèses de simulation`
+                    : plan.emissions?.reason ?? "Ouvrir CO₂ pour calculer l’estimation de ce plan"}</small></span>
+              </button>}
+              <div className="tabs" role="group" aria-label="Vue du résultat">
+                <button aria-pressed={tab === "loading"} className={tab === "loading" ? "tab active-tab" : "tab"} onClick={() => setTab("loading")}><Layers3 size={16} /> Chargement</button>
+                <button aria-pressed={tab === "route"} className={tab === "route" ? "tab active-tab" : "tab"} onClick={() => setTab("route")}>Trajet</button>
+                <button aria-pressed={tab === "carbon"} className={tab === "carbon" ? "tab active-tab" : "tab"} onClick={() => setTab("carbon")}><Leaf size={16} /> CO₂</button>
+                <button aria-pressed={tab === "orders"} className={tab === "orders" ? "tab active-tab" : "tab"} onClick={() => setTab("orders")}><ClipboardList size={16} /> Commandes <span>{parcels.length}</span></button>
+              </div>
+              {tab === "carbon" ? plan ? <CarbonPanel key={`${plan.id}:${plan.emissions?.calculated_at ?? ""}`} plan={plan} busy={busy} onEstimate={distance => action(async () => {
+                savePlan(await request<SimulationPlan>(`/api/plans/${plan.id}/emissions`, {
+                  version: plan.version, total_distance_km: distance,
+                }));
+              })} /> : <div className="empty"><p>Calculez un chargement pour estimer l’impact du véhicule choisi.</p></div>
+                : tab === "route" ? plan ? <RouteMap key={plan.id} plan={plan} config={config} /> : <div className="empty"><p>Calculez un chargement pour retrouver ses clients sur la carte.</p></div>
                 : tab === "orders" ? <div className="panel table-wrap"><table><caption>Lot fictif à préparer</caption><thead><tr><th>Colis</th><th>Gabarit (cm)</th><th>Poids</th><th>Échéance</th><th>Charge au-dessus</th><th>Vigilance</th></tr></thead><tbody>{parcels.map(p => <tr key={p.id}><td>{p.id}</td><td>{p.length_cm} × {p.width_cm} × {p.height_cm}</td><td>{p.weight_kg} kg</td><td>{p.due}</td><td>{p.stackable ? `${p.max_supported_load_kg} kg max.` : "Interdite"}</td><td>{p.damage_hold ? "Contrôle avarie" : !p.available ? "Indisponible" : p.reports ? `${p.reports} reports` : p.fragile ? "Fragile" : "Standard"}</td></tr>)}</tbody></table></div>
                 : !plan ? <div className="empty result-empty"><Truck size={44} /><h3>Le camion et son déchargement apparaîtront ici.</h3><p>Connectez le robot simulé, récupérez les commandes, puis calculez le chargement.</p></div>
                   : <>

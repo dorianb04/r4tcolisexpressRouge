@@ -4,6 +4,12 @@
 
 L'infrastructure cible est décrite en Terraform et déployée par GitHub Actions. Le bootstrap IA anticipé décrit ci-dessous constitue une exception temporaire : ses ressources doivent être importées dans l'état Terraform avant le premier déploiement global.
 
+**Lecture opérationnelle du 16/12 :** la chaîne CI/CD décrite ci-dessous est
+la cible, pas une preuve de mise en service. La CD est désactivée ; le backend
+canonique a déjà été repris (§ 5), et la release métier reste non déployée
+(§ 5.1). Pour un incident, suivre le § 5.2 avant toute commande d'adoption ou
+de bootstrap. Le bootstrap complet ne doit pas repartir d'un état vide.
+
 ## Vue d'ensemble
 
 ```mermaid
@@ -234,13 +240,45 @@ les demandes d'indemnisation, le graphe des remises et le parcours GPS simulé.
 Les compteurs de tournée distinguent les colis à charger, à livrer, bloqués,
 en retour et livrés ; la fin du tracé ne vaut jamais preuve de livraison.
 
-Douze images ont été construites dans l'ACR existant, sans remplacer le digest
-de `r4t-api`. **Elles ne constituent pas une release déployable validée :**
-le migrateur a ensuite reçu un verrou anti-réplication des données
-d'authentification ; sa reconstruction a été bloquée avant soumission par un
-refus ARM `AuthorizationFailed` (403) sur le registre et son groupe de ressources.
+Douze images ont initialement été construites dans l'ACR existant, sans remplacer
+le digest de `r4t-api`. Le migrateur a ensuite reçu un verrou anti-réplication des
+données d'authentification ; sa reconstruction a d'abord été bloquée avant
+soumission par un refus ARM `AuthorizationFailed` (403) sur le registre et son
+groupe de ressources.
 Ne pas déployer l'ancienne image `r4t-migrator:journey-ee1abfc`, qui précède ce
-verrou. Les comptes SQL temporaires n'ont pas été initialisés.
+verrou. Les portails ont aussi été corrigés depuis ces builds pour signaler
+explicitement l'échec du fond Azure Maps. Les comptes SQL temporaires n'ont pas
+été initialisés.
+
+**Reprise du 16 décembre après le 403 :** les lectures ARM et du backend
+canonique sont de nouveau autorisées. Six nouvelles images issues du `main`
+`9d4f520e1f460653c33f55c6402dad0fa3559d67` ont été publiées dans
+`crdevswcr4tclxp0f36.azurecr.io` ; les runs sont `Succeeded` et leurs digests
+distants sont confirmés :
+
+| Image | Run ACR | Digest |
+|---|---|---|
+| `r4t-migrator` | `dtf` | `sha256:94ed5567794ef5900e824fd77ff9b86cc4f5ddc9699c83c82eedfef0f9367df0` |
+| `r4t-suivi` | `dtg` | `sha256:9eb76a36cab0f385fdfce15f51e2ffb1fd32ddcfa00ee68f43a620b0e6311524` |
+| `r4t-tour` | `dth` | `sha256:09f3d10ad6fe7bf91171d5c4fb3ae9388e1e1902b530bbd93c043bdcbc5acaf8` |
+| `r4t-terrain` | `dtj` | `sha256:c5bdd86276e1d4c3db227b23ebc8d63e2b1b4c60295eec78f14914580bf99599` |
+| `r4t-loading-api` | `dtm` | `sha256:fde9c9e1f2534f35dfca3287dab092280db09faa47050feb0da17fd9b1e382d4` |
+| `r4t-loading-web` | `dtk` | `sha256:dc26a13a941be5fcac062c5dc4df238f379d91037dbbcd3ca857482746fc925f` |
+
+Cette reprise corrige le migrateur et actualise les portails et le chargement ;
+**une publication ACR ne constitue pas un déploiement des applications**.
+L'API IA a ensuite été republiée sur demande explicite : build ACR `dtn`, source
+`dc1c87ee17e05d0e4c6980a356045e3aab52c8f0`, image
+`r4t-api@sha256:b6cae790aff83c30456cc7f676aca2b54f32feffa15f20bbf3675dd0fe6a40bf`.
+Un apply Terraform limité à son image a activé la révision `0000003`, trafic
+100 %, sans changer son identité, son environnement ni les autres ressources.
+Le plan ciblé suivant est sans changement ; `/healthz` répond 200, les dix
+contrôles anonymes/forgés des routes IA via APIM et ACA donnent 401, et
+`/readyz` reste 503 faute de prérequis métier validés.
+Les incréments uniquement locaux d'autres branches ne sont pas
+inclus implicitement dans ces images. Le retour des droits ARM/ACR ne démontre
+pas à lui seul l'exclusion de réplication des tables d'authentification et ne
+justifie pas de passer ce verrou à `true`.
 
 **Aucun `terraform apply`, aucune création de table ou de compte dans Fabric
 n'a été exécuté pour cette release.** Le contrôle SQL en lecture seule a confirmé
@@ -250,9 +288,10 @@ Les anciens plans binaires préparatoires sont à régénérer, jamais à réapp
 
 Prérequis de reprise :
 
-1. Rétablir l'accès ARM/ACR autorisé, sans changer de compte pour contourner un
-   refus. Reconstruire le migrateur depuis le code protégé, puis épingler tous
-   les composants par digest en conservant la clé `api` de la release IA.
+1. L'accès ARM/ACR et les six publications ci-dessus sont désormais confirmés.
+   Épingler tous les composants par digest en conservant la clé `api` de la
+   release IA ; ne pas réutiliser l'ancien migrateur non protégé. Les droits
+   d'écriture sur les autres services ne sont pas prouvés par ces builds.
 2. Relire le backend canonique et un nouveau plan. Maintenir hors périmètre les
    modifications Eventstream/carte et les changements IA non justifiés ; aucun
    remplacement ou effacement du socle existant n'est accepté implicitement.
@@ -268,10 +307,173 @@ Prérequis de reprise :
    contrôle photo, les tuiles Azure Maps et les positions GPS avant d'annoncer
    le cloud opérationnel.
 
+**Contrôle OneLake du 16 décembre 2026 :** les trois tables
+`dbo.r4t_login_account`, `dbo.r4t_login_credential` et `dbo.r4t_login_session`
+ont été créées vides, sans compte, empreinte ni session. L'opérateur a confirmé
+avoir appliqué leur désélection dans Fabric. Après un `refreshMetadata` officiel
+réussi, la lecture TDS de l'endpoint analytique `R4TColisExpress`, avec
+`VIEW DEFINITION`, confirme **zéro table d'authentification**, **38 tables métier**
+dont les **19 tables consolidées**, et les **4 302 colis historiques** conservés.
+Les trois tables sources existent toujours et sont vides.
+Cette vérification étaye `parcel_password_mirroring_excluded=true` dans les
+entrées de la release correspondante ; elle n'active ni les comptes ni la CD.
+Refaire le contrôle après toute modification de sélection ou restauration.
+
 Le portail local reste distinct : `python tools\run_parcel_demo.py --port 8096`.
+Le contrôle navigateur a constaté des réponses 403 sur les jeux de tuiles
+Azure Maps : le camion et le tracé GPS simulés restent visibles, **sans fond
+cartographique opérationnel**. L'avertissement persiste pendant les actualisations.
 Ses raccourcis de profil ne sont jamais activés dans Azure. Une démonstration
 locale, même réussie, n'est pas une validation des identités managées ou du
 parcours cloud.
+
+### 5.2. Reprise après incident : conditions et ordre de contrôle
+
+**Conclusion du contrôle sur `9d4f520` : Terraform est valide hors cloud,
+mais une reconstruction rapide de bout en bout n'est pas démontrée.**
+Terraform 1.17.3 a initialisé les quatre racines sans backend, avec leurs
+fichiers de verrouillage en lecture seule ; `fmt -check`, `validate` et les
+38 tests à fournisseurs simulés passent (24 infrastructure, 10 bootstrap,
+3 accès IA, 1 accès métier). Aucun plan connecté ni restauration n'a été exécuté :
+la lecture ARM du groupe de ressources renvoie `AuthorizationFailed` (403)
+sous l'identité disponible. Ne pas changer d'identité pour contourner ce refus.
+
+Le détail de l'état repris (57 instances), du bootstrap minimal sauvegardé et
+du digest IA provient des preuves de déploiement consignées au
+[guide d'intégration IA](integration-api-ia.md#brancher-les-services-reels).
+Ces preuves historiques ne remplacent pas une nouvelle lecture du backend.
+Les protections ZRS, versions et suppression réversible de 30 jours décrites
+par `infra/bootstrap/main.tf` sont la configuration du bootstrap cible :
+leur présence sur le compte canonique actuel n'a pas été vérifiée ici.
+
+#### Dossier de reprise privé, distinct du dépôt public
+
+L'opérateur habilité doit pouvoir retrouver, même si le poste initial est perdu :
+
+- les coordonnées exactes du backend canonique (compte, groupe, conteneur,
+  tenant, souscription) et les clés de chaque état : `dev.tfstate`,
+  `dev-ai-access.tfstate`, `dev-parcel-access.tfstate` et `bootstrap.tfstate` ;
+- une sauvegarde protégée et datée de chaque état, avec sa lignée et son
+  numéro de série, les versions du blob disponibles et le moyen de rétablir
+  les droits de lecture/écriture et le bail de verrouillage ;
+- les paramètres réellement appliqués, pas seulement `dev.tfvars` :
+  suffixe conservé, régions, identifiants des ressources adoptées, administrateurs,
+  indicateurs d'activation, audiences, fédérations, consentements et droits SQL ;
+- le manifeste des images **par digest**, leur disponibilité dans l'ACR et la
+  correspondance avec le commit source. Conserver l'image IA publiée ; reconstruire
+  le migrateur et les portails mentionnés au § 5.1 avant la release métier ;
+- les points de restauration des données, les sauvegardes/exportations des
+  paramètres et définitions Fabric, les sources documentaires des agents/index,
+  et les éléments Key Vault nécessaires, sans exporter leurs valeurs en clair.
+
+Les états, plans binaires et paramètres privés peuvent contenir des mots de
+passe : ne jamais les commiter, les joindre à un ticket public ou les afficher
+dans les journaux. Le dépôt ne contient volontairement ni ces états ni un
+jeu complet de paramètres privés. Leur disponibilité hors du poste reste à
+attester par le propriétaire ; une copie locale seule ne suffit pas.
+
+#### Incident applicatif ou perte du poste, ressources encore présentes
+
+1. Maintenir la CD désactivée et arrêter les opérations concurrentes avant la
+   reprise. Nommer un seul opérateur. Rétablir ses droits autorisés (Azure,
+   données du stockage d'état, Entra et Fabric), puis vérifier la capacité
+   Fabric active. Un 403 n'est pas la preuve qu'une ressource a disparu.
+2. Cloner le commit approuvé et utiliser Terraform 1.17.3 et les fichiers
+   `.terraform.lock.hcl` versionnés. Reconnecter chaque racine à **son état
+   existant** ; ne pas réexécuter le bootstrap ou les imports avec un état vide.
+   Une migration vers le stockage CI/CD cible est une opération distincte,
+   après sauvegarde et contrôle des états source/destination.
+3. Vérifier la clé, la lignée, le numéro de série et les adresses de ressources.
+   Exemple PowerShell pour la seule racine applicative, une fois les variables
+   ci-dessous définies vers des fichiers privés protégés et relus :
+
+   ```powershell
+   # R4T_BACKEND_FILE : configuration du backend canonique approuvé.
+   # R4T_RESTORE_VARS : paramètres appliqués, dont component_images par digest.
+   # R4T_PRIVATE_DIR : dossier privé protégé, hors dépôt.
+   terraform -chdir=infra init -reconfigure -lockfile=readonly -backend-config="$env:R4T_BACKEND_FILE" -backend-config="key=dev.tfstate"
+   terraform -chdir=infra state list
+   terraform -chdir=infra plan -var-file=environments/dev.tfvars -var-file="$env:R4T_RESTORE_VARS" -out="$env:R4T_PRIVATE_DIR\reprise.tfplan"
+   ```
+
+   Ne pas employer `-lock=false`, pousser l'ancien état local par-dessus le
+   canonique, ni forcer la libération d'un bail sans prouver qu'il est orphelin.
+   Les plans préparés avant l'incident sont à jeter et à régénérer.
+4. Faire relire le nouveau plan avant toute application. Arrêter en cas de
+   suppression/remplacement inattendu, de perte d'identité, de retour aux images
+   provisoires ou de modification non prévue d'Eventstream/KQL/carte.
+   Les écarts globaux déjà documentés au § 5 ne sont pas approuvés par cette
+   procédure. Un plan ciblé ne prouve pas l'absence de dérive globale.
+5. Si seul un conteneur est défaillant, privilégier la remise en service d'une
+   image connue et compatible avec le schéma, après décision du propriétaire.
+   Ne pas rejouer `seed` ni réimporter le bacpac pour une panne applicative.
+   Vérifier les sondes, l'accès authentifié, les refus d'accès, les preuves,
+   le parcours métier et les dépendances avant de déclarer la reprise.
+
+#### Perte de données, de ressources ou de région
+
+| Élément | Couverture du code | Limite de reprise à vérifier |
+|---|---|---|
+| Workspace et SQL Fabric | `prevent_destroy` dans `infra/fabric.tf` ; migrations additives | Ce garde-fou n'est ni une sauvegarde ni une protection contre une suppression externe. Vérifier un point de restauration disponible et sa rétention réelle. Le bacpac initial ne restitue pas les événements ajoutés depuis. |
+| Photos, preuves et audit | Versions et suppression réversible de 7 jours dans `infra/storage.tf` | Dev est configuré en LRS : pas de garantie de reprise après perte régionale. Une restauration des blobs et de leurs références SQL n'a pas été exercée. |
+| Secrets et identités | Key Vault avec protection contre la purge et suppression réversible ; racines Entra séparées | Préférer la récupération d'une ressource supprimée réversiblement. Une nouvelle identité change ses identifiants et impose de revoir RBAC, fédérations, consentements et accès SQL. |
+| Fabric et IA hors racine principale | Certains éléments temps réel sont en Terraform ; agents, sources/index, registre Rayfin, réglages tenant et droits manuels ne sont pas tous couverts | Inventorier et sauvegarder définitions, paramètres, consentements et sources. Une capacité ou un compte Foundry recréé ne recrée pas à lui seul ces contenus. |
+| VM, réseau et Bastion historiques | Hors Terraform de cette plateforme | Prévoir leur reprise séparément s'ils restent nécessaires à l'exploitation. |
+
+En reconstruction réellement à neuf, le fichier dev d'adoption n'est pas
+applicable tel quel : il active `import_existing_ai_resources`, et les entrées
+privées peuvent imposer des identifiants de ressources disparues. L'opérateur
+doit distinguer ce qui existe encore de ce qui doit être créé, adapter
+explicitement les imports/identifiants, puis restaurer les données et rétablir
+les autorisations. Ne jamais retirer `prevent_destroy` pour faire passer un plan
+sans décision de reprise et sauvegarde vérifiée.
+
+Les comptes temporaires ne doivent toujours pas être initialisés avant
+l'exclusion vérifiée des trois tables `r4t_login_*` de OneLake (§ 5.1), y compris
+sur une plateforme reconstruite.
+
+**RTO et RPO : non mesurés.** Un exercice de restauration isolé, autorisé et
+chronométré doit vérifier la cohérence SQL/blobs/identités et mesurer le délai
+de remise en service ainsi que la perte de données maximale. Ce contrôle n'a
+ni provisionné un second environnement ni exécuté cet exercice. Les statuts et
+responsables restent suivis dans le [hub d'exploitation](exploitation.md) ;
+cette procédure n'est pas un second backlog.
+
+### 5.3. Contrôles préalables à la réactivation de la CD
+
+Vérification du 16/12 après 7 h, demandée avant reprise du déploiement :
+
+- **OneLake : exclusion non attestable à ce stade.** La lecture directe du
+  catalogue SQL, avec les droits `db_owner` et `VIEW DEFINITION`, voit 19 tables
+  et aucune des trois tables `r4t_login_account`, `r4t_login_credential` et
+  `r4t_login_session`. Leur absence n'est pas une exclusion de réplication
+  applicable à leur création future. Maintenir
+  `parcel_password_mirroring_excluded=false`, préparer les trois tables vides
+  selon le guide métier, puis faire appliquer et vérifier leur exclusion dans
+  Fabric avant toute initialisation de comptes. Aucun DDL n'a été exécuté par
+  ce contrôle.
+- **Un seul propriétaire du plan et de l'état.** La publication IA demandée
+  en parallèle réserve la racine principale jusqu'à son passage de relais.
+  Le nouveau plan global doit attendre sa fin et conserver son digest et
+  ses paramètres finaux ; un plan calculé avant ne valide pas la release après.
+- **Câblage du garde-fou de capacité corrigé dans la branche de bilan.**
+  L'action `terraform-init` référençait
+  `inputs.fabric-skip-capacity-state-validation` sans déclarer cette entrée,
+  et ses appels ne transmettaient pas la variable du bootstrap.
+  L'entrée et sa transmission depuis
+  `vars.FABRIC_SKIP_CAPACITY_STATE_VALIDATION` sont ajoutées à la CI, aux deux
+  étapes de la CD et à la détection de dérive. Cela ne donne aucun droit
+  supplémentaire : la garde ARM doit toujours constater une capacité active.
+  Cette correction locale n'est pas encore publiée ou activée sur GitHub.
+- **Habilitation GitHub manquante pour cet opérateur.** Les permissions du
+  dépôt renvoient `push=false` et `admin=false` ; les lectures des variables
+  et secrets de l'environnement `dev` sont refusées (403). La CD est toujours
+  `disabled_manually`. Cela ne prouve pas l'absence de ces paramètres :
+  leur vérification et la réactivation nécessitent une habilitation adaptée,
+  sans changement d'identité pour contourner un refus.
+
+La demande de reprise de CD n'autorise pas à positionner l'attestation OneLake
+sans preuve, ni à lancer un autre apply pendant la publication IA.
 
 ### 6. Secrets de l'API d'imprévus (le jour J)
 

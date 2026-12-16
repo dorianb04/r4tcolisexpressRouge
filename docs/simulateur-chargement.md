@@ -11,6 +11,16 @@ La vue 3D interactive représente les positions réelles `(x, y, z)` et les dime
 
 Le **toggle Courante / Sensible en haut** est l'unique sélecteur de période, toujours visible. Il recalcule le même lot et change réellement le plan 3D ; après approbation il est verrouillé. Les panneaux des quatre contrôles et de comparaison des deux objectifs sont retirés de l'interface, pas les règles côté serveur.
 
+**Navigation commune :** depuis le portail habilité, « Ouvrir l'Atelier » reste
+dans le même onglet et affiche un retour au portail dans l'Atelier. Aucun jeton
+ni dossier colis n'est transmis : les sessions restent propres à chaque origine
+et une reconnexion peut être nécessaire. Le retour avertit si le lot n'a pas
+encore été calculé. Un plan calculé est enregistré côté serveur ; conserver son
+adresse permet de le reprendre après connexion, sous contrôle de propriété.
+Les recalculs et nouveaux lots conservent le chemin de retour. L'écran explique
+le prérequis du calcul et distingue le lot de simulation du colis métier ouvert
+dans le portail ; le CO₂ affiché reste une estimation de ce chargement.
+
 Après calcul, la préparation se replie pour mettre en premier les **quatre indicateurs**, le **camion 3D**, le **déchargement regroupé par client/arrêt**, puis l'approbation et le prochain chargement. Réglages du superviseur, détail SLA, séquence de chargement, exclusions et journal se déplient à la demande ; seuls les blocages à traiter restent affichés sans ouvrir ces détails. Le report et la date de prochaine présentation ne sont plus des champs opérateur. Les explications prospectives sur l'IA sont retirées de l'écran.
 
 Le remplissage mesure le **volume occupé en m³ divisé par le volume utile du véhicule** ; la surface au sol n'est plus l'indicateur principal.
@@ -118,6 +128,10 @@ Les [choix d'architecture existants](architecture.md) prévoient **OR-Tools en P
 
 **OR-Tools n'est pas encore raccordé.** L'onglet **Trajet** réutilise désormais l'adaptateur Azure Maps du dépôt : clients du seul chargement retenu, départ et retour au dépôt, ordre des arrêts conservé. Un clic explicite demande le trajet routier en mode camion ; aucun appel de routage payant n'est déclenché par le calcul 3D ou le toggle saisonnier. La durée affichée est une estimation de conduite du fournisseur, pas une heure de livraison, et ne comprend ni déchargement ni pauses.
 
+La carte porte une petite fiche à chaque point fourni : dépôt, numéro d'arrêt, client, nombre de colis retenus et poids. Un clic ou un toucher ouvre le détail des colis de cet arrêt dans l'ordre de déchargement : identifiant, dimensions chargées, poids, échéance et fragilité. Les colis exclus n'y figurent pas. « Tracer le parcours » déclenche explicitement le calcul Azure Maps ; « Voir toute la tournée » recadre les points et le tracé disponible. Les fiches sont accessibles au clavier, Échap ferme le détail, et le manifeste sous la carte permet de consulter les mêmes informations si le fond est indisponible. Aucun point ou segment de remplacement n'est inventé ; les coordonnées, le plan et ses décisions ne sont pas modifiés.
+
+Recette UI isolée depuis `src\terrain` : `npm run build`, puis `npm run test:e2e -- --config playwright.route-map.config.ts`. Les assets compilés et les réponses de test sont servis en mémoire dans le navigateur, sans serveur localhost, base de données ou compte Azure. Seul le rendu SDK est doublé pour cette recette ; le succès de ces tests ne prouve pas l'accès au vrai fond ou au service de routage, à vérifier sur l'application Azure après déploiement.
+
 Le fond cartographique nécessite `AZURE_MAPS_CLIENT_ID`, l'identifiant unique du compte Maps existant, et le rôle **Azure Maps Data Reader** pour l'identité de service au périmètre de ce compte. Le navigateur obtient un jeton via `GET /api/maps-token`, lui-même protégé par l'authentification de l'atelier ; aucune clé Maps n'est activée ou distribuée. Le SDK est verrouillé et servi par npm, sans script CDN. La CSP autorise uniquement les domaines Maps nécessaires, les workers `blob:` et les attributs de style du rendu ; pas de script inline. L'autorisation SDK nommée `anonymous` correspond ici au fournisseur de jeton personnalisé, pas à une API ouverte.
 
 Sans configuration ou en cas d'erreur, l'interface indique l'indisponibilité : aucun trait droit n'est présenté comme un itinéraire routier et aucune durée de remplacement n'est inventée. Les plans archivés sans coordonnées restent intacts et demandent l'import d'un nouveau lot. Le calcul de trajet vérifie la propriété du plan et ne modifie ni chargement, ni SLA, ni approbation.
@@ -173,7 +187,30 @@ L'aperçu local utilise SQLite et des hypothèses fictives, **pas un adaptateur 
 
 Les colonnes actuelles de `Camions` (`Id`, `C03`, `C02`, `EntrepotRattachementId`) ne fournissent pas volume, charge utile ni limites robot. Les dimensions `C08`–`C10` et le poids `C11` de `Colis` existent, sans champs constatés de fragilité, empilage, charge supportée, rotation ou échéance contractuelle.
 
-La vue tarifaire existante retourne petit colis France 5 €, gros colis France le poids positif `C11` exprimé en euros, et international 20 €. Cela diffère des exemples tarifaires illustratifs de la spécification. Les recettes et taux du présent lot sont donc **fictifs**, ni tarifs live ni pénalités réellement applicables. Un contrat de données validé reste requis avant branchement ; aucune table métier ou règle source n'est modifiée.
+La vue tarifaire existante retourne petit colis France 5 €, gros colis France le poids positif `C11` exprimé en euros, et international 20 €. Cela diffère des exemples tarifaires illustratifs de la spécification. Les recettes et taux du présent lot sont donc **fictifs**, ni tarifs live ni pénalités réellement applicables. Un contrat de données validé reste requis avant branchement ; le simulateur ne modifie aucune table métier ou règle source.
+
+### Destinations du démonstrateur : France
+
+Tous les colis du démonstrateur sont destinés à la France. Cette convention porte sur les données de livraison, pas sur la région Azure d'hébergement, et ne supprime pas les cas internationaux du moteur contractuel.
+
+L'audit du jeu Fabric existant a identifié 4 202 destinations françaises et 100 destinations étrangères **explicitement fictives**, identifiants `3201` à `3300`. La correction dédiée est `infra/fabric/migrations/003_destinations_france.sql`. Elle remplace ensemble rue, code postal, ville et pays par des destinations françaises fictives. Elle ne modifie ni identifiants, destinataires, dimensions, statuts, historiques ni remboursements. Les noms de rues restent volontairement fictifs : ce ne sont pas des adresses géocodées ou utilisables pour une livraison réelle.
+
+La correction vérifie aussi l'absence de tournée liée : elle refuse de laisser une étape de livraison incohérente. Un colis étranger non reconnu comme l'une des fixtures auditées bloque la transaction, plutôt que d'être francisé aveuglément. Aucun compte, service ou schéma supplémentaire n'est créé.
+
+Le barème de `v_TarificationColis` dépend du pays : les estimations de coût total et annuel des 50 expéditeurs concernés dans `TypologieClients` sont donc recalculées dans la même transaction, selon la formule existante, avec mise à jour de leur date de calcul. Comptages, période d'observation, statut source et classification client sont conservés ; un franchissement du seuil grand compte bloque la correction pour revue humaine. Ce sont des estimations de démonstration, pas des factures ou paiements.
+
+Depuis la racine du dépôt, sur la base de développement Fabric existante, avec l'identité de maintenance autorisée :
+
+```powershell
+sqlcmd -S $server -d 'R4TColisExpress-45abf7f0-e176-4309-be92-2fb2b7bd6ddb' --authentication-method ActiveDirectoryAzCli -b -v CommitChanges=0 -i 'infra\fabric\migrations\003_destinations_france.sql'
+sqlcmd -S $server -d 'R4TColisExpress-45abf7f0-e176-4309-be92-2fb2b7bd6ddb' --authentication-method ActiveDirectoryAzCli -b -v CommitChanges=1 -i 'infra\fabric\migrations\003_destinations_france.sql'
+```
+
+Le premier appel calcule puis **annule** la transaction. Le second persiste la correction. Conserver la sortie du second appel : elle contient les adresses et estimations avant modification. Une réexécution après succès doit annoncer zéro correction et zéro estimation recalculée. La base cible est vérifiée dans le script.
+
+Résultat constaté sur le jeu audité après application et relecture : **4 302 colis destinés à la France**, 22 camions et 1 053 typologies conservés. Les 100 adresses et 50 estimations concernées ont été corrigées ; le barème total estimé de ces 100 colis passe de 2 000,00 € à 988,53 €. La seconde exécution ne modifie aucune ligne. Aucun montant de remboursement ni aucune facture n'est modifié.
+
+Les données locales déjà initialisées utilisent un parcours à **Tours** ; `r4t_parcel` ne stocke actuellement pas d'adresse postale, et l'import depuis `Colis` ne recopie donc aucune adresse étrangère. Il n'y a pas de migration SQLite à appliquer ni de base d'authentification à dupliquer. Les huit points du chargement sont déjà à **Paris** : ni le lot Fabric immuable `PARIS-20261217-V1`, ni les plans enregistrés ou leurs coordonnées ne sont réécrits. Toute future importation d'adresses doit reprendre la destination française corrigée de `Colis.C15` à `C18`, sans inventer des coordonnées à partir d'une simple ville.
 
 ## Limites à ne pas masquer
 
@@ -359,3 +396,10 @@ npm run test:e2e
 ```
 
 Les tests navigateur nécessitent l'API locale sur le port 8000 ; Playwright lance lui-même Vite. Ils exercent de vrais glissements souris et tactiles, annulation tactile, sélection sans glisser, commandes clavier, filtre de niveau et défilement mobile hors du camion. Les suites couvrent aussi la persistance, les versions périmées, la libération sûre des anciennes réservations, le chargement ordonné, identité/portée/rôle/propriété, cumul budgétaire unique, occupation 3D à 100 %, collisions, supports, charges, rotations, arbitrages saisonniers, refus des anciens plans 2D, dates sources variables et exposition SLA inconnue. Elles ne valident pas un robot réel ni une tournée routière.
+
+La suite ciblée `navigation.spec.ts` utilise des réponses API synthétiques :
+elle vérifie sur ordinateur et mobile l'absence de nouvel onglet et de jeton
+dans le lien, le retour au portail, les prérequis affichés et la confirmation
+avant abandon du brouillon. Elle ne constitue pas une recette Azure.
+`PLAYWRIGHT_PORT` permet d'isoler le serveur Vite de test sans arrêter une autre
+prévisualisation (5173 par défaut) ; le port de l'API des autres suites reste 8000.

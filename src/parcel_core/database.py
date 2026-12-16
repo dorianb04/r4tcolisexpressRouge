@@ -94,6 +94,41 @@ class ExceptionCase(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
 
+class ClaimInstruction(Base):
+    __tablename__ = "r4t_claim_instruction"
+    id: Mapped[str] = mapped_column(ForeignKey("r4t_exception.id"), primary_key=True)
+    assignee: Mapped[str] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(30))
+    next_action: Mapped[str] = mapped_column(String(500))
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    response: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(String(80))
+    published_response: Mapped[str | None] = mapped_column(String(4000))
+    __mapper_args__: ClassVar[dict] = {"version_id_col": version}
+
+
+class ClaimCommand(Base):
+    __tablename__ = "r4t_claim_command"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey("r4t_exception.id"), index=True)
+    actor: Mapped[str] = mapped_column(String(80))
+    version: Mapped[int] = mapped_column(Integer)
+    payload: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)
+    evidence: Mapped[dict] = mapped_column(JSON)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class ClaimAdvisory(Base):
+    __tablename__ = "r4t_claim_advisory"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey("r4t_exception.id"), index=True)
+    actor: Mapped[str] = mapped_column(String(80))
+    payload: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
 class Proof(Base):
     __tablename__ = "r4t_proof"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -104,6 +139,62 @@ class Proof(Base):
     purpose: Mapped[str] = mapped_column(String(20))
     used_by: Mapped[str | None] = mapped_column(String(120))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class ReceiptManifest(Base):
+    __tablename__ = "r4t_receipt_manifest"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    warehouse: Mapped[str] = mapped_column(String(80), index=True)
+    window_start: Mapped[datetime] = mapped_column(DateTime)
+    window_end: Mapped[datetime] = mapped_column(DateTime)
+    expected: Mapped[list] = mapped_column(JSON)
+    created_by: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    snapshot: Mapped[dict | None] = mapped_column(JSON)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    __mapper_args__: ClassVar[dict] = {"version_id_col": version}
+
+
+class ReceiptManifestCommand(Base):
+    __tablename__ = "r4t_receipt_command"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    manifest_id: Mapped[str] = mapped_column(ForeignKey("r4t_receipt_manifest.id"), index=True)
+    actor: Mapped[str] = mapped_column(String(80))
+    payload: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class QualityCase(Base):
+    __tablename__ = "r4t_quality_case"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    parcel_id: Mapped[str] = mapped_column(ForeignKey("r4t_parcel.id"), index=True)
+    status: Mapped[str] = mapped_column(String(30), default="reported")
+    owner: Mapped[str] = mapped_column(String(120))
+    next_action: Mapped[str] = mapped_column(String(500))
+    due_at: Mapped[datetime] = mapped_column(DateTime)
+    source: Mapped[dict] = mapped_column(JSON)
+    finding: Mapped[str] = mapped_column(String(1000))
+    scope: Mapped[str] = mapped_column(String(500))
+    cycle: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_by: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    __mapper_args__: ClassVar[dict] = {"version_id_col": version}
+
+
+class QualityCommand(Base):
+    __tablename__ = "r4t_quality_command"
+    __table_args__ = (UniqueConstraint("case_id", "version"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey("r4t_quality_case.id"), index=True)
+    actor: Mapped[str] = mapped_column(String(80))
+    version: Mapped[int] = mapped_column(Integer)
+    payload: Mapped[dict] = mapped_column(JSON)
+    evidence: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
 
 class Route(Base):

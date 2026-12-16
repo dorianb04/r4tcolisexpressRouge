@@ -12,7 +12,8 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
+from sqlalchemy.dialects import mssql
 
 from mobility.main import build_app as mobility_app
 from mobility.maps import parse_route
@@ -143,6 +144,21 @@ def test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof(de
     stored = demo.get(path, "chauffeur")
     assert stored.content == PHOTO and stored.headers["cache-control"] == "no-store"
     assert demo.detail(actor="chauffeur")["stage"] == "Livré"
+
+
+def test_real_journey_queries_use_sql_server_compatible_bit_predicates(demo):
+    statements = []
+
+    def record(connection, clause, multiparams, params, execution_options):
+        statements.append(str(clause.compile(dialect=mssql.dialect())))
+
+    event.listen(demo.engine, "before_execute", record)
+    try:
+        demo.load()
+    finally:
+        event.remove(demo.engine, "before_execute", record)
+    assert statements
+    assert not any(" IS 1" in statement or " IS 0" in statement for statement in statements)
 
 
 def test_inspection_can_attach_an_optional_private_photo_without_reusing_another_proof(demo):
@@ -368,6 +384,33 @@ def test_departure_is_not_receipt_and_only_receiver_can_accept_next_workshop(dem
     assert response.status_code == 200
     assert demo.detail()["warehouse"] == "SECOND"
     assert demo.detail()["condition"] == "Non contrôlé"
+
+
+@pytest.mark.parametrize("stage", [
+    "Expédition", "Préparation", "Acheminement", "Livré", "Retourné", "À réconcilier",
+])
+def test_workshop_receipt_requires_an_expected_stage_and_handover(demo, stage):
+    with sessions_for(demo.engine)() as session:
+        session.get(Parcel, "DEMO-001").stage = stage
+        session.commit()
+    assert not demo.detail(actor="atelier")["can_receive"]
+    assert demo.command("receive").status_code == 409
+    assert demo.detail()["stage"] == stage
+
+
+def test_truck_handover_cannot_be_received_as_another_workshop(demo):
+    assert demo.detail(actor="atelier")["can_receive"]
+    assert demo.command("receive").status_code == 200
+    assert not demo.detail(actor="atelier")["can_receive"]
+    assert demo.command("inspect").status_code == 200
+    assert demo.command(
+        "release", destination="DEMO-T12", tour="DEMO-TOUR",
+    ).status_code == 200
+    assert not demo.detail()["can_receive"]
+    assert demo.command("receive", actor="superviseur").status_code == 409
+    assert demo.command(
+        "load", actor="chauffeur", truck="DEMO-T12", tour="DEMO-TOUR",
+    ).status_code == 200
 
 
 def test_scope_and_roles_cannot_be_chosen_by_the_caller(demo):
@@ -757,3 +800,20 @@ def test_apim_contracts_match_the_routes_that_will_run_in_the_containers():
             (root / "infra" / "api" / f"{name}.openapi.json").read_text(encoding="utf-8")
         )
         assert actual == published, f"Regenerate the APIM contract for {name}"
+
+
+def test_apim_preserves_numeric_bounds_and_fixed_coordinate_pairs():
+    root = Path(__file__).resolve().parents[2]
+    normalize = runpy.run_path(str(root / "tools" / "export_parcel_openapi.py"))["apim_schema"]
+    assert normalize({"exclusiveMinimum": 0.0, "exclusiveMaximum": 100}) == {
+        "minimum": 0.0, "exclusiveMinimum": True, "maximum": 100, "exclusiveMaximum": True,
+    }
+    assert normalize({"minimum": 5, "exclusiveMinimum": 0}) == {"minimum": 5}
+    pair = {"type": "array", "prefixItems": [{"type": "number"}] * 2,
+            "minItems": 2, "maxItems": 2}
+    assert normalize(pair) == {
+        "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2,
+    }
+    assert "prefixItems" in pair
+    with pytest.raises(ValueError, match="homogeneous"):
+        normalize({"prefixItems": [{"type": "string"}, {"type": "number"}], "maxItems": 2})

@@ -11,10 +11,20 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from .auth import Auth, Principal
+from .emissions import EmissionsRequest, calculate_emissions
 from .fixtures import demo_next_presentation as demo_next_presentation
 from .fixtures import simulation_lot
-from .models import POLICY_VERSION, ROBOTS, VEHICLES, Approval, DailyBudgetRequest
-from .models import Identifier, LoadRequest, PasswordLogin, PlanRequest
+from .models import (
+    POLICY_VERSION,
+    ROBOTS,
+    VEHICLES,
+    Approval,
+    DailyBudgetRequest,
+    Identifier,
+    LoadRequest,
+    PasswordLogin,
+    PlanRequest,
+)
 from .planner import compare_plan
 from .store import Conflict, Store
 
@@ -60,6 +70,13 @@ def create_app(store: Store | None = None) -> FastAPI:
             raise HTTPException(503, "Lot fictif Fabric absent ou invalide ; "
                                 "aucun repli invente.") from exc
         return {**data, **checked.model_dump(mode="json", include=set(fields))}
+
+    def energy_profile(vehicle_id: str):
+        try:
+            return store.energy_profile(vehicle_id)
+        except ValueError as exc:
+            logger.error("simulation_energy_profile_invalid vehicle_id=%s", vehicle_id)
+            raise HTTPException(503, "Profil energetique invalide en base ; aucun calcul invente.") from exc
 
     @asynccontextmanager
     async def lifespan(app):
@@ -171,6 +188,7 @@ def create_app(store: Store | None = None) -> FastAPI:
     @api.get("/api/maps-token")
     def maps_token(user: Principal = Depends(auth.principal)):
         from azure.core.exceptions import AzureError
+
         from mobility.maps import azure_headers
 
         if not maps_client_id:
@@ -187,6 +205,7 @@ def create_app(store: Store | None = None) -> FastAPI:
         from types import SimpleNamespace
 
         from azure.core.exceptions import AzureError
+
         from mobility.maps import route
 
         data = store.get(str(identifier), user.owner)
@@ -229,9 +248,32 @@ def create_app(store: Store | None = None) -> FastAPI:
             result = compare_plan(body)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
-        data = store.create(user.owner, body.model_dump(mode="json"), result)
+        payload = body.model_dump(mode="json")
+        emissions = calculate_emissions(payload, result, energy_profile(body.vehicle_id))
+        data = store.create(user.owner, payload, result, emissions=emissions)
         logger.info("simulation_plan_created plan_id=%s", data["id"])
         return data
+
+    @api.post("/api/plans/{identifier}/emissions")
+    def estimate_emissions(
+        identifier: UUID, body: EmissionsRequest, user: Principal = Depends(auth.principal),
+    ):
+        data = store.get(str(identifier), user.owner)
+        if data is None:
+            raise HTTPException(404, "Plan introuvable.")
+        if data["version"] != body.version:
+            raise Conflict("Version obsolete : rechargez le plan avant de recalculer le CO2.")
+        profile = energy_profile(data["request"]["vehicle_id"])
+        emissions = calculate_emissions(
+            data["request"], data["result"], profile, body.total_distance_km,
+        )
+        if emissions["status"] != "estimated":
+            raise HTTPException(409, emissions["reason"])
+        saved = store.save_emissions(str(identifier), user.owner, body.version, emissions)
+        if saved is None:
+            raise HTTPException(404, "Plan introuvable.")
+        logger.info("simulation_emissions_estimated plan_id=%s", identifier)
+        return saved
 
     @api.get("/api/plans/{identifier}")
     def read(identifier: UUID, user: Principal = Depends(auth.principal)):

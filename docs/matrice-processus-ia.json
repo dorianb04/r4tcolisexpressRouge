@@ -1,0 +1,329 @@
+{
+  "snapshot": "2026-12-16T06:04:00+01:00",
+  "reviewed_main": "9d4f520e1f460653c33f55c6402dad0fa3559d67",
+  "reviewed_local": "1486c33595c912d92466a0b56b2e0f6c77148c01",
+  "specifications": "specifications-metier/README.md",
+  "targeted_updates": [
+    {
+      "source": "S5",
+      "at": "2026-12-16T00:08:10+01:00",
+      "processes": [
+        8
+      ]
+    },
+    {
+      "source": "S3",
+      "at": "2026-12-16T00:18:55+01:00",
+      "processes": [
+        6,
+        9,
+        10,
+        12,
+        14
+      ]
+    },
+    {
+      "source": "U1",
+      "at": "2026-12-16T00:25:09+01:00",
+      "processes": [
+        15
+      ]
+    },
+    {
+      "source": "R1",
+      "at": "2026-12-16T01:44:33+01:00",
+      "processes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+    },
+    {
+      "source": "R2",
+      "at": "2026-12-16T03:33:03+01:00",
+      "processes": [6, 8, 15, 16, 24]
+    },
+    {
+      "source": "R3",
+      "at": "2026-12-16T03:59:58+01:00",
+      "processes": [15, 23]
+    },
+    {
+      "source": "R4",
+      "at": "2026-12-16T04:37:19+01:00",
+      "processes": [16]
+    },
+    {
+      "source": "R5",
+      "at": "2026-12-16T04:58:00+01:00",
+      "processes": [6]
+    },
+    {
+      "source": "R6",
+      "at": "2026-12-16T05:26:00+01:00",
+      "processes": [22]
+    },
+    {
+      "source": "R7",
+      "at": "2026-12-16T06:04:00+01:00",
+      "processes": [6, 15, 16, 22, 23]
+    }
+  ],
+  "semantics": {
+    "scope": "Parcours métier augmenté sur le périmètre annoncé ; ni legacy ni primitive IA ne valent processus livré",
+    "axes": "Impact et effort relatifs estimés ; pas de durée ni de gain mesuré",
+    "within_quadrant_order": "Sans signification quantitative",
+    "status": {
+      "I": "Parcours complet vérifié",
+      "V": "Sous-parcours exercé, partiel",
+      "C": "Code partiel, métier à recetter",
+      "N": "Parcours non démontré"
+    },
+    "recommendation": "Indépendante de la maturité ; contour violet ; P1 prochain candidat à valider ou consolider, P2 préparer ; aucun lancement automatique"
+  },
+  "view_notes": [
+    "06 : rapprochement ≠ contrôle physique exhaustif. 15 : volet factuel ≠ décision financière. 22 : cycle qualité ≠ conformité légale.",
+    "23 : tout gain réseau / CO2 reste une simulation à périmètre et facteurs explicites, jamais un bilan certifié.",
+    "Le fond indique la preuve du parcours ; le contour une recommandation. Bleu reste partiel, souvent local.",
+    "Impact et effort sont qualitatifs, sans durée ni gain mesuré. Aucun ordre quantitatif à l'intérieur d'un quadrant.",
+    "Cloud : service IA partiel rapporté ; API métier non déployées. ARM / ACR 403, CD désactivée au dernier contrôle."
+  ],
+  "processes": [
+    {
+      "id": 1,
+      "name": "Prospection et comptes",
+      "quadrant": "C",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Aucun chantier de prospection IA identifié dans les sources consultées.",
+      "sources": "S1/S2/S4"
+    },
+    {
+      "id": 2,
+      "name": "Tarification et devis",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Pas de tarification selon la capacité réelle. Une grille envisagée n'est pas un moteur de devis livré.",
+      "sources": "S1/S2"
+    },
+    {
+      "id": 3,
+      "name": "Promesse réalisable",
+      "quadrant": "B",
+      "status": "N",
+      "priority": "P2",
+      "reason": "RUPTURE",
+      "evidence": "Pas de promesse commerciale calculée avant acceptation. Dépend des capacités, calendriers, engagements et règles SLA fiables.",
+      "sources": "S1/S2/S3"
+    },
+    {
+      "id": 4,
+      "name": "Commande et expédition",
+      "quadrant": "C",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "La création de colis existe dans le legacy fourni. La prise de commande IA proposée dans l'analyse n'est pas démontrée.",
+      "sources": "S1/S2"
+    },
+    {
+      "id": 5,
+      "name": "Planification enlèvements",
+      "quadrant": "B",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Les opérations de garde ne démontrent pas un planificateur conjoint de collectes. Le prototype de chargement ne couvre pas l'enlèvement.",
+      "sources": "S3/S5"
+    },
+    {
+      "id": 6,
+      "name": "Réception et contrôle",
+      "quadrant": "D",
+      "status": "V",
+      "priority": "",
+      "reason": "",
+      "evidence": "R5 local de9bb41 + contrat 2c4b040 : manifeste dépôt/fenêtre figé, attendus/reçus/absents/inattendus, clôture immuable et péremption si réception tardive. 33 tests P06 inclus dans 827 tests repassés ici. Navigateur intégré : A/B attendus, A/C reçus ; B absent et C inattendu ; réception ultérieure B autorisée, snapshot inchangé et avertissement périmé. Accès dépôt explicites et tous colis recontrôlés, DOM privé effacé pour client. Mesures/contrôles restent inconnus, aucune conformité, quarantaine, levée ou garde déduite. Migration/grants préparés seulement, pas de cloud.",
+      "sources": "S3/S6/R1/R2/R5/R7"
+    },
+    {
+      "id": 7,
+      "name": "Tri et stockage",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "La garde et le chargement sont adjacents, mais aucun moteur de tri ou d'allocation d'emplacements WMS n'est démontré.",
+      "sources": "S1/S3/S5"
+    },
+    {
+      "id": 8,
+      "name": "Chargement véhicules",
+      "quadrant": "B",
+      "status": "V",
+      "priority": "P1",
+      "reason": "PROTOTYPE",
+      "evidence": "R2 : prototype 3D intégré à main 9d4f520 et 683 tests Python de la base repassés ici. Les 17 Playwright réussis/1 ignoré et écritures Fabric de simulation restent rapportés par la session propriétaire, non rejoués ici. Atelier cloud non déployé ; aucun robot, mouvement réel ou paiement. Exposition SLA conditionnelle.",
+      "sources": "S5/R1/R2"
+    },
+    {
+      "id": 9,
+      "name": "Tournées et transferts",
+      "quadrant": "B",
+      "status": "V",
+      "priority": "",
+      "reason": "",
+      "evidence": "Mise à jour S3 du 16/12 à 00:18 : transferts, positions simulées, dérive ETA et propositions approuvées testés localement. Pas d'optimisation multi-arrêts annoncée, de trajet Azure Maps réel ni d'ingestion Eventhouse vérifiés.",
+      "sources": "S3/S5"
+    },
+    {
+      "id": 10,
+      "name": "Remise premier passage",
+      "quadrant": "B",
+      "status": "V",
+      "priority": "P1",
+      "reason": "SERVICE",
+      "evidence": "Mise à jour S3 du 16/12 à 00:18 : chargement/livraison avec photo effectivement décodée et protections de rappel vérifiés dans le navigateur local selon la session propriétaire. Pas de service cloud opérationnel ni de gain au premier passage mesuré.",
+      "sources": "S3"
+    },
+    {
+      "id": 11,
+      "name": "Gestion des imprévus",
+      "quadrant": "B",
+      "status": "V",
+      "priority": "P1",
+      "reason": "SOCLE IA",
+      "evidence": "Qualification et explication IA exercées sur scénarios fictifs. L'action métier de replanification n'est pas exécutée ; intégration opérations en cours.",
+      "sources": "S3/S4"
+    },
+    {
+      "id": 12,
+      "name": "Retours et refus",
+      "quadrant": "B",
+      "status": "V",
+      "priority": "",
+      "reason": "",
+      "evidence": "Mise à jour S3 du 16/12 à 00:18 : rappel avec livraison refusée puis retour approuvé et prouvé exercés dans le navigateur local. Ni déploiement métier cloud ni collecte optimisée des retours démontrés.",
+      "sources": "S3"
+    },
+    {
+      "id": 13,
+      "name": "International / partenaires",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Corpus juridique et données export présents ; pas de processus documentaire international ou douanier automatisé démontré.",
+      "sources": "S1/S4"
+    },
+    {
+      "id": 14,
+      "name": "Suivi proactif",
+      "quadrant": "A",
+      "status": "V",
+      "priority": "P1",
+      "reason": "GAIN RAPIDE",
+      "evidence": "Mise à jour S3 du 16/12 à 00:18 : portail à six rôles, client limité à son colis et alerte après bouchon simulé exercés localement. Aucun déploiement métier Azure/Fabric, Entra réel ou notification externe vérifiés.",
+      "sources": "S3"
+    },
+    {
+      "id": 15,
+      "name": "Réclamations support",
+      "quadrant": "B",
+      "status": "V",
+      "priority": "P1",
+      "reason": "DOSSIER",
+      "evidence": "R3 local 67d2c65 : cycle borné d'instruction factuelle implémenté, accès explicites, attribution, faits serveur, réponse gabarit, revue Tour distincte, communication simulée, confirmation du demandeur initial et clôture factuelle ou transmission. Indemnisation séparée reste à décider, jamais payée/soldée. 39 nouveaux tests dont 11 readiness inclus dans 754 tests repassés ici. E2E complet rapporté par l'enfant ; attribution et confidentialité client rejouées dans le navigateur intégré. Ni IA rédactionnelle ni 46 mails évalués, aucun envoi/cloud.",
+      "sources": "S4/U1/R1/R2/R3/R7"
+    },
+    {
+      "id": 16,
+      "name": "Indemnisation",
+      "quadrant": "B",
+      "status": "V",
+      "priority": "P2",
+      "reason": "RÈGLES",
+      "evidence": "R4 puis R7 local 55b2ee9 : r4t_rules relié au dossier P15 par avis privé versionné/idempotent. Sources serveur et hypothèses distinctes, incomplet sans prix/profil/exclusions, pas de grille comme facture. Historique immédiat et rejeu exercés. Navigateur intégré sur scénario reproductible : vide incomplet, hypothèses803centimesB2C=4,02EUR conditionnels, prix8,03EUR hypothétique, deux avis et P15v0 inchangé. Résumé sans injonction de paiement ; JSON moteur original intact dans audit replié explicitement non autoritatif. 872 tests complets repassés sur intégration finale1486c33. Preuves financières toujours incomplètes ; aucun accord, circuit financier, identité Finance ou déploiement.",
+      "sources": "S1/S4/S5/R1/R2/R4/R7"
+    },
+    {
+      "id": 17,
+      "name": "Prévision et capacité",
+      "quadrant": "B",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Sélection saisonnière à distinguer d'une prévision de demande. Pas de modèle prédictif validé sur historique représentatif.",
+      "sources": "S1/S5"
+    },
+    {
+      "id": 18,
+      "name": "Maintenance flotte",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Pas de maintenance prédictive ni de télémétrie technique adaptée identifiée.",
+      "sources": "S1/S2"
+    },
+    {
+      "id": 19,
+      "name": "Achats / sous-traitance",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Pas de réservation ou comparaison automatisée de capacités partenaires démontrée.",
+      "sources": "S1/S2"
+    },
+    {
+      "id": 20,
+      "name": "Planning RH / formation",
+      "quadrant": "C",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Pas de processus RH augmenté identifié. Aucun profilage de chauffeur à introduire.",
+      "sources": "S1/S2"
+    },
+    {
+      "id": 21,
+      "name": "Facturation et finance",
+      "quadrant": "D",
+      "status": "N",
+      "priority": "",
+      "reason": "",
+      "evidence": "Pas de rapprochement prestations/factures ni de marge réelle démontrée. Budgets cloud et simulation logistique ne sont pas la comptabilité métier.",
+      "sources": "S1/S2/S5"
+    },
+    {
+      "id": 22,
+      "name": "Qualité et conformité",
+      "quadrant": "D",
+      "status": "V",
+      "priority": "",
+      "reason": "",
+      "evidence": "R6 local b7a78bb + contrat 8103bf1 + test 17add79 : dossier privé sourcé, hypothèse, action/critère prédéfinis, exécution et vérification distincte, résultats inconnu/échoué/réussi, clôture par contrôleur et réouverture auditée. 25 tests dédiés ; 852 tests complets repassés ici puis ciblés après ajout test de sortie refusée malgré clôture. Enfant : 9 contrôles Edge réels avec API FastAPI interceptée et seed standard ; captures desktop/360 inspectées ici. Parent : création, clôture prématurée refusée, purge DOM et API refusée client via lanceur standard HTTP local. Aucun confinement, levée Constraint, mutation réclamation, assurance ou conformité légale ; migrations/grants préparés non exécutés cloud.",
+      "sources": "S3/S4/R1/R6/R7"
+    },
+    {
+      "id": 23,
+      "name": "Stratégie réseau / CO2",
+      "quadrant": "B",
+      "status": "V",
+      "priority": "P1",
+      "reason": "RÉSEAU / CO2",
+      "evidence": "R3 local 67d2c65 : comparateur déterministe public synthétique, 24 colis, même horizon et demande, référence/mutualisation/hub, capacités/service, trajets vides, coûts partiels, facteurs et matrice versionnés. 32 tests dédiés repassés ; oracle HTTP et parcours navigateur intégrés vérifiés. Calculateur v2 rend les comparatifs null et UI Non comparable si référence ou alternative inéligible, y compris à 900 kg. Décisions navigateur simulées seulement. Routes uniquement locales, packaging cloud non fait ; aucun gain réel, bilan certifié ou optimum.",
+      "sources": "S1/S2/R1/R3/R7"
+    },
+    {
+      "id": 24,
+      "name": "SI / données / gouvernance",
+      "quadrant": "B",
+      "status": "V",
+      "priority": "",
+      "reason": "",
+      "evidence": "R2 : main 9d4f520 et 683 tests Python vérifiés localement. Bilan terminé : API IA Python et cinq routes APIM rapportées, health200/auth401/ready503 historiques ; API métier et atelier non déployés. ARM/ACR403, CD disabled_manually, authentification SQL bloquée avant exclusion OneLake humaine. Pas de restauration exercée. Pas de nouvelle vérification cloud ici.",
+      "sources": "S2/S4/S7/R1/R2"
+    }
+  ]
+}

@@ -5,7 +5,7 @@ from itertools import pairwise
 
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, true
 
 from mobility.maps import azure_headers, route
 from parcel_core.access import get_parcel
@@ -94,7 +94,7 @@ def build_app(settings=None, engine=None):
         principal.require("Tour", "Support", "Worker")
         parcels = session.scalars(select(Parcel)).all()
         pending = session.scalars(select(Transfer).where(Transfer.received_at.is_(None))).all()
-        blocked = set(session.scalars(select(Constraint.parcel_id).where(Constraint.active.is_(True))))
+        blocked = set(session.scalars(select(Constraint.parcel_id).where(Constraint.active == true())))
         returning = set(session.scalars(select(ParcelEvent.parcel_id).where(
             ParcelEvent.action == "return-approved",
         )))

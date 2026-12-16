@@ -40,6 +40,28 @@ export interface MapRoute {
   geometry: [number, number][]; duration_seconds: number; source: string;
   stops: RouteStop[]; order_optimized: boolean; simulation: true;
 }
+export interface VehicleEnergyProfile {
+  vehicle_id: string; version: string; fuel: "diesel-b7";
+  consumption_l_per_100km: string; factor_kgco2e_per_l: string;
+  scope: "fuel-upstream-and-combustion"; geography: "France";
+  assumption_status: "simulation-assumption"; consumption_source: string;
+  factor_source: string; source_url: string;
+}
+export interface EmissionsEstimate {
+  calculation_version: string; calculated_at: string; simulation: true;
+  vehicle_id: string; profile: VehicleEnergyProfile | null;
+  selected_count: number; demand_count: number; excluded_count: number;
+  status: "estimated" | "unavailable" | "missing_profile" | "missing_distance";
+  reason: string; round_trip: true;
+  total_distance_km: string | null; empty_return_km: string | null;
+  fuel_l: string | null; emissions_kgco2e: string | null;
+  kgco2e_per_selected_parcel: string | null;
+  distance_method: "geographic-road-uplift" | "operator-round-trip" | null;
+  distance_uplift: string | null;
+  segments: { origin_stop: number; destination_stop: number; km: string;
+    parcel_count: number; empty: boolean }[];
+  limitations: string[];
+}
 export interface RuleCheck {
   id: string; title: string; status: "passed" | "blocked" | "pending";
   detail: string; parcel_ids: string[];
@@ -87,6 +109,7 @@ export interface ModeSummary {
 export interface SimulationPlan {
   id: string; version: number; status: "proposed" | "approved" | "loading" | "complete" | "cancelled";
   request: PlanRequest; loaded: string[];
+  emissions?: EmissionsEstimate;
   events: { action: string; actor: string; parcel_id: string | null; at: string }[];
   execution?: {
     assigned_ids: string[]; conflicting_ids: string[]; reserved: boolean;

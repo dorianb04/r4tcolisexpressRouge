@@ -54,7 +54,7 @@ async function visibleParcel(page: Page) {
 test("prepare, approve, load and reload a persistent simulation", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/?from=portal");
   await page.getByRole("button", { name: "Simuler la connexion", exact: true }).click();
   await page.getByRole("button", { name: "Récupérer les commandes" }).click();
   await expect(page.getByText("56 commandes dans votre atelier")).toBeVisible();
@@ -62,6 +62,7 @@ test("prepare, approve, load and reload a persistent simulation", async ({ page 
   await page.getByLabel("Dépôt simulé").fill(`E2E-${randomUUID().slice(0, 8)}`);
   await openDay(page);
   const plan = await calculate(page);
+  expect(new URL(page.url()).searchParams.get("from")).toBe("portal");
   expect(plan.request).not.toHaveProperty("deferral_days");
   expect(plan.request).not.toHaveProperty("extra_budget_cents");
   expect(plan.request.planning_source).toBe("fictitious-calendar");
@@ -265,7 +266,7 @@ test("route tab preserves client order and makes missing Maps access explicit", 
   const selectedStops = [...new Set(plan.result.placements.map((p: { stop: number }) => p.stop))];
   await page.getByRole("button", { name: "Trajet", exact: true }).click();
   const panel = page.getByRole("region", { name: "Simulation du trajet" });
-  await expect(panel.getByRole("button", { name: "Calculer avec Azure Maps" })).toBeDisabled();
+  await expect(panel.getByRole("button", { name: "Tracer le parcours" })).toBeDisabled();
   await expect(panel).toContainText("accès authentifié");
   await expect(panel.locator(".route-stops li")).toHaveCount(selectedStops.length + 2);
   await expect(panel).toContainText("OR-Tools n’optimise pas encore cet ordre");
