@@ -30,6 +30,24 @@ Quatre principes guident le moteur :
 Chaque résultat est un objet immuable dont `to_record()` produit l'entrée du journal des décisions
 (NFR-008), avec une explication en français qui cite les articles appliqués.
 
+### Calcul ne signifie pas autorisation financière
+
+Les statuts historiques `due`, `not_due`, `to_validate` et le seuil de 20 €
+décrivent le **résultat du moteur sur ses entrées**, pas les droits de l'appelant,
+un accord opposable, une délégation financière ou une confirmation de paiement.
+De même, `requires_human: false` ne dispense pas des autorisations et validations
+du processus qui consomme le calcul. La bibliothèque n'exécute aucun versement.
+
+L'adaptateur P16 d'aide à l'instruction, **en cours de réalisation dans
+l'orchestration nocturne**, conserve cette frontière : données incomplètes
+bloquent le calcul ; une grille fictive n'est jamais assimilée au prix facturé ;
+les compléments saisis restent des hypothèses explicitement simulées, avec
+provenance et instantané. Le résultat est consultatif et la décision financière
+humaine reste requise, y compris si le moteur renvoie `due`, `not_due` ou un
+montant inférieur ou égal à 20 €. Aucun des six profils de démonstration
+n'acquiert un pouvoir financier. Voir le [suivi de réalisation](exploitation.md#7-orchestration-locale-après-le-bilan)
+pour distinguer cet objectif de ce qui a réellement été intégré et exercé.
+
 ## Correspondance des règles
 
 | Règle | Article | Paramètre de la politique | Exigences et critères |
