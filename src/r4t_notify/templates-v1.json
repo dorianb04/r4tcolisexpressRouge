@@ -1,0 +1,106 @@
+{
+  "templates_version": "notification-templates-2026-12-16.v1",
+  "language": "fr-FR",
+  "status": "Proposition de l'agent du 16/12/2026, à valider par l'équipe",
+  "footer": "Message simulé : aucun envoi réel. Démonstration R4T Colis Express, données fictives.",
+  "messages": {
+    "forecast_change.recipient": {
+      "subject": "Votre colis $parcel : nouvelle date de livraison",
+      "body": "Bonjour,\n\nLa date de livraison de votre colis $parcel change.\nNouvelle date prévue : $new_date.\nDate annoncée auparavant : $previous_date.\nMotif : $reason.\n\n$choices"
+    },
+    "forecast_change.sender": {
+      "subject": "Colis $parcel : nouvelle date de livraison",
+      "body": "Bonjour,\n\nLe colis $parcel que vous nous avez confié sera présenté au destinataire le $new_date.\nDate annoncée auparavant : $previous_date.\nMotif : $reason."
+    },
+    "eta_change.recipient": {
+      "subject": "Votre colis $parcel : nouvelle heure d'arrivée estimée",
+      "body": "Bonjour,\n\nVotre colis $parcel arrivera $direction que prévu.\nNouvelle heure estimée : $new_time, le $new_day.\nHeure annoncée auparavant : $previous_time.\nCette heure est une estimation et peut encore évoluer."
+    },
+    "attempt_options.recipient": {
+      "subject": "Votre colis $parcel : choisissez une nouvelle livraison",
+      "body": "Bonjour,\n\nNous sommes passés le $attempt_date à $attempt_time, mais nous n'avons pas pu vous remettre votre colis $parcel.\nMotif : $outcome.\n\n$choices"
+    },
+    "attempt_info.recipient": {
+      "subject": "Votre colis $parcel : livraison non aboutie",
+      "body": "Bonjour,\n\nNous sommes passés le $attempt_date à $attempt_time, mais nous n'avons pas pu vous remettre votre colis $parcel.\nMotif : $outcome.\n$next_step"
+    },
+    "attempt_info.sender": {
+      "subject": "Colis $parcel : livraison non aboutie",
+      "body": "Bonjour,\n\nLe colis $parcel n'a pas pu être remis au destinataire le $attempt_date.\nMotif : $outcome.\n$next_step"
+    },
+    "choice.recipient": {
+      "subject": "Votre colis $parcel : votre choix est enregistré",
+      "body": "Bonjour,\n\nVotre choix est enregistré pour le colis $parcel : $choice"
+    },
+    "choice.sender": {
+      "subject": "Colis $parcel : le destinataire a choisi sa livraison",
+      "body": "Bonjour,\n\nLe destinataire du colis $parcel a choisi $choice."
+    },
+    "choice.relay_point": {
+      "subject": "Colis $parcel confié à votre point relais",
+      "body": "Bonjour,\n\nLe colis $parcel sera déposé dans votre point relais « $relay ».\nLe dépôt vous confirmera sa date d'arrivée."
+    }
+  },
+  "fragments": {
+    "choices_intro_attempt": "Choisissez l'option qui vous convient avant le $expires_at :",
+    "choices_intro_forecast": "Si cette date ne vous convient pas, choisissez une autre option avant le $expires_at :",
+    "option_new_date": "Option $number : livraison le $date.",
+    "option_relay_point": "Option $number : retrait au point relais « $name », $address. Horaires : $hours.",
+    "how_to_choose": "Pour choisir, indiquez le numéro de l'option depuis votre page de suivi.",
+    "access_request": "Si vous choisissez une nouvelle livraison, indiquez aussi vos consignes d'accès (code, interphone, étage).",
+    "no_answer_attempt": "Nous ne choisissons pas à votre place : sans réponse de votre part, le dépôt vous recontactera.",
+    "no_answer_forecast": "Sans réponse de votre part, la nouvelle date prévue est maintenue.",
+    "insufficient_options": "Le dépôt va vous contacter pour organiser une nouvelle livraison.",
+    "direction_later": "plus tard",
+    "direction_earlier": "plus tôt",
+    "unknown_previous_date": "non communiquée",
+    "choice_new_date_recipient": "livraison le $date.",
+    "choice_relay_point_recipient": "retrait au point relais « $name », $address. Nous vous préviendrons dès que le colis y sera disponible.",
+    "choice_new_date_sender": "une nouvelle date de livraison, le $date",
+    "choice_relay_point_sender": "un retrait en point relais",
+    "label_new_date": "livraison le $date",
+    "label_relay_point": "retrait au point relais « $name », $address",
+    "response_recorded": "Votre choix est enregistré : $choice.",
+    "response_duplicate": "Ce choix était déjà enregistré : $choice.",
+    "response_offer_unrecognised": "Proposition non reconnue ou modifiée : aucun choix n'a été enregistré.",
+    "response_offer_expired": "Cette proposition a expiré le $expires_at : aucun choix n'a été enregistré, le dépôt va vous recontacter.",
+    "response_unknown_option": "Option inconnue : choisissez l'une des options proposées.",
+    "response_date_expired": "Cette date n'est plus disponible : choisissez une autre option.",
+    "response_relay_unavailable": "Ce point relais n'est plus disponible : choisissez une autre option.",
+    "response_already_chosen": "Un autre choix est déjà enregistré pour cette proposition. Pour le modifier, contactez le service client.",
+    "response_invalid_instructions": "Consignes d'accès refusées : $max_length caractères au plus, sans caractère invisible.",
+    "response_instructions_not_applicable": "Les consignes d'accès accompagnent seulement une nouvelle livraison à votre adresse."
+  },
+  "reasons": {
+    "replanification": "réorganisation de la tournée",
+    "imprevu": "imprévu sur la tournée",
+    "meteo": "conditions météorologiques difficiles",
+    "route_fermee": "route fermée",
+    "trafic": "difficultés de circulation"
+  },
+  "outcomes": {
+    "livre": "colis livré",
+    "absent": "destinataire absent",
+    "refus": "colis refusé",
+    "acces_impossible": "accès impossible",
+    "adresse_incorrecte": "adresse incorrecte",
+    "colis_endommage": "colis endommagé",
+    "autre": "autre motif"
+  },
+  "next_steps": {
+    "adresse_incorrecte": {
+      "recipient": "Notre service client va vous contacter pour vérifier l'adresse de livraison.",
+      "sender": "Notre service client va vous contacter pour vérifier l'adresse du destinataire."
+    },
+    "refus": {
+      "sender": "Notre service client va vous contacter pour convenir de la suite, selon la procédure de retour."
+    },
+    "colis_endommage": {
+      "recipient": "Un dossier est ouvert et notre service client va vous contacter.",
+      "sender": "Un dossier est ouvert et notre service client va vous contacter."
+    },
+    "autre": {
+      "recipient": "Notre service client va vous contacter pour organiser une nouvelle livraison."
+    }
+  }
+}

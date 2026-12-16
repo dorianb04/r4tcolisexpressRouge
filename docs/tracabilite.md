@@ -14,13 +14,13 @@ Résultats des tests : non fournis, chaque test relié est « non exécuté » (
 | Indicateur | Valeur | Cible (GOAL-007) | Atteinte |
 |---|---|---|---|
 | Exigences FR reliées à au moins un critère (spécification) | 28 / 28 (100 %) | ≥ 80 % | ✅ |
-| Exigences FR reliées à au moins un critère automatisé | 12 / 28 (42,9 %) | ≥ 80 % | ❌ |
-| dont exigences MUST reliées à un critère automatisé | 9 / 20 (45 %) | — | — |
+| Exigences FR reliées à au moins un critère automatisé | 17 / 28 (60,7 %) | ≥ 80 % | ❌ |
+| dont exigences MUST reliées à un critère automatisé | 12 / 20 (60 %) | — | — |
 | Fil d'or (tranche 1) : exigences FR reliées à au moins un critère | 7 / 7 (100 %) | 100 % | ✅ |
-| Fil d'or (tranche 1) : exigences FR reliées à un critère automatisé | 3 / 7 (42,9 %) | 100 % | ❌ |
+| Fil d'or (tranche 1) : exigences FR reliées à un critère automatisé | 4 / 7 (57,1 %) | 100 % | ❌ |
 | Décisions DEC reliées à au moins un critère | 14 / 14 (100 %) | ≥ 80 % | ✅ |
-| Décisions DEC reliées à au moins un critère automatisé | 7 / 14 (50 %) | ≥ 80 % | ❌ |
-| Critères d'acceptation automatisés (au moins un test relié) | 18 / 35 (51,4 %) | — | — |
+| Décisions DEC reliées à au moins un critère automatisé | 10 / 14 (71,4 %) | ≥ 80 % | ❌ |
+| Critères d'acceptation automatisés (au moins un test relié) | 21 / 35 (60 %) | — | — |
 
 ## 2. Couverture par tranche
 
@@ -32,7 +32,7 @@ Aucune exigence ni décision : spécification, journal, critères d'acceptation,
 
 Fil d'or : GOAL-007 y vise 100 % des exigences reliées à un critère exécutable.
 
-Exigences reliées à un critère automatisé : 3 / 7.
+Exigences reliées à un critère automatisé : 4 / 7.
 
 Décisions : DEC-001, DEC-003 (détail en section 4).
 
@@ -44,35 +44,35 @@ Décisions : DEC-001, DEC-003 (détail en section 4).
 | FR-006 — Le système propose des tournées faisables par entrepôt, en respectant la capacité du… | MUST | AC-022, AC-028 | — |
 | FR-007 — Quand un chauffeur enregistre une tentative, le système exige un résultat structuré… | MUST | AC-008 | — |
 | FR-008 — Quand un chauffeur enregistre une tentative, le système exige au moins une preuve… | MUST | AC-008 | direct : [`test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof`](../tests/unit/test_parcel_process.py) |
-| FR-022 — Le système tient pour chaque colis un dossier de preuve : événements, preuves, décisions… | MUST | AC-009, AC-028 | — |
+| FR-022 — Le système tient pour chaque colis un dossier de preuve : événements, preuves, décisions… | MUST | AC-009, AC-028 | AC-009 : [`test_ac009_validated_replanning_gives_each_recipient_a_new_date_and_a_full_trace`](../tests/acceptance/test_notifications.py) |
 
 ### Tranche 2 — L'imprévu et la carte en direct
 
-Exigences reliées à un critère automatisé : 3 / 9.
+Exigences reliées à un critère automatisé : 6 / 9.
 
 Décisions : DEC-004, DEC-005, DEC-011, DEC-013 (détail en section 4).
 
 | Exigence | Priorité | Critères | Tests automatisés |
 |---|---|---|---|
 | FR-010 — Le système interroge l'API d'imprévus toutes les 2 minutes et conserve chaque événement… | MUST | AC-007 | AC-007 : [`test_incident_ingestion_is_idempotent_and_rejects_ambiguous_updates`](../tests/unit/test_parcel_process.py) |
-| FR-011 — Quand un imprévu est reçu, le système le qualifie (type, gravité, zone) et identifie les… | MUST | AC-009 | — |
-| FR-012 — Quand un imprévu touche des tournées, le système propose une replanification et ne… | MUST | AC-009, AC-028 | direct : [`test_replan_is_proposed_then_approved_without_cancelling_the_incident`](../tests/unit/test_parcel_process.py) |
+| FR-011 — Quand un imprévu est reçu, le système le qualifie (type, gravité, zone) et identifie les… | MUST | AC-009 | AC-009 : [`test_ac009_validated_replanning_gives_each_recipient_a_new_date_and_a_full_trace`](../tests/acceptance/test_notifications.py) |
+| FR-012 — Quand un imprévu touche des tournées, le système propose une replanification et ne… | MUST | AC-009, AC-028 | AC-009 : [`test_ac009_validated_replanning_gives_each_recipient_a_new_date_and_a_full_trace`](../tests/acceptance/test_notifications.py)<br>direct : [`test_replan_is_proposed_then_approved_without_cancelling_the_incident`](../tests/unit/test_parcel_process.py) |
 | FR-013 — Le système recalcule la date prévisionnelle des colis touchés et signale ceux qui… | MUST | AC-024 | AC-024 : [`test_ac024_forecast_after_deadline_is_at_risk_with_working_day_gap_and_proposal`](../tests/acceptance/test_contract_rules.py) |
-| FR-016 — Quand la date prévisionnelle d'un colis change, le système prévient les parties… | MUST | AC-009, AC-019, AC-028 | AC-019 : [`test_ac019_no_notification_path_even_for_low_risk_real_address`](../tests/acceptance/test_ai_governance.py) |
+| FR-016 — Quand la date prévisionnelle d'un colis change, le système prévient les parties… | MUST | AC-009, AC-019, AC-028 | AC-009 : [`test_ac009_validated_replanning_gives_each_recipient_a_new_date_and_a_full_trace`](../tests/acceptance/test_notifications.py)<br>AC-019 : [`test_ac019_no_notification_path_even_for_low_risk_real_address`](../tests/acceptance/test_ai_governance.py), [`test_ac019_sender_outside_the_fictitious_domains_never_receives_a_notification`](../tests/acceptance/test_notifications.py) |
 | FR-024 — Pendant une tournée, le système reçoit la position de chaque camion toutes les 30… | MUST | AC-031 | — |
 | FR-025 — Le système affiche à la tour de contrôle une carte en temps réel des camions, des… | MUST | AC-031, AC-034 | — |
-| FR-027 — Le système recalcule en continu l'heure d'arrivée estimée de chaque arrêt, et prévient le… | SHOULD | AC-030 | — |
+| FR-027 — Le système recalcule en continu l'heure d'arrivée estimée de chaque arrêt, et prévient le… | SHOULD | AC-030 | AC-030 : [`test_ac030_eta_receding_more_than_15_minutes_sends_the_new_time`](../tests/acceptance/test_notifications.py) |
 | FR-028 — Le système fournit un simulateur de flotte qui fait rouler les camions sur leurs… | MUST | AC-033 | — |
 
 ### Tranche 3 — La promesse
 
-Exigences reliées à un critère automatisé : 0 / 2.
+Exigences reliées à un critère automatisé : 1 / 2.
 
 Décisions : DEC-010 (détail en section 4).
 
 | Exigence | Priorité | Critères | Tests automatisés |
 |---|---|---|---|
-| FR-009 — Quand une tentative échoue, le système propose au destinataire une nouvelle date ou un… | SHOULD | AC-023 | — |
+| FR-009 — Quand une tentative échoue, le système propose au destinataire une nouvelle date ou un… | SHOULD | AC-023 | AC-023 : [`test_ac023_absent_attempt_gives_at_least_two_options_and_the_choice_is_traced`](../tests/acceptance/test_notifications.py) |
 | FR-014 — Le système fournit une page de suivi par numéro de suivi : état, dernier événement… | MUST | AC-010 | — |
 
 ### Tranche 4 — Les réclamations
@@ -112,7 +112,7 @@ Exigences absentes du découpage en tranches.
 
 ## 3. Critères d'acceptation
 
-18 critère(s) automatisé(s) sur 35.
+21 critère(s) automatisé(s) sur 35.
 
 | Critère | Thème | Marqueurs | Couvre | Tests reliés (source du lien) |
 |---|---|---|---|---|
@@ -124,7 +124,7 @@ Exigences absentes du découpage en tranches.
 | AC-006 | Surveillance du dépôt et des événements | — | FR-004 | [`test_ac006_parcel_registered_over_24h_without_pickup_is_alerted`](../tests/acceptance/test_contract_rules.py) (nom) |
 | AC-007 | Surveillance du dépôt et des événements | — | FR-005, FR-010 | [`test_incident_ingestion_is_idempotent_and_rejects_ambiguous_updates`](../tests/unit/test_parcel_process.py) (cartographie) |
 | AC-008 | Tentatives et preuves | — | FR-007, FR-008 | — |
-| AC-009 | Imprévus | — | FR-011, FR-012, FR-016, FR-022 | — |
+| AC-009 | Imprévus | — | FR-011, FR-012, FR-016, FR-022 | [`test_ac009_validated_replanning_gives_each_recipient_a_new_date_and_a_full_trace`](../tests/acceptance/test_notifications.py) (nom) |
 | AC-010 | Suivi | — | FR-014 | — |
 | AC-011 | Réclamations | — | FR-017 | — |
 | AC-012 | Réclamations | — | FR-018 | [`test_ac012_refund_promise_is_not_authorized_for_sending`](../tests/acceptance/test_ai_governance.py) (nom)<br>[`test_support_uses_trusted_dossier_real_guard_and_both_audits`](../tests/acceptance/test_http_governance.py) (cartographie)<br>[`test_refund_promise_at_blocking_threshold_is_not_sendable`](../tests/unit/test_agents.py) (cartographie)<br>[`test_guard_blocks_any_risk_at_inclusive_boundary`](../tests/unit/test_decisions.py) (cartographie) |
@@ -134,18 +134,18 @@ Exigences absentes du découpage en tranches.
 | AC-016 | Indemnités | hypothèse | FR-020 | [`test_ac016_business_to_individual_gets_50_percent`](../tests/acceptance/test_contract_rules.py) (nom) |
 | AC-017 | Indemnités | — | FR-020 | [`test_ac017_presented_before_deadline_with_absent_recipient_is_met_and_not_due`](../tests/acceptance/test_contract_rules.py) (nom) |
 | AC-018 | Indemnités | — | FR-020 | [`test_ac018_claim_31_days_after_delivery_is_out_of_window_for_a_human`](../tests/acceptance/test_contract_rules.py) (nom) |
-| AC-019 | Conformité et non-régression | — | FR-016, NFR-006 | [`test_ac019_no_notification_path_even_for_low_risk_real_address`](../tests/acceptance/test_ai_governance.py) (nom) |
+| AC-019 | Conformité et non-régression | — | FR-016, NFR-006 | [`test_ac019_no_notification_path_even_for_low_risk_real_address`](../tests/acceptance/test_ai_governance.py) (nom)<br>[`test_ac019_sender_outside_the_fictitious_domains_never_receives_a_notification`](../tests/acceptance/test_notifications.py) (nom) |
 | AC-020 | Conformité et non-régression | — | NFR-010 | — |
 | AC-021 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-002 | [`test_ac021_measured_dimensions_prevail_and_requalify_as_big`](../tests/acceptance/test_contract_rules.py) (nom) |
 | AC-022 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-006 | — |
-| AC-023 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-009 | — |
+| AC-023 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-009 | [`test_ac023_absent_attempt_gives_at_least_two_options_and_the_choice_is_traced`](../tests/acceptance/test_notifications.py) (nom) |
 | AC-024 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-013 | [`test_ac024_forecast_after_deadline_is_at_risk_with_working_day_gap_and_proposal`](../tests/acceptance/test_contract_rules.py) (nom) |
 | AC-025 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-015 | — |
 | AC-026 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-021 | — |
 | AC-027 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-023 | [`test_ac027_monthly_compliance_per_category_against_95_percent_and_indemnities`](../tests/acceptance/test_contract_rules.py) (nom) |
 | AC-028 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-001, FR-003, FR-006, FR-012, FR-016, FR-022, FR-026 | — |
 | AC-029 | Suivi en temps réel | second temps | FR-026 | — |
-| AC-030 | Suivi en temps réel | — | FR-027 | — |
+| AC-030 | Suivi en temps réel | — | FR-027 | [`test_ac030_eta_receding_more_than_15_minutes_sends_the_new_time`](../tests/acceptance/test_notifications.py) (nom) |
 | AC-031 | Suivi en temps réel | — | FR-024, FR-025 | — |
 | AC-032 | Suivi en temps réel | second temps | FR-026, NFR-007 | — |
 | AC-033 | Suivi en temps réel | — | FR-028 | — |
@@ -182,16 +182,16 @@ Une décision est reliée aux critères des exigences qui la citent (colonne « 
 | DEC-001 — Date limite contractuelle d'un colis | FR-001, FR-002, FR-003, FR-013, FR-023 | AC-001, AC-002, AC-003, AC-004, AC-005, AC-021, AC-024, AC-027, AC-028 | AC-001, AC-002, AC-003, AC-004, AC-005, AC-021, AC-024, AC-027 |
 | DEC-002 — Montant de l'indemnité de retard | FR-020, FR-023 | AC-014, AC-015, AC-016, AC-017, AC-018, AC-027 | AC-014, AC-015, AC-016, AC-017, AC-018, AC-027 |
 | DEC-003 — Plan de tournée | FR-006 | AC-022, AC-028 | — |
-| DEC-004 — Qualification d'un imprévu (type, gravité, zone) | FR-010, FR-011, FR-025 | AC-007, AC-009, AC-031, AC-034 | AC-007<br>direct : [`test_incident_uses_distribution_not_uncalibrated_confidence`](../tests/unit/test_decisions.py) |
-| DEC-005 — Replanification après un imprévu | FR-012 | AC-009, AC-028 | direct : [`test_tour_always_requires_human_and_uses_only_supplied_optimizer_proposal`](../tests/unit/test_agents.py), [`test_optimizer_proposal_is_explained_not_applied`](../tests/unit/test_http.py) |
+| DEC-004 — Qualification d'un imprévu (type, gravité, zone) | FR-010, FR-011, FR-025 | AC-007, AC-009, AC-031, AC-034 | AC-007, AC-009<br>direct : [`test_incident_uses_distribution_not_uncalibrated_confidence`](../tests/unit/test_decisions.py) |
+| DEC-005 — Replanification après un imprévu | FR-012 | AC-009, AC-028 | AC-009<br>direct : [`test_tour_always_requires_human_and_uses_only_supplied_optimizer_proposal`](../tests/unit/test_agents.py), [`test_optimizer_proposal_is_explained_not_applied`](../tests/unit/test_http.py) |
 | DEC-006 — Tri d'un message client (motif, urgence, menace d'escalade) | FR-017 | AC-011, AC-035 | — |
 | DEC-007 — Garde avant l'envoi d'une réponse | FR-018 | AC-012, AC-035 | AC-012 |
 | DEC-008 — Exclusion du SLA applicable (absence, refus, adresse, douane, force majeure) | FR-007, FR-020 | AC-008, AC-014, AC-015, AC-016, AC-017, AC-018 | AC-014, AC-015, AC-016, AC-017, AC-018 |
 | DEC-009 — Cohérence d'une preuve de passage (photo exploitable, position compatible avec l'adresse) | FR-008 | AC-008 | — |
-| DEC-010 — Proposition au destinataire après un échec | FR-009 | AC-023 | — |
-| DEC-011 — Qui prévenir, et quand | FR-016, FR-027 | AC-009, AC-019, AC-028, AC-030 | AC-019 |
+| DEC-010 — Proposition au destinataire après un échec | FR-009 | AC-023 | AC-023 |
+| DEC-011 — Qui prévenir, et quand | FR-016, FR-027 | AC-009, AC-019, AC-028, AC-030 | AC-009, AC-019, AC-030 |
 | DEC-012 — Rapprochement d'une réclamation et du dossier de preuve | FR-019, FR-021 | AC-013, AC-026 | AC-013 |
-| DEC-013 — Heure d'arrivée estimée à un arrêt | FR-026, FR-027 | AC-028, AC-029, AC-030, AC-032 | — |
+| DEC-013 — Heure d'arrivée estimée à un arrêt | FR-026, FR-027 | AC-028, AC-029, AC-030, AC-032 | AC-030 |
 | DEC-014 [Second temps] — Montrer ou non la position du camion au destinataire | FR-026 | AC-028, AC-029, AC-032 | — |
 
 FR-022 : « Toutes » les décisions ; ce lien générique n'est pas compté.
