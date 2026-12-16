@@ -1,0 +1,3 @@
+# Copies datées des documents du client (FAB-005) : octets conservés à l'identique,
+# sans conversion des fins de ligne, pour que leur SHA-256 reste vérifiable partout.
+????-??-??-*.md -text
