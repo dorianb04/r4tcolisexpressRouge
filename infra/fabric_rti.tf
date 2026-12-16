@@ -35,6 +35,8 @@ resource "fabric_eventstream" "positions" {
   description  = "Point d'entrée des positions des camions (simulées pendant le hackathon)"
   workspace_id = fabric_workspace.this.id
   format       = "Default"
+  # The adopted graph already matches; replacing generated node IDs would break producers.
+  definition_update_enabled = false
 
   definition = {
     "eventstream.json" = {
@@ -55,7 +57,8 @@ resource "fabric_eventstream" "positions" {
 resource "fabric_map" "control_tower" {
   count = var.fabric_map_enabled ? 1 : 0
 
-  display_name = "r4t-tour-de-controle"
-  description  = "Camions, tournées, colis à risque et zones d'imprévus en temps réel"
-  workspace_id = fabric_workspace.this.id
+  display_name              = "r4t-tour-de-controle"
+  description               = "Camions, tournées, colis à risque et zones d'imprévus en temps réel"
+  workspace_id              = fabric_workspace.this.id
+  definition_update_enabled = false
 }

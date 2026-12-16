@@ -266,6 +266,35 @@ run "temporary_password_identity_preserves_gateway_and_secret_boundaries" {
     condition     = endswith(azurerm_role_assignment.password_reader["simulator"].scope, "/secrets/parcel-demo-worker") && !contains(keys(local.password_readers), "collector") && azurerm_key_vault.parcel_password[0].name != azurerm_key_vault.this.name
     error_message = "Passwords require an isolated vault and secret-scoped readers; collector must not obtain bootstrap credentials."
   }
+  assert {
+    condition     = length(azurerm_role_assignment.migrator_proofs) == 0
+    error_message = "Normal migrations must not grant the migrator access to private photographs."
+  }
+}
+
+run "global_seed_temporarily_grants_only_its_managed_identity_proof_access" {
+  command = apply
+  variables {
+    environment              = "dev"
+    parcel_enabled           = true
+    parcel_password_auth     = true
+    parcel_migration_command = "seed-global"
+    apim_enabled             = true
+    apim_publisher_email     = "platform@example.test"
+    api_auth_audience        = "00000000-0000-0000-0000-000000000010"
+  }
+  assert {
+    condition = (
+      length(azurerm_role_assignment.migrator_proofs) == 1 &&
+      azurerm_role_assignment.migrator_proofs[0].scope == azurerm_storage_container.proofs.id &&
+      azurerm_role_assignment.migrator_proofs[0].principal_id == azurerm_user_assigned_identity.parcel["migrator"].principal_id
+    )
+    error_message = "Only the seed job identity may receive a proof-container-scoped role."
+  }
+  assert {
+    condition     = contains([for value in azurerm_container_app_job.migrator[0].template[0].container[0].env : value.value if value.name == "PROOFS_BLOB_ENDPOINT"], azurerm_storage_account.proofs.primary_blob_endpoint)
+    error_message = "The explicit seed job must use the existing private proof storage."
+  }
 }
 
 run "temporary_password_identity_is_forbidden_in_production" {

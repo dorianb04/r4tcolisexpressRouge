@@ -256,6 +256,7 @@ def test_loading_sql_grants_are_limited_to_its_existing_simulation_tables():
     }
     assert grants == {
         "GRANT SELECT ON OBJECT::dbo.[TransportSimulationLots] TO [r4t-loading]",
+        "GRANT SELECT ON OBJECT::dbo.[TransportSimulationVehicleEnergyProfiles] TO [r4t-loading]",
         "GRANT SELECT, INSERT, UPDATE ON OBJECT::dbo.[TransportSimulationPlans] TO [r4t-loading]",
         "GRANT SELECT, INSERT, UPDATE ON OBJECT::dbo.[TransportSimulationDailyBudgets] TO [r4t-loading]",
         "GRANT SELECT, INSERT, DELETE ON OBJECT::dbo.[TransportSimulationReservations] TO [r4t-loading]",
