@@ -427,11 +427,20 @@ def render(root: Path = ROOT, inline_sources: bool = True) -> str:
                  '<script src="r4t.config.js" onerror="void 0"></script>\n' + sources +
                  "<script>window.PALANTIR_FALLBACK=function(r){window.__PZ_FALLBACK=r;"
                  "if(window.PZ&&window.PZ.fallback)window.PZ.fallback(r)};</script>")
+    # La clé est relue à l'initialisation de la carte, avec une seconde tentative après DOMContentLoaded.
+    html = patch(html, "const KEY=(window.R4T_CONFIG&&window.R4T_CONFIG.mapsKey)||localStorage.getItem('r4t.mapsKey')||'';",
+                 "let KEY=(window.R4T_CONFIG&&window.R4T_CONFIG.mapsKey)||localStorage.getItem('r4t.mapsKey')||'';")
     html = patch(html, "if(typeof atlas==='undefined'){",
+                 "KEY=KEY||(window.R4T_CONFIG&&window.R4T_CONFIG.mapsKey)||localStorage.getItem('r4t.mapsKey')||'';"
+                 "if((typeof atlas==='undefined'||!KEY)&&!initMap.retried){initMap.retried=1;"
+                 "const again=()=>setTimeout(()=>{if(PAGE==='map'||!MAP)initMap()},400);"
+                 "document.readyState==='loading'?document.addEventListener('DOMContentLoaded',again):again();return}"
                  "if(typeof atlas==='undefined'){if(window.PALANTIR_FALLBACK){window.PALANTIR_FALLBACK('sdk');"
                  "return}")
     html = patch(html, "if(!KEY){askKey();return}",
                  "if(!KEY){if(window.PALANTIR_FALLBACK){window.PALANTIR_FALLBACK('key');return}askKey();return}")
+    html = patch(html, "badge:()=>[CNT.np.length+CNT.risk.length,'bad']}",
+                 "badge:()=>window.PZ_TODO_COUNT?[window.PZ_TODO_COUNT(),'bad']:[CNT.np.length+CNT.risk.length,'bad']}")
     html = patch(html, "if(/401|403|auth/i.test(m))mapMsg(",
                  "if(/401|403|auth/i.test(m)&&window.PALANTIR_FALLBACK){window.PALANTIR_FALLBACK('auth');return}"
                  "if(/401|403|auth/i.test(m))mapMsg(")

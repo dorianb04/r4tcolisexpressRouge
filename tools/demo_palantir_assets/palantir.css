@@ -356,3 +356,43 @@ body.pz-shot *,body.pz-shot *::before,body.pz-shot *::after{animation-duration:1
 [aria-disabled="true"]{opacity:.42!important;cursor:not-allowed!important;filter:grayscale(.6)}
 .pz-by{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mut)}.pz-by b{color:var(--ink)}
 .pz-livebox{margin:0 0 12px;padding:12px 14px}.pz-livebox textarea{font-size:12.5px;resize:vertical}
+/* ===== mise en page adaptative (1920, 1366, 720 px) ===== */
+.mapwrap{--kh:58px}
+.mapkpis{position:absolute;left:0;right:0;top:0;height:var(--kh);z-index:4;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(92px,1fr);gap:6px;padding:6px 10px;overflow-x:auto;overflow-y:hidden;background:rgba(7,16,20,.97);border-bottom:1px solid var(--line);pointer-events:auto;scrollbar-width:thin}
+.mapkpis .kpi{min-width:0;padding:4px 10px;border-radius:9px;background:var(--panel)!important;display:flex;flex-direction:column;justify-content:center}
+.mapkpis .kpi small{font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapkpis .kpi b{font-size:16px;line-height:1.15;white-space:nowrap}
+#mapEl{top:var(--kh)}
+.mapwrap .pz-snow{top:var(--kh)}
+.fleet{top:calc(var(--kh) + 10px)}
+.layers{top:calc(var(--kh) + 10px);right:12px;left:auto;max-width:min(440px,calc(100% - 330px));flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:6px 8px}
+.layers::-webkit-scrollbar{display:none}.layers button{flex:none}
+.mapmsg{top:var(--kh)}
+@media (max-width:1200px){.mapwrap{--kh:104px}.mapkpis{grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:minmax(104px,1fr)}.mapkpis .kpi b{font-size:15px}}
+@media (max-width:1100px){.layers{max-width:calc(100% - 24px)}body.dr .page{padding-right:22px!important}body.dr .page.full .mapwrap{margin-right:0!important}}
+.page{overflow-x:hidden}
+/* À traiter : grille flexible, jamais de défilement horizontal */
+.pz-vr{grid-template-columns:40px minmax(0,1fr) auto auto auto}
+.pz-vr .tx,.pz-vr .vl{min-width:0}.pz-vr .tx b,.pz-vr .tx span{overflow-wrap:anywhere}
+.pz-vr .vl{max-width:220px}.pz-vr .vl span{overflow-wrap:anywhere}
+.pz-vqh>div{min-width:0}
+@media (max-width:900px){.pz-vr{grid-template-columns:40px minmax(0,1fr);row-gap:8px}.pz-vr .vl,.pz-vr .chip,.pz-vr .btn{grid-column:2;justify-self:start;text-align:left;max-width:none}.pz-vr .vl b{display:inline;margin-right:6px}.pz-vr .vl span{display:inline}}
+#p-todo .card[style*="padding:0"]{max-width:100%}
+/* barre du haut et menu compacts */
+.top{min-width:0;overflow:hidden}.top .search{min-width:120px}
+@media (max-width:1500px){.pz-user small{max-width:150px}.top .search{max-width:300px}}
+@media (max-width:1366px){.pz-user>div{display:none}.clock small{display:none}.top label[for=scope]{display:none}}
+@media (max-width:1100px){.top .search{display:none}#speed{display:none}.top h1{font-size:14px}}
+@media (max-width:900px){.app{grid-template-columns:60px minmax(0,1fr)}.side{padding:10px 6px}.side .brand>div:not(.mk),.side .nav span:not(.n),.side .nav-sec,.side .foot{display:none}.side .brand{padding:2px 0 10px;justify-content:center}.side .nav{justify-content:center;padding:9px 0;position:relative}.side .nav .n{position:absolute;top:0;right:2px;margin:0;font-size:9.5px;padding:0 4px}
+ #scope,.pz-user select{display:none}.pz-mode{font-size:10px;padding:2px 7px}.top{gap:8px;padding:0 10px}.drawer,.drawer.pz-wide{width:100vw}.toasts{left:10px;right:10px!important;max-width:none}}
+@media (max-width:640px){.top h1{display:none}}
+/* bulles des comptes à risque (Azure Maps) */
+.pz-accb{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 7px;border-radius:999px;background:rgba(6,20,26,.92);border:1.5px solid #f87171;color:#fecaca;font:700 11.5px/1.2 "Segoe UI",system-ui;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.pz-accb i{width:8px;height:8px;border-radius:50%;background:#f87171;box-shadow:0 0 8px #f87171}
+.pz-accb.ok{border-color:var(--lime);color:#ecfccb}.pz-accb.ok i{background:var(--lime);box-shadow:0 0 8px var(--lime)}
+.pz-relaym b{top:auto;bottom:22px;font-size:10px;opacity:.85}
+.pz-lowzoom .hubm[data-h="6"] .nm{display:none}
+/* bulles des comptes à risque (carte intégrée) */
+#pz-svgmap svg:not(.zoomed) .dep.z2 text{display:none}
+.pz-accpin .ld{stroke:#f87171;stroke-width:1.5}.pz-accpin rect{fill:rgba(6,20,26,.92);stroke:#f87171;stroke-width:1.5}.pz-accpin text{fill:#fecaca;font-size:11.5px;font-weight:700}
+.pz-accpin.ok .ld,.pz-accpin.ok rect{stroke:var(--lime)}.pz-accpin.ok text{fill:#ecfccb}

@@ -56,7 +56,7 @@ window.PZ_PAGE=k=>{
 /* ---------- carte : comptes à risque, corridors, plan ---------- */
 let mapKey='';
 function mapSync(){
-  const pins=[{ll:PLACES['saint-mande']||DEP.PAR,label:`Vertbaudet · ${ST.prot.vertbaudet?'protégé':'à risque'}`,cls:ST.prot.vertbaudet?'ok':'bad',icon:'user'},{ll:DEP.TRS,label:`Zara · ${ST.prot.zara?'protégé':'à risque'}`,cls:ST.prot.zara?'ok':'bad',icon:'user'}];
+  const pins=[{ll:PLACES['saint-mande']||DEP.PAR,label:`Vertbaudet · ${ST.prot.vertbaudet?'protégé':'à risque'}`,cls:ST.prot.vertbaudet?'ok':'bad',dx:1},{ll:DEP.TRS,label:`Zara · ${ST.prot.zara?'protégé':'à risque'}`,cls:ST.prot.zara?'ok':'bad',dx:-1}];
   const spec={snow:ST.fired,corr:ST.fired,relays:true,plan:PLAN(),pins};
   const key=JSON.stringify([ST.fired,ST.wi,ST.prot,MAPX.mode]);if(key===mapKey)return;mapKey=key;MAPX.set(spec);
 }
@@ -91,5 +91,9 @@ function readLive(text){
   if(!SRCX||!SRCX.imprevu){done(false,null,'aucune source');return}
   SRCX.imprevu(text).then(r=>done(!!(r&&r.impact&&r.impact.incident),r,r&&r.erreur),e=>done(false,null,'repli : '+(e.message||e)));
 }
+window.PZ_TODO_COUNT=()=>items().filter(x=>!x.done).length;
+{const b=$('[data-b="todo"]');if(b){b.title='Exceptions prioritaires (valeur en jeu)';b.parentElement.title='À traiter : exceptions prioritaires, triées par valeur en jeu'}}
+/* libellés de la carte : Issy masqué au faible zoom (Azure Maps) */
+{const lz=()=>{const M=R.MAP&&R.MAP();if(!M)return;const z=M.getCamera().zoom;document.body.classList.toggle('pz-lowzoom',z<7.5)};const w=setInterval(()=>{const M=R.MAP&&R.MAP();if(M&&R.MAPOK){clearInterval(w);M.events.add('zoomend',lz);lz()}},500)}
 header();
 window.PZ.state=ST;window.PZ.act=act;window.PZ.fire=fireIncident;

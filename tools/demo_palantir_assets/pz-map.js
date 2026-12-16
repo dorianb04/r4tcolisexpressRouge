@@ -80,9 +80,9 @@ const AZ={ds:null,dsV:null,mk:[],rev:0,revT:0,
       this.rev=RM?99:0;const step=()=>{['pz-corr','pz-corr-glow'].forEach(id=>{const l=M.layers.getLayerById(id);l&&l.setOptions({filter:['all',['==',['get','k'],'corr'],['<',['get','rank'],this.rev]]})})};step();
       if(!RM)this.revT=setInterval(()=>{this.rev++;step();if(this.rev>cs.length)clearInterval(this.revT)},260)}
     if(s.plan)((s.plan.missions)||[]).forEach(m=>{if(m.geom&&m.geom.length>1)this.ds.add(new atlas.data.Feature(new atlas.data.LineString(m.geom),{k:'mis',col:kind(m.kind)[1],chg:!!m.changed_from_previous}))});
-    if(s.relays)Object.entries(GEO.relays||{}).forEach(([k,ll])=>this.html(ll,`<div class="pz-relaym"><i class="r"></i><i class="r b"></i><i class="c"></i><b>Relais ${k==='BOU'?'Bourges':'Lyon'}</b></div>`));
+    if(s.relays)Object.entries(GEO.relays||{}).forEach(([k,ll])=>this.html(ll,`<div class="pz-relaym"><i class="r"></i><i class="r b"></i><i class="c"></i><b>relais</b></div>`));
     if(s.pin)this.html(s.pin.ll,`<div class="pz-pin"><span class="c">${ic('box',13)}</span><b>${esc(s.pin.label)}</b></div>`);
-    (s.pins||[]).forEach(p=>this.html(p.ll,`<div class="pz-pin acc ${p.cls||''}"><span class="c">${ic(p.icon||'user',13)}</span><b>${esc(p.label)}</b></div>`));
+    (s.pins||[]).forEach(p=>{const m=this.html(p.ll,`<div class="pz-accb ${p.cls||''}"><i></i>${esc(p.label)}</div>`);m.setOptions({anchor:p.dx<0?'bottom-right':'bottom-left',pixelOffset:[p.dx<0?-10:10,-10]})});
     if(s.fly){const f=FLY[s.fly]||s.fly;const pad={top:150,bottom:120,left:330,right:document.body.classList.contains('dr')?480:80};
       try{M.setCamera({bounds:f.b,padding:pad,type:'fly',duration:RM?0:1600})}catch(e){M.setCamera({center:f.c,zoom:f.z,type:'fly',duration:1600})}}
   },
@@ -100,7 +100,7 @@ const SV={el:null,svg:null,vb:[0,0,1040,1020],anim:0,
     const land=path(GEO.france||[])+'Z',corse=path(GEO.corse||[])+'Z';
     let grat='';for(let lon=-4;lon<=9;lon+=2)grat+=`<path class="grat" d="M${X(lon)} ${Y(51.5)}V${Y(41)}"/>`;for(let lat=42;lat<=51;lat++)grat+=`<path class="grat" d="M${X(-5.5)} ${Y(lat)}H${X(10)}"/>`;
     const tours=(R.FLEET||[]).map(t=>`<path class="tour" d="${path(t.tour.pts.filter((_,i)=>i%6===0))}"/>`).join('');
-    const deps=Object.entries(DEP).map(([k,ll])=>{const[x,y]=pt(ll),nm={PAR:'Paris',ISY:'Issy',TRS:'Tours',BOU:'Bourges',LYO:'Lyon',MRS:'Marseille'}[k];const dx=k==='ISY'?-1:1;return `<g class="dep" transform="translate(${x} ${y})"><rect x="-6" y="-6" width="12" height="12" rx="3" style="transform:scale(var(--u))"/><text x="${dx*12}" y="4" text-anchor="${dx<0?'end':'start'}" style="font-size:calc(var(--u) * 15px)">${nm}</text></g>`}).join('');
+    const deps=Object.entries(DEP).map(([k,ll])=>{const[x,y]=pt(ll),nm={PAR:'Paris',ISY:'Issy',TRS:'Tours',BOU:'Bourges',LYO:'Lyon',MRS:'Marseille'}[k];const dx=k==='ISY'?-1:1;return `<g class="dep ${k==='ISY'?'z2':''}" transform="translate(${x} ${y})"><rect x="-6" y="-6" width="12" height="12" rx="3" style="transform:scale(var(--u))"/><text x="${dx*12}" y="4" text-anchor="${dx<0?'end':'start'}" style="font-size:calc(var(--u) * 15px)">${nm}</text></g>`}).join('');
     host.innerHTML=`<div id="pz-svgmap"><svg viewBox="${this.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte de France intégrée : dépôts, corridors, camionnettes et relais">
     <defs><radialGradient id="pzSnowG"><stop offset="0" stop-color="#bae6fd" stop-opacity=".38"/><stop offset="1" stop-color="#bae6fd" stop-opacity="0"/></radialGradient><filter id="pzGlow"><feGaussianBlur stdDeviation="4"/></filter></defs>
     <g>${grat}</g><path class="land" d="${land}"/><path class="land" d="${corse}"/><g>${tours}</g>
@@ -110,7 +110,7 @@ const SV={el:null,svg:null,vb:[0,0,1040,1020],anim:0,
     $('#pz-key').onclick=()=>{if(R.askKey){$('#mapmsg').style.display='grid';R.askKey()}};
     window.addEventListener('resize',()=>this.setU());
   },
-  setU(){if(!this.svg)return;const r=this.svg.getBoundingClientRect(),s=Math.max(this.vb[2]/Math.max(r.width,1),this.vb[3]/Math.max(r.height,1));this.svg.style.setProperty('--u',s.toFixed(3))},
+  setU(){if(!this.svg)return;const r=this.svg.getBoundingClientRect(),s=Math.max(this.vb[2]/Math.max(r.width,1),this.vb[3]/Math.max(r.height,1));this.svg.style.setProperty('--u',s.toFixed(3));this.svg.classList.toggle('zoomed',this.vb[2]<420)},
   fit(b){
     const r=this.svg.getBoundingClientRect();const padR=document.body.classList.contains('dr')?470:40,padL=320;
     const x0=X(b[0]),x1=X(b[2]),y0=Y(b[3]),y1=Y(b[1]);const vw=Math.max(r.width-padR-padL,200),vh=Math.max(r.height-260,200);
@@ -124,18 +124,18 @@ const SV={el:null,svg:null,vb:[0,0,1040,1020],anim:0,
   },
   apply(s){
     if(!this.svg)return;const g=id=>$('#'+id,this.svg);
-    g('sv-snow').innerHTML=s.snow?(()=>{const[x,y]=pt(SNOW_LL);return `<circle cx="${x}" cy="${y}" r="78" fill="url(#pzSnowG)"/><circle cx="${x}" cy="${y}" r="70" fill="none" stroke="#bae6fd" stroke-opacity=".55" stroke-dasharray="4 4" style="vector-effect:non-scaling-stroke"/><text class="lbl" x="${x}" y="${y-80}" text-anchor="middle" fill="#bae6fd" style="font-size:calc(var(--u) * 13px)">Neige et verglas · Lyonnais</text>`})():'';
+    g('sv-snow').innerHTML=s.snow?(()=>{const[x,y]=pt(SNOW_LL);return `<circle cx="${x}" cy="${y}" r="78" fill="url(#pzSnowG)"/><circle cx="${x}" cy="${y}" r="70" fill="none" stroke="#bae6fd" stroke-opacity=".55" stroke-dasharray="4 4" style="vector-effect:non-scaling-stroke"/><text class="lbl" x="${x+40}" y="${y+92}" text-anchor="middle" fill="#bae6fd" style="font-size:calc(var(--u) * 12px)">neige et verglas</text>`})():'';
     g('sv-lea').innerHTML=s.lea&&LEA_LINE.length>1?`<path d="${path(LEA_LINE)}" fill="none" stroke="#d7f36a" stroke-width="5" stroke-linejoin="round" style="vector-effect:non-scaling-stroke" opacity=".9"/>`:'';
     if(s.corr){const cs=corridorPairs();g('sv-corr').innerHTML=cs.map(c=>`<path class="pz-corr-glow" data-r="${c.rank}" d="${path(c.geom)}" stroke="${heatCol(c.p)}" stroke-width="${10+14*c.p}"/><path class="pz-corr" data-r="${c.rank}" d="${path(c.geom)}" stroke="${heatCol(c.p)}" stroke-width="${2+6*c.p}"><title>${esc(c.label)} · p = ${pr(c.p)}</title></path>`).join('');
       cs.forEach(c=>later(()=>$$(`[data-r="${c.rank}"]`,this.svg).forEach(e=>e.classList.add('on')),RM?0:120+c.rank*260))}else g('sv-corr').innerHTML='';
     g('sv-mis').innerHTML=s.plan?((s.plan.missions)||[]).filter(m=>m.geom&&m.geom.length>1).map(m=>`<path class="pz-mission" d="${path(m.geom)}" stroke="${kind(m.kind)[1]}" stroke-opacity="${m.changed_from_previous?.95:.35}" ${m.changed_from_previous?'':'stroke-dasharray="3 5"'}/>`).join(''):'';
-    g('sv-relay').innerHTML=s.relays?Object.entries(GEO.relays||{}).map(([k,ll])=>{const[x,y]=pt(ll);return `<g class="pz-relay" transform="translate(${x} ${y})"><circle class="r" r="7" style="r:calc(var(--u) * 7px)"/><circle class="r b" r="7" style="r:calc(var(--u) * 7px)"/><circle class="c" r="7" style="r:calc(var(--u) * 7px)"/><text class="lbl" y="-14" text-anchor="middle" fill="#c4b5fd" style="font-size:calc(var(--u) * 13px);transform:translateY(calc(var(--u) * -4px))">Relais ${k==='BOU'?'Bourges':'Lyon'}</text></g>`}).join(''):'';
+    g('sv-relay').innerHTML=s.relays?Object.entries(GEO.relays||{}).map(([k,ll])=>{const[x,y]=pt(ll);return `<g class="pz-relay" transform="translate(${x} ${y})"><circle class="r" r="7" style="r:calc(var(--u) * 7px)"/><circle class="r b" r="7" style="r:calc(var(--u) * 7px)"/><circle class="c" r="7" style="r:calc(var(--u) * 7px)"/><text class="lbl" y="20" text-anchor="middle" fill="#c4b5fd" style="font-size:calc(var(--u) * 11px);transform:translateY(calc(var(--u) * 8px))">relais</text></g>`}).join(''):'';
     this.drawPin(s.pin);this.drawPins(s.pins||[]);
     if(s.fly){const f=FLY[s.fly]||s.fly;this.flyTo(f.b)}
   },
   drawPin(pin){const g=$('#sv-pin',this.svg);if(!g)return;if(!pin){g.innerHTML='';return}const[x,y]=pt(pin.ll),ring=pin.ring||0;
     g.innerHTML=`<g transform="translate(${x} ${y})">${ring?`<circle r="${10+ring*26}" fill="rgba(251,191,36,.12)" stroke="#fbbf24" stroke-dasharray="3 3" style="vector-effect:non-scaling-stroke;r:calc(var(--u) * ${10+ring*26}px);transition:r .8s"/>`:''}<rect x="-9" y="-9" width="18" height="18" rx="5" fill="#d7f36a" stroke="#06141a" stroke-width="2" style="transform:scale(var(--u));filter:drop-shadow(0 0 6px #d7f36a)"/><text class="lbl" y="26" text-anchor="middle" style="font-size:calc(var(--u) * 13px);transform:translateY(calc(var(--u) * 6px))">${esc(pin.label)}</text></g>`},
-  drawPins(ps){let g=$('#sv-pins',this.svg);if(!g){g=document.createElementNS(this.svg.namespaceURI,'g');g.id='sv-pins';this.svg.appendChild(g)}g.innerHTML=ps.map(p=>{const[x,y]=pt(p.ll);return `<g transform="translate(${x} ${y})" class="pz-accpin ${p.cls||''}"><circle r="9" style="r:calc(var(--u) * 9px)"/><text class="lbl" x="0" y="-14" text-anchor="middle" style="font-size:calc(var(--u) * 12.5px);transform:translateY(calc(var(--u) * -4px))">${esc(p.label)}</text></g>`}).join('')},
+  drawPins(ps){let g=$('#sv-pins',this.svg);if(!g){g=document.createElementNS(this.svg.namespaceURI,'g');g.id='sv-pins';this.svg.appendChild(g)}g.innerHTML=ps.map(p=>{const[x,y]=pt(p.ll),dx=p.dx<0?-1:1;return `<g transform="translate(${x} ${y})" class="pz-accpin ${p.cls||''}"><circle r="6" style="r:calc(var(--u) * 6px)"/><g style="transform:scale(var(--u))"><line x1="0" y1="0" x2="${dx*16}" y2="-16" class="ld"/><rect x="${dx<0?-16-(p.label.length*6.4+16):16}" y="-28" width="${p.label.length*6.4+16}" height="20" rx="10"/><text x="${dx<0?-24:24}" y="-14" text-anchor="${dx<0?'end':'start'}">${esc(p.label)}</text></g></g>`}).join('')},
   frame(now){
     if(!this.svg)return;if(now-(this._l||0)<50)return;this._l=now;
     const tk=$('#sv-trk',this.svg);tk.innerHTML=(R.FLEET||[]).map(t=>{const[x,y]=pt(t.pos.ll);return `<circle class="trk ${t.status}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" style="r:calc(var(--u) * 4.5px)"/>`}).join('');
