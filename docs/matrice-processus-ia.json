@@ -1,6 +1,6 @@
 {
-  "snapshot": "2026-12-16T01:44:33+01:00",
-  "reviewed_main": "48da9db90dcc06ec2cbd792164e5a3a75853a864",
+  "snapshot": "2026-12-16T03:33:03+01:00",
+  "reviewed_main": "9d4f520e1f460653c33f55c6402dad0fa3559d67",
   "specifications": "specifications-metier/README.md",
   "targeted_updates": [
     {
@@ -32,6 +32,11 @@
       "source": "R1",
       "at": "2026-12-16T01:44:33+01:00",
       "processes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+    },
+    {
+      "source": "R2",
+      "at": "2026-12-16T03:33:03+01:00",
+      "processes": [6, 8, 15, 16, 24]
     }
   ],
   "semantics": {
@@ -46,6 +51,13 @@
     },
     "recommendation": "Indépendante de la maturité ; contour violet ; P1 prochain candidat à valider ou consolider, P2 préparer ; aucun lancement automatique"
   },
+  "view_notes": [
+    "06 : gestes et avis photo ≠ contrôle exhaustif. 15 : demande initiale ≠ cycle résolu. 22 : audit IA ≠ qualité métier.",
+    "23 : tout gain réseau / CO2 reste une simulation à périmètre et facteurs explicites, jamais un bilan certifié.",
+    "Le fond indique la preuve du parcours ; le contour une recommandation. Bleu reste partiel, souvent local.",
+    "Impact et effort sont qualitatifs, sans durée ni gain mesuré. Aucun ordre quantitatif à l'intérieur d'un quadrant.",
+    "Cloud : service IA partiel rapporté ; API métier non déployées. ARM / ACR 403, CD désactivée au dernier contrôle."
+  ],
   "processes": [
     {
       "id": 1,
@@ -104,8 +116,8 @@
       "status": "C",
       "priority": "",
       "reason": "",
-      "evidence": "Revue R1 et confirmation de la session propriétaire : garde et contrôle apparent manuels codés/exercés localement, pas de rapprochement exhaustif attendus/reçus, mesures, quarantaine ou levée autoritative. Pas d'inspection automatisée. Processus métier partiel à recetter ; ne pas assimiler les gestes au processus complet.",
-      "sources": "S3/S6/R1"
+      "evidence": "R2 sur main 9d4f520 : garde et contrôle apparent manuels, preuve photo et avis DamageVision soumis à confirmation humaine. Pas de rapprochement exhaustif attendus/reçus, mesures, quarantaine ou levée autoritative. Un avis sur photo n'est pas une inspection physique automatisée. Processus métier partiel à recetter.",
+      "sources": "S3/S6/R1/R2"
     },
     {
       "id": 7,
@@ -124,8 +136,8 @@
       "status": "V",
       "priority": "P1",
       "reason": "PROTOTYPE",
-      "evidence": "Main 48da9db publié : simulateur 3D seasonal-draft-0.3. La session rapporte 404 tests repo, 17 Playwright réussis/1 ignoré et écriture/relecture de tables Fabric de simulation. Guide relu ; essais non rejoués ici. Pas d'atelier déployé ni lecture live intégrée prouvée, pas de robot ou commande métier. Exposition SLA conditionnelle, pas indemnisation.",
-      "sources": "S5/R1"
+      "evidence": "R2 : prototype 3D intégré à main 9d4f520 et 683 tests Python de la base repassés ici. Les 17 Playwright réussis/1 ignoré et écritures Fabric de simulation restent rapportés par la session propriétaire, non rejoués ici. Atelier cloud non déployé ; aucun robot, mouvement réel ou paiement. Exposition SLA conditionnelle.",
+      "sources": "S5/R1/R2"
     },
     {
       "id": 9,
@@ -194,18 +206,18 @@
       "status": "C",
       "priority": "P1",
       "reason": "DOSSIER",
-      "evidence": "Assistants de classification/brouillon/garde codés, mais pas de cycle de dossier de réclamation opérationnel implémenté/validé. Confirmé par l'utilisateur et la session IA. Corpus autorisé et labels indisponibles. La fiche P15 spécifie une cible nouvelle, non livrée ; le dossier complet exige un effort structurant.",
-      "sources": "S4/U1/R1"
+      "evidence": "R2 : assistants et demande initiale de retard persistée dans ExceptionCase, avec événement/outbox et avertissement sans remboursement automatique. Ce dossier initial ne constitue pas un cycle d'attribution/instruction/réponse/clôture validé. Corpus des 46 mails et labels indisponibles. Le chantier délégué n'est pas encore une livraison.",
+      "sources": "S4/U1/R1/R2"
     },
     {
       "id": 16,
       "name": "Indemnisation",
       "quadrant": "B",
-      "status": "N",
+      "status": "C",
       "priority": "P2",
       "reason": "RÈGLES",
-      "evidence": "Pas de circuit contractuel éligibilité/calcul/approbation/exécution/rapprochement démontré. Le module SLA du chargement estime une exposition conditionnelle et ne réalise pas P16. Contrat, profil, prix, preuve et délégations restent requis ; effort structurant pour le processus complet.",
-      "sources": "S1/S4/S5/R1"
+      "evidence": "R2 : bibliothèque déterministe r4t_rules intégrée à main via PR6, délais/indemnités/exclusions et paramètres versionnés ; tests unitaires/acceptation repassés dans les 683 tests. Bibliothèque non branchée au circuit métier complet, prix et données fiables requis. Aucun versement ou rapprochement réalisé ; devient code partiel C, pas processus complet.",
+      "sources": "S1/S4/S5/R1/R2"
     },
     {
       "id": 17,
@@ -284,8 +296,8 @@
       "status": "V",
       "priority": "",
       "reason": "",
-      "evidence": "Socle, modèles et contrôles partiels présents. Lecture Azure R1 : APIM présente, quatre Container Apps Succeeded mais toutes en image d'exemple .NET ; aucun parcours métier cloud démontré. Entra/FIC évoluent selon la session IA, sans recette OBO/politique active attestée. Ne pas confondre ressource et service opérationnel.",
-      "sources": "S2/S4/S7/R1"
+      "evidence": "R2 : main 9d4f520 et 683 tests Python vérifiés localement. Bilan terminé : API IA Python et cinq routes APIM rapportées, health200/auth401/ready503 historiques ; API métier et atelier non déployés. ARM/ACR403, CD disabled_manually, authentification SQL bloquée avant exclusion OneLake humaine. Pas de restauration exercée. Pas de nouvelle vérification cloud ici.",
+      "sources": "S2/S4/S7/R1/R2"
     }
   ]
 }

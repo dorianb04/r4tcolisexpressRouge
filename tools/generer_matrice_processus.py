@@ -58,8 +58,7 @@ ET.SubElement(root, "mxCell", id="1", parent="0")
 description = (
     f"24 processus spécifiés en brouillon. {COUNTS['I']} parcours complet vérifié, "
     f"{COUNTS['V']} sous-parcours exercés, {COUNTS['C']} partiels à recetter, "
-    f"{COUNTS['N']} parcours non démontrés. Réception 06 et support 15 en ambre ; "
-    "qualité 22 en gris. Réseau CO2 23 recommandé, non implémenté. "
+    f"{COUNTS['N']} parcours non démontrés. "
     f"{RECOMMENDED} contours violets indiquent des recommandations indépendantes."
 )
 svg = [
@@ -122,7 +121,7 @@ text(
     50, 76, 1300, 28, 19, "#475569",
 )
 text(
-    "snapshot", [f"Revue du {DISPLAY_DATE} · code + Azure + confirmations des sessions"],
+    "snapshot", [f"Revue du {DISPLAY_DATE} · code local et preuves datées des sessions"],
     50, 111, 1300, 25, 16, "#64748B",
 )
 box("banner", 50, 150, 1300, 40, "#EFF6FF", "#BFDBFE")
@@ -229,11 +228,7 @@ text(
 )
 text(
     "boundaries",
-    ["06 : gestes manuels ≠ contrôle complet. 15 : assistants ≠ dossier réclamation. 22 : audit IA ≠ qualité métier.",
-     "23 : comparateur réseau / CO2 proposé, non implémenté. Gains simulés seulement, jamais bilan certifié.",
-     "Le fond indique la preuve du parcours ; le contour une recommandation. Bleu reste partiel, souvent local.",
-     "Impact et effort sont qualitatifs, sans durée ni gain mesuré. Aucun ordre quantitatif à l'intérieur d'un quadrant.",
-     "Azure : APIM présente ; quatre applications encore sur image d'exemple au contrôle. Pas de parcours cloud prouvé."],
+    DATA["view_notes"],
     70, 1245, 1280, 130, 15, "#475569",
 )
 text(

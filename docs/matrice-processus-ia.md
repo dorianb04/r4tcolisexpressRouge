@@ -1,8 +1,8 @@
 # R4T — Matrice des processus : impact, effort et réalisation
 
-> Revue du 16 décembre 2026 à 01 h 44 +01:00 (R1), sur `main` à `48da9db90dcc06ec2cbd792164e5a3a75853a864`, inventaire Azure en lecture seule et confirmations des sessions. Photographie, pas suivi en temps réel.
+> Revue du 16 décembre 2026 à 03 h 33 +01:00 (R2), sur `main` à `9d4f520e1f460653c33f55c6402dad0fa3559d67`, intégré et testé localement. Les constats cloud récents sont attribués au bilan de reprise, sans nouvelle lecture Azure ici. Photographie, pas suivi en temps réel ; cette mise à jour reste locale.
 >
-> **Corrections : 06 = partiel à recetter ; 15 = assistants sans processus de dossier validé ; 22 = parcours qualité non démontré.** Les anciens essais de composants ne constituent pas une implémentation de ces processus.
+> **06 = partiel à recetter ; 15 = demande initiale sans cycle résolu validé ; 16 = bibliothèque contractuelle testée, non intégrée au circuit complet ; 22 = parcours qualité non démontré.** Une primitive ou un chantier en cours n'est pas un processus livré.
 >
 > Les **24 processus disposent désormais d'une spécification cible en brouillon**, avec règles et recette. Rédigé ne signifie ni approuvé ni implémenté.
 
@@ -30,7 +30,7 @@ Les quatre quadrants adaptent le principe d'une matrice marketing sans reprendre
 | **C** | Ambre | Code partiel ou gestes adjacents présents, mais processus métier à construire/recetter. Ne prouve pas qu'une session y travaille actuellement. |
 | **N** | Gris | Parcours métier augmenté non démontré dans le périmètre examiné. Peut être spécifié, exister en legacy ou bénéficier de primitives techniques adjacentes. Pas une preuve d'absence universelle. |
 
-**Bilan R1 : 0 parcours complet vérifié, 7 sous-parcours exercés, 2 partiels à recetter (06 et 15), 15 parcours non démontrés.** Ces nombres décrivent la preuve disponible, pas un pourcentage d'avancement. Les 24 fiches de spécification restent des brouillons à valider ; elles n'améliorent pas automatiquement la couleur de réalisation.
+**Bilan R2 : 0 parcours complet vérifié, 7 sous-parcours exercés, 3 partiels à recetter (06, 15 et 16), 14 parcours non démontrés.** Ces nombres décrivent la preuve disponible, pas un pourcentage d'avancement. Les 24 fiches de spécification restent des brouillons à valider ; elles n'améliorent pas automatiquement la couleur de réalisation.
 
 Le niveau V ne signifie jamais « conformité obtenue », « prêt pour la production » ou « résultat économique démontré ». Les vérifications locales de tests rapportées par les autres sessions sont attribuées à ces sessions ; elles n'ont pas toutes été rejouées ici.
 
@@ -46,11 +46,11 @@ Un processus peut être à la fois bleu ou ambre **et** recommandé. La recomman
 | **14 — Suivi proactif · P1** | Dossier, portail filtré et alerte de retard exercés localement. | Valider le déploiement et les intégrations réelles, en conservant la distinction entre faits, estimation et engagement ; sans notification à une personne réelle dans le démonstrateur. |
 | **10 — Remise au premier passage · P1** | Valeur directe pour le coût de service et la satisfaction. | Relier le choix autorisé du destinataire à la tentative et à sa preuve, plutôt que multiplier les écrans. |
 | **11 — Gestion des imprévus · P1** | Brique IA consultative déjà exercée et forte valeur du fil d'or. | Relier qualification, impact sur les colis, proposition faisable, approbation et information ; ne jamais confondre explication et replanification exécutée. |
-| **15 — Réclamations · P1** | Assistants existants, mais **dossier et cycle de résolution à construire**, pas simplement un test à lancer. | Implémenter après validation un parcours fictif de retard : dossier, responsabilité, enquête, réponse approuvée et clôture. Les 46 mails non accessibles restent hors évaluation. |
+| **15 — Réclamations · P1** | Assistants et demande initiale persistée, mais **cycle d'instruction/résolution non livré**, pas simplement un test à lancer. | Incrément fictif de retard délégué dans la nuit : dossier, responsabilité, enquête, réponse et clôture encadrée. En cours ne vaut pas livré. Les 46 mails non accessibles restent hors évaluation. |
 | **08 — Chargement · P1** | Prototype publié, géométrie et réservations réutilisables ; tables Fabric de simulation rapportées. | Valider le branchement des données et la frontière avec les gestes Operations ; pas de robot ou mouvement réel, pas d'atelier cloud prouvé. |
-| **16 — Indemnisation · P2** | Incrément borné explicable et différenciant pour la confiance. | Calcul déterministe simulé sur quelques cas, après ajout des prix, profils et dates fiables. Le SLA complet n'est pas livré ; un LLM ne calcule pas le contrat et ne rembourse pas seul. |
+| **16 — Indemnisation · P2** | Bibliothèque contractuelle déterministe désormais présente et testée. | Relier aux prix, profils, dates et preuves fiables, puis aux validations. Le circuit complet n'est pas livré ; un LLM ne calcule pas le contrat et ne rembourse pas seul. |
 | **03 — Promesse réalisable · P2** | Plus forte rupture commerciale : promettre ce que le réseau peut exécuter. | Comparer des options réalisables avant acceptation, après fiabilisation des capacités et des calendriers. Ce n'est pas un « quick win » sans ces prérequis. |
-| **23 — Réseau/CO₂ · P1** | Candidat de récit à impact service/coût/environnement ; intérêt du jury supposé, pas confirmé. | Comparateur borné référence/alternatives à demande constante, avec facteurs et distances versionnés. Non implémenté ; pas de bilan certifié ou gain réel revendiqué. |
+| **23 — Réseau/CO₂ · P1** | Candidat de récit à impact service/coût/environnement ; intérêt du jury supposé, pas confirmé. | Comparateur synthétique délégué dans la nuit, à demande constante, facteurs et distances versionnés. Pas encore livré/recetté à R2 ; pas de bilan certifié ou gain réel revendiqué. |
 
 **Repositionnements d'effort R1 :** Support 15 et indemnisation 16 passent des leviers immédiats aux paris structurants, car un dossier et une résolution intégrés exigent plus qu'un appel IA. Réseau/CO₂ 23 passe au quadrant de fort impact potentiel ; la stratégie complète reste structurante même si un démonstrateur peut être borné. Ce sont des jugements de conception révisables, pas des mesures.
 
@@ -65,7 +65,7 @@ Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motif
 | 03 | Promesse de livraison réalisable | N · P2 | Pas de promesse commerciale calculée avant acceptation ; dépend de capacités et règles fiables. |
 | 04 | Commande et préparation de l'envoi | N | Création legacy fournie, mais pas de prise de commande IA démontrée. |
 | 05 | Planification des enlèvements | N | Pas de planificateur conjoint de collectes démontré ; une opération de garde n'en tient pas lieu. |
-| 06 | Réception et contrôle | **C** | Gestes manuels existants ; pas de rapprochement exhaustif, mesures, quarantaine ou levée autoritative. Processus complet à recetter. |
+| 06 | Réception et contrôle | **C** | Gestes manuels, photo et avis DamageVision soumis à confirmation ; pas de rapprochement exhaustif, mesures, quarantaine ou levée autoritative. |
 | 07 | Tri et stockage | N | Pas de moteur de tri ni d'emplacements WMS démontré. |
 | 08 | Chargement des véhicules | V · P1 | Prototype 3D publié sur main ; écriture/relecture Fabric de simulation rapportée. Pas d'atelier déployé ni de commande robot/métier. |
 | 09 | Tournées et transferts | V | Transferts, simulation GPS/ETA et propositions testés localement ; pas d'optimisation multi-arrêts, de trajet Maps réel ni d'Eventhouse vérifiés. |
@@ -74,8 +74,8 @@ Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motif
 | 12 | Retours et refus | V | Rappel, livraison refusée et retour approuvé/prouvé exercés localement ; pas de collecte optimisée démontrée. |
 | 13 | International et partenaires | N | Références documentaires présentes, pas de chaîne internationale automatisée démontrée. |
 | 14 | Suivi proactif | V · P1 | Portail à six rôles, filtrage client et alerte après bouchon simulé exercés localement ; cloud et Entra réel non vérifiés. |
-| 15 | Réclamations et support | C · P1 | Assistants codés, mais **pas de processus de dossier opérationnel implémenté/validé**. Les essais techniques ne lèvent pas ce manque. |
-| 16 | Indemnisation et sinistres | N · P2 | Moteur SLA/indemnité complet non réalisé ; données financières et preuves nécessaires. |
+| 15 | Réclamations et support | C · P1 | Assistants et demande de retard initiale avec événement/outbox. **Pas encore de cycle d'instruction/résolution validé** ; un enfant en cours n'est pas une preuve de livraison. |
+| 16 | Indemnisation et sinistres | **C · P2** | Bibliothèque délais/indemnités/exclusions testée, non branchée au circuit complet ; pas de versement ni rapprochement. |
 | 17 | Prévision de demande et capacité | N | La sélection saisonnière ne constitue pas une prévision de demande validée. |
 | 18 | Maintenance de flotte | N | Pas de maintenance prédictive démontrée. |
 | 19 | Achats et sous-traitance | N | Pas de mobilisation automatique de capacités partenaires démontrée. |
@@ -83,9 +83,21 @@ Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motif
 | 21 | Facturation et finance | N | Budgets cloud/simulation ne prouvent ni facturation ni marge métier réelle. |
 | 22 | Qualité et conformité | **N** | Audit IA ≠ processus qualité. Pas de chaîne écart/action corrective/efficacité/clôture démontrée. |
 | 23 | Stratégie réseau et environnement | **N · P1** | Spécification de comparateur proposée ; aucun calcul réseau/carbone implémenté. |
-| 24 | SI, données et gouvernance | V | Socle partiel ; APIM présente, quatre applications encore en image d'exemple .NET lors de la lecture Azure R1. Pas de parcours cloud métier prouvé. |
+| 24 | SI, données et gouvernance | V | Socle partiel ; publication API IA rapportée par le bilan, readiness 503 historique. API métier non déployées, ARM/ACR 403, CD désactivée. Restauration non exercée. |
 
 ## Sources et niveau de preuve
+
+### R2 — Reprise et référence intégrée à 03 h 33
+
+- Référence fonctionnelle `9d4f520e1f460653c33f55c6402dad0fa3559d67` fusionnée localement sur la branche d'analyse (`f3426b5`), sans modification de `main` distant.
+- **683 tests Python passent dans cette session**, sur cette base avant les nouveaux chantiers. Sous Windows, `tzdata`, déjà déclaré dans `src/r4t_rules/requirements.txt`, a été installé dans un environnement virtuel isolé après l'échec de collecte dû à cette dépendance absente.
+- [Moteur contractuel](moteur-regles.md) et tests de `r4t_rules` inclus : une bibliothèque testée justifie C pour P16, pas un circuit de paiement livré.
+- [Bilan terminé](bilan-2026-12-16.md) et [runbook de reprise](deploiement.md#52-reprise-après-incident--conditions-et-ordre-de-contrôle) conservés localement par reprise des commits `4744389` et `b4f7be4`. Leur publication GitHub a été refusée 403 ; aucune autre identité essayée. Les preuves cloud du bilan sont attribuées, pas rejouées ici.
+- P15 : demande initiale `delay-claim` et `ExceptionCase` présents sur main, mais pas de cycle résolu démontré à cette photographie. P23 : chantier synthétique lancé, pas encore livré. La délégation autonome n'améliore pas leur couleur.
+- P06 et P22 restent respectivement partiel à recetter et non démontré. Aucun nouveau contrôle physique exhaustif ni chaîne qualité complète n'a été démontré.
+- Le [hub d'exploitation](exploitation.md#7-orchestration-locale-après-le-bilan) reste le lieu de suivi ; sa mise à jour distante par Dorian est une PR ouverte, pas assimilée à du code fusionné.
+
+**R2 prévaut sur R1 pour les corrections ci-dessus.** Les constats antérieurs restent datés.
 
 ### R1 — Revue MOA/MOE du 16 décembre
 
