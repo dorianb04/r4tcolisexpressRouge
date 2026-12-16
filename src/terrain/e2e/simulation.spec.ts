@@ -280,7 +280,7 @@ test("route tab preserves client order and makes missing Maps access explicit", 
   await expect(panel.getByRole("button", { name: "Tracer le parcours" })).toBeDisabled();
   await expect(panel).toContainText("accès authentifié");
   await expect(panel.locator(".route-stops li")).toHaveCount(selectedStops.length + 2);
-  await expect(panel).toContainText("OR-Tools n’optimise pas encore cet ordre");
+  await expect(panel).toContainText("il n’est pas optimisé par ce bouton");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Chargement", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Vue 3D • volume et empilage" })).toBeVisible();
@@ -313,6 +313,7 @@ test("live rules preserve double assignment and cumulative budget protection", a
   await expect(blockers.locator(".budget-ledger")).toContainText("80,00");
   await expect(page.getByRole("button", { name: "Approuver la simulation" })).toBeDisabled();
   await page.getByRole("button", { name: "Nouveau scénario — conserver celui-ci dans son lien" }).click();
+  await openPreparation(page);
   await page.getByRole("button", { name: "Nouveau lot distinct" }).click();
   const disjoint = await calculate(page);
   await expect(blockers).not.toContainText("Colis deja affectes");

@@ -203,6 +203,8 @@ test("one automatic action replaces manual preparation and generation stays expl
   await expect(page.locator("#robot")).not.toBeVisible();
   expect(state.automaticCalls()).toBe(0);
   expect(state.explanationCalls()).toBe(0);
+  await page.locator("details.preparation > summary").click();
+  await expect(page.locator("#robot")).toBeVisible();
   await page.getByRole("button", { name: "Proposer une tournée", exact: true }).click();
   const decision = page.getByRole("region", { name: "Choix automatique" });
   await expect(decision).toContainText("Robot de test + Fourgon de test");

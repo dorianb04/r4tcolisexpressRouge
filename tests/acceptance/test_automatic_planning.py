@@ -245,6 +245,34 @@ def test_catalog_is_authoritative_insert_only_and_new_vehicle_types_are_not_asse
     assert saved["result"]["metrics"]["cost_cents"] == 5_000
 
 
+def test_automatic_margin_is_not_discarded_by_the_manual_volume_objective(automatic):
+    client, store, _, _ = automatic
+    catalog = store.planning_catalog().model_dump(mode="json")
+    catalog["robots"] = catalog["robots"][:1]
+    catalog["vehicles"] = [{**catalog["vehicles"][1], "length_cm": 10, "width_cm": 10,
+                            "height_cm": 10, "payload_kg": 10, "reference_cost_cents": 100}]
+    source = store.read_lot("AUTO-TEST")
+    source["parcels"] = [
+        {"id": identifier, "stop": 1, "length_cm": 10, "width_cm": 10,
+         "height_cm": height, "weight_kg": 1, "revenue_cents": revenue,
+         "due": "2026-12-24", "can_rotate": False, "stackable": False}
+        for identifier, height, revenue in [("BIG", 10, 0), ("SMALL", 5, 10_000)]
+    ]
+    with store.engine.begin() as conn:
+        conn.execute(update(planning_catalogs).values(payload=json.dumps(catalog)))
+        conn.execute(update(lots).where(lots.c.id == "AUTO-TEST").values(
+            payload=json.dumps(source)))
+    response = client.post("/api/plans/automatic", json={"mode": "sensitive"})
+    assert response.status_code == 201, response.text
+    saved = response.json()
+    assert [parcel["id"] for parcel in saved["result"]["placements"]] == ["SMALL"]
+    assert saved["result"]["metrics"]["margin_cents"] == 9_900
+    assert saved["result"]["automatic"]["solver"]["search_truncated"] is False
+    manual = client.post("/api/plans", json=saved["request"])
+    assert manual.status_code == 201, manual.text
+    assert [parcel["id"] for parcel in manual.json()["result"]["placements"]] == ["BIG"]
+
+
 def test_incomplete_road_provider_never_creates_a_plan(automatic, monkeypatch):
     client, _, _, _ = automatic
 

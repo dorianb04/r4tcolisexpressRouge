@@ -174,6 +174,7 @@ function App() {
         route_stops?: RouteStop[] }>(
         `/api/orders/demo${distinct ? "?distinct=true" : ""}`);
       invalidate(); setParcels(data.parcels); setServiceDate(data.service_date);
+      if (preparationRef.current) preparationRef.current.open = true;
       setNextPresentation(data.next_presentation_date ?? ""); setPlanningSource(data.planning_source);
       setRouteStops(data.route_stops ?? null);
     });
@@ -210,6 +211,7 @@ function App() {
         next_presentation_date: nextPresentation || null, planning_source: planningSource,
         route_stops: routeStops,
       }));
+      if (preparationRef.current) preparationRef.current.open = false;
       setTab("loading"); resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
@@ -224,6 +226,7 @@ function App() {
       setNextPresentation(value.request.next_presentation_date ?? "");
       setPlanningSource(value.request.planning_source ?? "provided");
       setRouteStops(value.request.route_stops ?? null); setExtra("0"); setConnected(true);
+      if (preparationRef.current) preparationRef.current.open = false;
       setTab("loading");
       resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -330,7 +333,7 @@ function App() {
             <section className="results" ref={resultRef} aria-label="Résultat du chargement">
               <div className="result-heading"><h2>Le plan proposé</h2>{plan && <span className="tag connected">{statuses[plan.status]}</span>}</div>
               {plan && <p className="field-note planning-note">{planningSource === "fictitious-calendar" ? "Calendrier fictif fourni" : "Planning fourni"} · départ {serviceDate} · prochain passage {nextPresentation || "inconnu"} · {plan.result.automatic ? "ordre routier proposé par OR-Tools, vérifié en 3D" : "trajet non optimisé"}.</p>}
-              {plan && <PlanningDecision key={plan.id} plan={plan} busy={busy}
+              {plan && <PlanningDecision plan={plan} busy={busy}
                 explanationEnabled={config?.generative_explanation_enabled === true}
                 onExplain={() => action(async () => savePlan(await request<SimulationPlan>(
                   `/api/plans/${plan.id}/explanation`, { version: plan.version })))} />}

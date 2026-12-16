@@ -140,6 +140,7 @@ def automatic_plan(
         usable, bay, return_placements = compartment
         request = _request(source, mode, robot["id"], vehicle["id"], order)
         result = plan(request, robots=robots, vehicles=[usable],
+                      objective="automatic",
                       deadline=min(deadline, monotonic() + per_candidate_seconds))
         included_ranks = {placement["stop"] for placement in result["placements"]}
         if not included_ranks or any(ranks[item["body"].stop] not in included_ranks

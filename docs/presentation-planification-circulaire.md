@@ -44,7 +44,7 @@ permanent. Les onglets chargement, trajet, CO₂ et commandes sont conservés.
 | Électricité et vélo cargo | Types référencés, mais aucune disponibilité, capacité, consommation ou autonomie inventée. Ils ne constituent pas des véhicules sélectionnables sans profil compatible. |
 | Économie | Contribution indicative avant SLA, fondée sur le forfait véhicule de simulation existant. Pas un prix de revient complet. |
 | Carbone | Calcul déterministe avec distances routières archivées et hypothèses carburant versionnées. Pas un bilan certifié ni une économie mesurée. |
-| IA générative | Explication facultative de faits agrégés du plan via le déploiement Foundry existant ; résultat validé, enregistré et audité. Aucun pouvoir de décision. |
+| IA générative | Explication facultative implémentée, mais désactivée en production par choix utilisateur. Faits agrégés, validation et audit ; aucun pouvoir de décision. |
 | Modèles prédictifs | Statuts et besoins documentés ; aucun modèle churn, satisfaction ou absence client n'a été entraîné pour cet incrément. |
 | Météo et perturbations politiques | Non raccordées ; absence explicitement signalée, jamais convertie en risque nul. |
 
@@ -154,6 +154,8 @@ Le déploiement Foundry `llm` existant est consommé sans fine-tuning ; le relev
 effectué pendant cet incrément indique un modèle `gpt-6-luna`.
 Le modèle `Microsoft-Decision-1.1`, également présent, n'est pas appelé pour produire
 une probabilité de churn ou remplacer le solveur dans ce flux.
+Le choix de mise en ligne est de conserver l'explication générative désactivée :
+le solveur et les règles fonctionnent indépendamment, sans ajouter de droit Foundry.
 
 L'explication reçoit des faits agrégés : profils, sélection, objectif, distance,
 retours, marge indicative, carbone et limites. Pas d'adresse, de nom de destinataire,
@@ -176,7 +178,7 @@ que toutes ses formulations sont exactes.
 | Durée, consommation et coût | Régression, éventuellement quantiles | Consommer d'abord les estimations fournisseur et profils qualifiés ; apprendre ensuite les écarts mesurés | Régression non entraînée |
 | Effet d'une action de fidélisation | Expérimentation, causalité/uplift | Observer ou expérimenter les actions et leur effet ; distinguer corrélation et causalité | Non entraîné |
 | Météo | Prévision d'un fournisseur spécialisé | Consommer un service autorisé, avec date de validité et incertitude | Non raccordé |
-| Explication et dialogue | LLM préentraîné | Consommer le déploiement existant avec contexte sourcé et sorties contrôlées | Invocation Foundry réussie sur faits synthétiques ; droit de l'identité de production encore à vérifier |
+| Explication et dialogue | LLM préentraîné | Consommer le déploiement existant avec contexte sourcé et sorties contrôlées | Invocation réussie avec l'identité de développement ; désactivé en production par choix utilisateur |
 | Affectation, circuit, règles | Recherche opérationnelle et règles explicites | Résoudre un problème sous contraintes ; pas d'apprentissage nécessaire | Implémenté pour le périmètre de simulation |
 
 Un LLM n'est pas un modèle de régression de churn. Une régression logistique est une

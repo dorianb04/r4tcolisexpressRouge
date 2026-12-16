@@ -1,4 +1,5 @@
 from time import monotonic
+from typing import Literal
 
 from .models import PACKING_VERSION, POLICY_VERSION, ROBOTS, VEHICLES, Parcel, PlanRequest
 from .packing import Box, capacity_grams, grams, loading_sequence, pack, unloading_sequence, volume
@@ -36,7 +37,8 @@ def priority_reason(parcel: Parcel, request: PlanRequest) -> str:
 
 
 def plan(request: PlanRequest, *, robots: list[dict] | None = None,
-         vehicles: list[dict] | None = None, deadline: float | None = None) -> dict:
+         vehicles: list[dict] | None = None, deadline: float | None = None,
+         objective: Literal["manual", "automatic"] = "manual") -> dict:
     robot = catalog_item(ROBOTS if robots is None else robots, request.robot_id)
     vehicle = catalog_item(VEHICLES if vehicles is None else vehicles, request.vehicle_id)
 
@@ -84,8 +86,11 @@ def plan(request: PlanRequest, *, robots: list[dict] | None = None,
         count = len(selected)
         total_volume = sum(volume(p) for p in selected)
         revenue = sum(p.revenue_cents for p in selected)
-        economics = ((count, total_volume, revenue) if request.mode == "sensitive"
-                     else (revenue, total_volume, count))
+        if objective == "automatic":
+            economics = (count, revenue) if request.mode == "sensitive" else (revenue, count)
+        else:
+            economics = ((count, total_volume, revenue) if request.mode == "sensitive"
+                         else (revenue, total_volume, count))
         return (*protected, *economics,
                 -sum(b.length * b.width for b in boxes if b.z == 0))
 
@@ -143,6 +148,13 @@ def plan(request: PlanRequest, *, robots: list[dict] | None = None,
     selected = [p for p in request.parcels if p.id in selected_ids]
     loaded_volume = sum(volume(p) for p in selected)
     vehicle_volume = vehicle["length_cm"] * vehicle["width_cm"] * vehicle["height_cm"]
+    objective_description = ("Priorites > nombre de colis > volume > marge"
+                             if request.mode == "sensitive"
+                             else "Priorites > marge > volume > nombre")
+    if objective == "automatic":
+        objective_description = ("Priorites > nombre de colis > marge"
+                                 if request.mode == "sensitive"
+                                 else "Priorites > marge > nombre")
     return {
         "policy_version": POLICY_VERSION, "packing_version": PACKING_VERSION, "simulation": True,
         "robot": robot, "vehicle": vehicle,
@@ -175,8 +187,7 @@ def plan(request: PlanRequest, *, robots: list[dict] | None = None,
             "optimality_proven": False,
             "evaluated_alternatives": evaluated,
             "search_truncated": evaluated < 32,
-            "objective": ("Priorites > nombre de colis > volume > marge"
-                          if request.mode == "sensitive" else "Priorites > marge > volume > nombre"),
+            "objective": objective_description,
         },
         "metrics": {
             "selected": len(chosen), "excluded": len(excluded),
