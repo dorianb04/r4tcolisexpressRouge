@@ -240,7 +240,9 @@ le migrateur a ensuite reçu un verrou anti-réplication des données
 d'authentification ; sa reconstruction a été bloquée avant soumission par un
 refus ARM `AuthorizationFailed` (403) sur le registre et son groupe de ressources.
 Ne pas déployer l'ancienne image `r4t-migrator:journey-ee1abfc`, qui précède ce
-verrou. Les comptes SQL temporaires n'ont pas été initialisés.
+verrou. Les portails ont aussi été corrigés depuis ces builds pour signaler
+explicitement l'échec du fond Azure Maps. Les comptes SQL temporaires n'ont pas
+été initialisés.
 
 **Aucun `terraform apply`, aucune création de table ou de compte dans Fabric
 n'a été exécuté pour cette release.** Le contrôle SQL en lecture seule a confirmé
@@ -251,7 +253,7 @@ Les anciens plans binaires préparatoires sont à régénérer, jamais à réapp
 Prérequis de reprise :
 
 1. Rétablir l'accès ARM/ACR autorisé, sans changer de compte pour contourner un
-   refus. Reconstruire le migrateur depuis le code protégé, puis épingler tous
+   refus. Reconstruire le migrateur protégé et les portails corrigés, puis épingler tous
    les composants par digest en conservant la clé `api` de la release IA.
 2. Relire le backend canonique et un nouveau plan. Maintenir hors périmètre les
    modifications Eventstream/carte et les changements IA non justifiés ; aucun
@@ -269,6 +271,9 @@ Prérequis de reprise :
    le cloud opérationnel.
 
 Le portail local reste distinct : `python tools\run_parcel_demo.py --port 8096`.
+Le contrôle navigateur a constaté des réponses 403 sur les jeux de tuiles
+Azure Maps : le camion et le tracé GPS simulés restent visibles, **sans fond
+cartographique opérationnel**. L'avertissement persiste pendant les actualisations.
 Ses raccourcis de profil ne sont jamais activés dans Azure. Une démonstration
 locale, même réussie, n'est pas une validation des identités managées ou du
 parcours cloud.
