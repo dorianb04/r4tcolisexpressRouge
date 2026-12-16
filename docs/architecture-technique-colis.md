@@ -207,6 +207,43 @@ celle-ci reste une déclaration humaine distincte, sourcée et auditée. Changer
 profil efface les détails privés du DOM ; masquer un panneau seul ne serait pas
 un contrôle d'accès. Les droits et transitions sont aussi vérifiés par le serveur.
 
+### Scénario hackathon reproductible, strictement local
+
+L'option suivante prépare quatre colis **entièrement fictifs** et des preuves
+locales isolées pour les parcours ci-dessus, sans manipulations SQL manuelles,
+appel Foundry/Maps ni accès cloud. Depuis la racine du dépôt :
+
+```powershell
+python tools\run_parcel_demo.py --scenario hackathon --database .local\hackathon-20261216-neuf.db --auth-mode demo --port 8080
+```
+
+Choisir un **nom de base inexistant à chaque nouvelle démonstration**. Le lanceur
+refuse une base, un sidecar SQLite ou un répertoire `<database>.proofs` déjà
+présent ; il ne reprend, n'efface et ne remet à zéro aucune donnée existante.
+Les preuves sont privées dans ce répertoire associé. Les dates sont calculées
+relativement au lancement ; le terminal annonce les références et hypothèses.
+`--auth-mode demo` utilise uniquement les profils fictifs loopback, sans fichier
+de mots de passe. Omettre cette option conserve le mode password et les comptes
+locaux privés habituels ; sans `--scenario`, les trois colis et la base historiques
+restent inchangés. Cette option ne doit jamais être utilisée comme une migration
+ou un fournisseur d'identité cloud.
+
+| Étape de présentation | Actions et résultat attendu |
+|---|---|
+| Client — `DEMO-001` | Le seul colis visible est livré fictivement, avec preuve locale, mais après sa date SLA. Ouvrir le dossier et **Demander une indemnisation** ; la demande n'est pas précréée à la place du client. L'ETA de référence reste distincte de l'échéance contractuelle. |
+| Support — instruction P15/P16 | Ouvrir **Instruire la réclamation**. Calculer l'avis avec les champs vides : **Incomplet**, pas un montant nul. Pour un scénario conditionnel : prix **803 centimes**, expéditeur Entreprise, destinataire Particulier, grand compte Non, volume **0 explicite**, payeur Expéditeur, exclusions Aucune **hypothèse simulée**. Résultat illustratif : **4,02 € conditionnels** ; les faits financiers restent incomplets. Aucun accord ni paiement. |
+| Support/Tour/Client — volet factuel P15 | Support attribue et prépare les faits ; le Superviseur distinct examine ; Support communique en simulation ; le demandeur Client confirme l'information/livraison ; Support peut clore le seul volet factuel si tous les garde-fous sont satisfaits. L'indemnisation reste une décision humaine séparée. |
+| Atelier — réception P06 | Ouvrir le manifeste `5e06cda9-6e72-5e71-80dc-0bc441005a75` : `DEMO-002` reçu, `DEMO-003` absent, `DEMO-004` inattendu. Clôturer, puis ouvrir `DEMO-003` et **Réceptionner** : réception acceptée et ancien instantané périmé, non réécrit. |
+| Support/Tour — qualité P22 | Déclarer un écart sur `DEMO-002`, déjà bloqué pour anomalie synthétique. La création UI capture le colis serveur v3 ; ensuite définir hypothèse, action et critère, puis enregistrer l'action avec l'événement d'inspection `32b069ef-3439-5e23-9897-1909a3eeee97` proposé. Le Superviseur distinct contrôle sur la preuve proposée ; **Inconnu** ne démontre pas l'efficacité. Un succès déclaré puis une clôture locale ne lèvent jamais le blocage avarie. Aucun contrôle réussi n'est préparé automatiquement. |
+| Réseau / CO₂ — P23 | Ouvrir `/network`, comparer les trois scénarios synthétiques ; réduire la capacité à 900 kg et constater les comparatifs **Non comparable** pour les options non admissibles. |
+
+Le résumé P16 distingue désormais prix **hypothétique**, montant **conditionnel**
+et décision humaine. La sortie originale du moteur reste disponible, inchangée,
+dans un audit technique **replié et explicitement non autoritatif** : ses
+formulations génériques sur un prix facturé ou un versement ne valent ni facture,
+prix validé, droit acquis, avis client ou ordre de paiement. Après changement de
+version du JavaScript, forcer l'actualisation du navigateur avant la présentation.
+
 Sur mobile, la navigation distingue « Mes colis », « Dossier » et, pour Tour ou
 Support, « Tournées ». Le dossier met en avant la prochaine opération et replie
 les informations secondaires et l'historique. Tous les profils disposent du même
