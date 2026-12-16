@@ -32,6 +32,7 @@ class Belief:
     evidence: tuple[dict, ...]
     state: str
     alert: bool
+    account: dict | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -50,6 +51,7 @@ class Belief:
             "p_on_time": self.p_on_time,
             "questions": [dict(q) for q in self.questions],
             "evidence": [dict(e) for e in self.evidence],
+            "account": None if self.account is None else dict(self.account),
         }
 
 
@@ -156,21 +158,24 @@ def _evidence(events: list[Event]) -> list[dict]:
     return [{"kind": e.kind, "at": iso(e.at), "source": e.source} for e in chosen]
 
 
-def _unknown(parcel_id: str, now: datetime, history: list[Event]) -> Belief:
+def _unknown(parcel_id: str, now: datetime, history: list[Event], account) -> Belief:
     """Only positions or plans are known: nowhere to place the parcel yet."""
     return Belief(
         parcel_id=parcel_id, as_of=now, locations=(("unknown", "", 1.0),),
         holder_confirmed=None, open_transfer=None, silence_h=0.0, anomaly_p=0.0,
         entropy_bits=0.0, p_on_time=None, questions=(), evidence=tuple(_evidence(history)),
-        state="none", alert=False,
+        state="none", alert=False, account=account,
     )
 
 
 def believe(
     events, now: datetime, params: Params | None = None, deadline=None, eta=None, *,
-    stake_eur: float | None = None,
+    stake_eur: float | None = None, account: dict | None = None,
 ) -> Belief:
-    """Belief v1 of one parcel at ``now`` from the events known at that instant."""
+    """Belief v1 of one parcel at ``now`` from the events known at that instant.
+
+    ``account`` (extension): the sender's account block, copied as is into the belief.
+    """
     params = params or default_params()
     now = utc(now)
     history = known_at(events, now)
@@ -180,7 +185,7 @@ def believe(
         raise ValueError("Les événements doivent concerner un seul colis")
     situation = replay(history)
     if situation.last_news_at is None:
-        return _unknown(history[0].parcel_id, now, history)
+        return _unknown(history[0].parcel_id, now, history, account)
     state = situation.state_key
     if situation.terminal:
         silence = 0.0
@@ -231,4 +236,5 @@ def believe(
         evidence=tuple(_evidence(history)),
         state=state,
         alert=alert,
+        account=account,
     )

@@ -16,13 +16,32 @@ def stake_from_exposure(exposure) -> float | None:
     return None if cents is None else cents / 100
 
 
+ACQUISITION_COST_EUR = 500.0
+
+
+def account_stake(penalty_eur: float | None, account: dict | None,
+                  acquisition_cost_eur: float = ACQUISITION_COST_EUR) -> float | None:
+    """€ at stake for question ranking (HYP-B15).
+
+    Contractual penalty, plus the account's retention value (annual revenue + cost of
+    acquiring a replacement client) when the account is flagged at risk.
+    """
+    stake = penalty_eur
+    if account and account.get("at_risk"):
+        retention = float(account.get("annual_revenue_eur") or 0.0) + acquisition_cost_eur
+        stake = (stake or 0.0) + retention
+    return None if stake is None else round(stake, 2)
+
+
 __all__ = [
+    "ACQUISITION_COST_EUR",
     "KINDS",
     "PLACE_KINDS",
     "SCHEMA",
     "Belief",
     "Event",
     "Params",
+    "account_stake",
     "believe",
     "deadline_instant",
     "default_params",

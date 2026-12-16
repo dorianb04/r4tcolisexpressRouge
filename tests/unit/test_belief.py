@@ -13,6 +13,7 @@ from r4t_belief import (
     SCHEMA,
     Event,
     Params,
+    account_stake,
     believe,
     default_params,
     eta_cdf,
@@ -198,7 +199,9 @@ def test_contract_shape_v1():
     assert list(belief) == [
         "schema", "parcel_id", "as_of", "locations", "holder_confirmed", "open_transfer",
         "silence_h", "anomaly_p", "entropy_bits", "p_on_time", "questions", "evidence",
+        "account",
     ]
+    assert belief["account"] is None
     assert belief["schema"] == SCHEMA == "r4t.belief.v1"
     assert belief["as_of"] == "2026-12-16T12:00:00Z"
     assert sum(loc["p"] for loc in belief["locations"]) == pytest.approx(1.0, abs=1e-3)
@@ -280,19 +283,35 @@ def test_committed_params_hold_aggregates_only():
                               "tail_half_life_h"}
 
 
+def test_account_stake_adds_retention_value_only_for_an_account_at_risk():
+    account = {"account_id": "10", "annual_revenue_eur": 6737.90, "at_risk": True}
+    assert account_stake(15.0, account) == 7252.9
+    assert account_stake(15.0, {**account, "at_risk": False}) == 15.0
+    assert account_stake(None, None) is None
+    belief = believe(released(), h(4), PARAMS, stake_eur=7252.9, account=account).to_dict()
+    assert belief["account"] == account
+    top = belief["questions"][0]
+    assert top["score"] == pytest.approx(top["expected_entropy_reduction_bits"] * 7252.9,
+                                         rel=1e-3)
+
+
 def test_demo_snapshots_are_up_to_date():
     spec = importlib.util.spec_from_file_location("demo_croyance",
                                                   ROOT / "tools" / "demo_croyance.py")
     demo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(demo)
-    golden = json.loads(demo.GOLDEN.read_text(encoding="utf-8"))
     params = default_params()
-    for name, document in (("croyance-lea.json", demo.lea(golden, params)),
-                           ("croyance-sans-nouvelles.json", demo.silent(params))):
+    zara, silent = demo.zara_360(params), demo.silent(params)
+    for name, document in (("croyance-zara-360.json", zara),
+                           ("croyance-sans-nouvelles.json", silent)):
         committed = json.loads((demo.OUT / name).read_text(encoding="utf-8"))
         assert committed == json.loads(json.dumps(document, ensure_ascii=False)), name
-        assert committed["simulated"] is True
-    silent = demo.silent(params)
+        assert all(s["belief"]["account"]["name"] == "Zara" for s in committed["snapshots"])
+    anomalies = [s["belief"]["anomaly_p"] for s in zara["snapshots"]]
+    assert anomalies[2:] == sorted(anomalies[2:]) and anomalies[-1] > 0.5
+    assert [s["simulated"] for s in zara["snapshots"]][:3] == [False, False, False]
+    assert zara["question_to_ask"]["to_role"] == "Quai"
+    assert zara["question_to_ask"]["target_id"] == "entrepôt 6"
     assert silent["question_asked"]["to_role"] == "Quai"
     anomalies = [s["belief"]["anomaly_p"] for s in silent["snapshots"]]
     assert anomalies[1] < anomalies[2] < anomalies[3] and anomalies[4] < 0.01
