@@ -37,7 +37,7 @@
 <a id="p15"></a>
 ## P15 — Réclamations et support
 
-**BG-P15-001 / MOA.** Résoudre une demande ou transmettre un dossier exploitable avec responsable et échéance, sans obliger le client à reconstruire les preuves détenues par R4T. Pilote : responsable support ; agent instruit ; exploitation enquête ; finance décide P16.
+**BG-P15-001 / MOA.** Résoudre une demande ou transmettre un dossier exploitable avec responsable et échéance, sans obliger le client à reconstruire les preuves détenues par Box Radar. Pilote : responsable support ; agent instruit ; exploitation enquête ; finance décide P16.
 
 **Existant / écart actualisé.** Au-delà des assistants `workflow.py`, `src/operations/claims.py` implémente l'instruction persistante d'une réclamation de retard : responsable, échéance, faits, revue par acteur distinct, communication simulée, confirmation du demandeur et clôture du seul volet factuel sous garde-fous. `tests/unit/test_claim_cases.py` exerce localement ce cycle et les projections autorisées. Ce périmètre ne couvre ni tous les motifs, ni un canal externe, ni une instruction financière achevée. **Codé et exercé localement ; parcours cloud non attesté ici.** Le corpus des 46 mails autorisés/étiquetés n'est pas évalué par ces cas synthétiques ; **AC-035 reste non évalué**, même si une classification réussit. Voir les [limites de mesure et la recette bornée](README.md#recette-bornée-pour-un-petit-parcours-complet).
 

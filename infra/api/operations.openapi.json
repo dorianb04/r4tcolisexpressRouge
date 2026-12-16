@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "R4T operations",
+    "title": "Box Radar operations",
     "version": "1.0.0"
   },
   "paths": {

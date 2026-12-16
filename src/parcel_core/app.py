@@ -32,7 +32,7 @@ def create_app(component, settings=None, engine=None):
         yield
         engine.dispose()
 
-    app = FastAPI(title=f"R4T {component}", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title=f"Box Radar {component}", version="1.0.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.sessions = sessions_for(engine)
     app.state.engine = engine

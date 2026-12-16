@@ -146,7 +146,7 @@ def test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof(de
     assert demo.detail(actor="chauffeur")["stage"] == "Livré"
 
 
-def test_real_journey_queries_use_sql_server_compatible_bit_predicates(demo):
+def test_real_journey_queries_use_sql_server_compatible_predicates_and_ordering(demo):
     statements = []
 
     def record(connection, clause, multiparams, params, execution_options):
@@ -155,10 +155,12 @@ def test_real_journey_queries_use_sql_server_compatible_bit_predicates(demo):
     event.listen(demo.engine, "before_execute", record)
     try:
         demo.load()
+        assert demo.get("/tracking/parcels").status_code == 200
     finally:
         event.remove(demo.engine, "before_execute", record)
     assert statements
     assert not any(" IS 1" in statement or " IS 0" in statement for statement in statements)
+    assert any("ORDER BY CASE WHEN" in statement for statement in statements)
 
 
 def test_inspection_can_attach_an_optional_private_photo_without_reusing_another_proof(demo):
@@ -246,14 +248,20 @@ def test_stale_gps_does_not_open_an_inquiry_but_actual_late_delivery_does(demo):
 @pytest.mark.parametrize("observation,condition", [
     ("none_visible", "Conforme"), ("crushed", "Anomalie"), ("torn", "Anomalie"),
     ("uncertain", None), ("unusable", None),
+    ("none_visible", None),
 ])
 def test_real_vision_contract_is_bound_to_private_photo_and_human_confirmation(
     demo, observation, condition,
 ):
-    from r4t_ai.damage_pilot import Observation
+    from r4t_ai.damage_pilot import Observation, VisionAssessment
 
     demo.client.app.state.vision = SimpleNamespace(
-        assess=MagicMock(return_value=Observation(observation)), deployment="llm",
+        assess=MagicMock(return_value=VisionAssessment(
+            Observation(observation), 0.96,
+            {label.value: 0.96 if label.value == observation else 0.01 for label in Observation},
+            condition is not None,
+        )),
+        deployment="decision",
     )
     assert demo.command("receive").status_code == 200
     proof = demo.proof(purpose="inspect", actor="atelier")
@@ -264,6 +272,8 @@ def test_real_vision_contract_is_bound_to_private_photo_and_human_confirmation(
     assert response.status_code == 200, response.text
     assessment = response.json()
     assert assessment["condition"] == condition and assessment["advisory_only"]
+    assert assessment["model_version"] == "microsoft-decision-1.1"
+    assert assessment["confidence"] == 0.96
     assert demo.detail()["condition"] == "Non contrôlé"
     assert demo.post(path, actor="atelier").json() == assessment
     demo.client.app.state.vision.assess.assert_called_once()

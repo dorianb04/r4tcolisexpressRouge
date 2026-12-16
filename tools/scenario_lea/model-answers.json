@@ -1,0 +1,65 @@
+{
+  "_comment": "Réponses de modèle FICTIVES, rédigées à la main pour la répétition : ce ne sont pas des sorties réelles de Microsoft-Decision-1.1 et aucun modèle n'est appelé. Elles passent par le vrai code de r4t_ai.decisions (validation des distributions, seuils de policy-v1.json) grâce à un transport de rejeu qui ne fait aucun appel réseau.",
+  "fixture": true,
+  "origin": "fixture rédigée pour la répétition, pas une sortie réelle du modèle",
+  "model": "microsoft-decision-1.1",
+  "incident_qualification": {
+    "decision": "DEC-004",
+    "answers": {
+      "type": {
+        "type": "choice",
+        "choice": "weather",
+        "probabilities": {"road": 0.08, "weather": 0.88, "vehicle": 0.01, "warehouse": 0.01, "other": 0.02}
+      },
+      "gravity": {
+        "type": "choice",
+        "choice": "high",
+        "probabilities": {"low": 0.01, "medium": 0.08, "high": 0.9, "unknown": 0.01}
+      },
+      "zone": {
+        "type": "choice",
+        "choice": "LYO",
+        "probabilities": {
+          "PAR": 0.01, "LYO": 0.81, "MRS": 0.02, "TRS": 0.01, "BOU": 0.06, "ISY": 0.01,
+          "unknown": 0.08
+        }
+      }
+    }
+  },
+  "support_reply": {
+    "decision": "DEC-007",
+    "customer_message": {
+      "received_at": "2026-12-17T12:30:00+01:00",
+      "recorded_time": "2026-12-17T12:30:01+01:00",
+      "from_role": "expéditrice (Jeanne, personnage fictif)",
+      "text": "Bonjour, le cadeau de Noël de ma petite-fille arrivera-t-il à temps avec cette neige ? Sinon, je veux être remboursée."
+    },
+    "draft": {
+      "origin": "brouillon fictif d'un agent du support, rédigé pour la répétition",
+      "text": "Bonjour, votre colis DEMO-LEA-0001 est retardé par le blizzard. S'il n'arrive pas avant Noël, nous vous rembourserons les frais de port."
+    },
+    "evaluated_at": "2026-12-17T12:30:04+01:00",
+    "answers": {
+      "refund_promise": {
+        "type": "choice",
+        "choice": "detected",
+        "probabilities": {"detected": 0.91, "not_detected": 0.09}
+      },
+      "unsupported_claim": {
+        "type": "choice",
+        "choice": "not_detected",
+        "probabilities": {"detected": 0.12, "not_detected": 0.88}
+      },
+      "contradiction": {
+        "type": "choice",
+        "choice": "not_detected",
+        "probabilities": {"detected": 0.05, "not_detected": 0.95}
+      },
+      "fraud_accusation": {
+        "type": "choice",
+        "choice": "not_detected",
+        "probabilities": {"detected": 0.01, "not_detected": 0.99}
+      }
+    }
+  }
+}

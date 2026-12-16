@@ -64,7 +64,7 @@ description = (
 svg = [
     '<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1440" '
     'viewBox="0 0 1400 1440" role="img" aria-labelledby="title description">',
-    "<title id=\"title\">R4T — Impact, effort et preuves métier</title>",
+    "<title id=\"title\">Box Radar — Impact, effort et preuves métier</title>",
     f'<desc id="description">{escape(description)}</desc>',
     '<rect width="1400" height="1440" fill="#FFFFFF"/>',
 ]
@@ -115,7 +115,7 @@ def box(cid, x, y, w, h, fill, stroke, width=1, dash=False, radius=12):
     )
 
 
-text("heading", ["R4T · Où réinventer le métier avec l'IA ?"], 50, 26, 1300, 42, 30, bold=True)
+text("heading", ["Box Radar · Où réinventer le métier avec l'IA ?"], 50, 26, 1300, 42, 30, bold=True)
 text(
     "subheading", ["24 processus · spécifications MOA/MOE rédigées, non approuvées"],
     50, 76, 1300, 28, 19, "#475569",

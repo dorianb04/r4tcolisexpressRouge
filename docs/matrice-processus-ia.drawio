@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="heading" value="R4T · Où réinventer le métier avec l&amp;#x27;IA ?" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=30;fontColor=#0F172A;fontStyle=1;html=1;" vertex="1" parent="1">
+        <mxCell id="heading" value="Box Radar · Où réinventer le métier avec l&amp;#x27;IA ?" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=30;fontColor=#0F172A;fontStyle=1;html=1;" vertex="1" parent="1">
           <mxGeometry x="50" y="26" width="1300" height="42" as="geometry" />
         </mxCell>
         <mxCell id="subheading" value="24 processus · spécifications MOA/MOE rédigées, non approuvées" style="text;whiteSpace=wrap;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#475569;fontStyle=0;html=1;" vertex="1" parent="1">

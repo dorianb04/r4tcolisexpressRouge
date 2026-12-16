@@ -1,4 +1,4 @@
-# Matrice RACI — Équipe Rouge, R4T Colis Express
+# Matrice RACI — Équipe Rouge, Box Radar
 
 > Version 0.1 du 15/12/2026, établie à partir de la spécification 0.3.0 (`docs/specification.md`) et de l'architecture (`docs/architecture.md`).
 > **Proposition à valider par l'équipe** : la répartition des rôles ci-dessous est une base de discussion, à confirmer en début de journée et à consigner au journal des décisions.

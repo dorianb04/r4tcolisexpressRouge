@@ -3,7 +3,7 @@
   "sources": [
     {
       "id": "sla",
-      "title": "Accord de niveau de service R4T",
+      "title": "Accord de niveau de service Box Radar",
       "url": "https://www.r4tcolisexpress.com/documents/accord_niveau_de_service.md",
       "expected_version": "1.0",
       "category": "contract",
@@ -11,7 +11,7 @@
     },
     {
       "id": "indemnisation",
-      "title": "Conditions d'indemnisation R4T",
+      "title": "Conditions d'indemnisation Box Radar",
       "url": "https://www.r4tcolisexpress.com/documents/conditions_indemnisation.md",
       "expected_version": "1.1",
       "category": "contract",

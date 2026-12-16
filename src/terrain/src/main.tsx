@@ -226,7 +226,7 @@ function App() {
   }
 
   return <div className="app-shell"><div className="main-shell workshop">
-    <header className="topbar"><span><Package size={20} /><strong>R4T Colis Express</strong></span><div className="session-tools">
+    <header className="topbar"><span><Package size={20} /><strong>Box Radar</strong></span><div className="session-tools">
       {fromPortal && <button className="text-button" disabled={busy} onClick={returnToPortal}>← Retour au portail</button>}
       <span className="demo-pill">SIMULATION • DONNÉES FICTIVES</span>
       {config?.auth_mode === "password" && signedIn() && <button className="text-button" disabled={busy} onClick={() => action(async () => {

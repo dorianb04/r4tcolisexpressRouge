@@ -28,12 +28,19 @@ from parcel_core.journey import delay_basis, receipt_destination
 from r4t_ai.damage_pilot import PROMPT_VERSION, DamageVision, Observation, VisionUnavailable
 from r4t_ai.transport import AzureTransport
 
-OBSERVATIONS = {
-    Observation.NONE_VISIBLE: ("Conforme", "Aucun défaut apparent sur les faces visibles."),
-    Observation.CRUSHED: ("Anomalie", "Déformation ou écrasement visible de l'emballage."),
-    Observation.TORN: ("Anomalie", "Déchirure visible de l'emballage."),
-    Observation.UNUSABLE: (None, "Photo inexploitable : choisissez une image nette et bien cadrée."),
-    Observation.UNCERTAIN: (None, "État incertain : une nouvelle photo ou une expertise est requise."),
+OBSERVATION_CONDITIONS = {
+    Observation.NONE_VISIBLE: "Conforme",
+    Observation.CRUSHED: "Anomalie",
+    Observation.TORN: "Anomalie",
+    Observation.UNUSABLE: None,
+    Observation.UNCERTAIN: None,
+}
+OBSERVATION_LABELS = {
+    Observation.NONE_VISIBLE: "Aucun défaut apparent sur les faces visibles.",
+    Observation.CRUSHED: "Emballage écrasé ou déformé.",
+    Observation.TORN: "Emballage déchiré.",
+    Observation.UNUSABLE: "Photo inexploitable : reprendre une photo.",
+    Observation.UNCERTAIN: "État incertain : nouvelle photo ou contrôle humain requis.",
 }
 
 
@@ -140,7 +147,7 @@ def apply_command(session, principal, parcel_id, command):
             or assessment.data.get("parcel_version") != parcel.version
         ):
             raise HTTPException(422, "Analyse liée à cette photo et à cette version requise")
-        expected = OBSERVATIONS[Observation(assessment.data["observation"])][0]
+        expected = assessment.data["condition"]
         if expected is None:
             raise HTTPException(422, "Photo incertaine ou inexploitable ; reprendre le contrôle")
         if expected != command.condition:
@@ -417,14 +424,23 @@ def build_app(settings=None, engine=None):
             normalized = io.BytesIO()
             image.save(normalized, format="JPEG", quality=90)
         try:
-            observation = app.state.vision.assess(normalized.getvalue())
+            assessment = app.state.vision.assess(normalized.getvalue())
         except VisionUnavailable as exc:
             logger.warning("Photo assessment failed: %s", type(exc.__cause__).__name__)
             raise HTTPException(503, "Analyse IA indisponible ; réessayez, aucun contrôle validé") from exc
-        condition, comment = OBSERVATIONS[observation]
         outcome = {
             "proof_id": proof.id, "parcel_version": parcel.version,
-            "observation": observation.value, "condition": condition, "comment": comment,
+            "observation": assessment.observation.value,
+            "condition": (
+                OBSERVATION_CONDITIONS[assessment.observation] if assessment.can_confirm else None
+            ),
+            "comment": (
+                OBSERVATION_LABELS[assessment.observation] if assessment.can_confirm
+                or assessment.observation in (Observation.UNUSABLE, Observation.UNCERTAIN)
+                else "Score insuffisant : nouvelle photo ou contrôle humain requis."
+            ),
+            "confidence": assessment.confidence, "probabilities": assessment.probabilities,
+            "model_version": "microsoft-decision-1.1",
             "model": app.state.vision.deployment, "prompt_version": PROMPT_VERSION,
             "proof_sha256": proof.digest, "advisory_only": True,
         }
