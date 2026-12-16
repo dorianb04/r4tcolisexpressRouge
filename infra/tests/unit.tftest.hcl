@@ -584,3 +584,90 @@ run "rejects_invalid_inputs" {
     var.positions_retention_in_days,
   ]
 }
+
+run "loading_is_opt_in" {
+  command = plan
+
+  assert {
+    condition     = length(azurerm_container_app.loading_api) == 0 && length(azurerm_container_app.loading_web) == 0 && length(azurerm_user_assigned_identity.loading) == 0
+    error_message = "The workshop must not create resources before explicit opt-in."
+  }
+}
+
+run "loading_reuses_shared_services_and_keeps_the_api_internal" {
+  command = plan
+  variables {
+    loading_enabled      = true
+    parcel_enabled       = true
+    parcel_password_auth = true
+    apim_enabled         = true
+    apim_publisher_email = "platform@example.test"
+    api_auth_audience    = "00000000-0000-0000-0000-000000000010"
+    component_images = {
+      loading-api = "cr.azurecr.io/r4t-loading-api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      loading-web = "cr.azurecr.io/r4t-loading-web@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  }
+  assert {
+    condition     = !azurerm_container_app.loading_api[0].ingress[0].external_enabled && azurerm_container_app.loading_web[0].ingress[0].external_enabled
+    error_message = "Only the workshop frontend is public; the API stays inside the existing ACA environment."
+  }
+  assert {
+    condition = (
+      [for env in azurerm_container_app.loading_api[0].template[0].container[0].env : env.value if env.name == "R4T_AUTH_MODE"][0] == "password" &&
+      [for env in azurerm_container_app.loading_api[0].template[0].container[0].env : env.value if env.name == "R4T_SIMULATION_ORDERS_SOURCE"][0] == "fabric" &&
+      [for env in azurerm_container_app.loading_api[0].template[0].container[0].env : env.value if env.name == "R4T_SIMULATION_LOCAL_PROFILE_SWITCHER"][0] == "0"
+    )
+    error_message = "Cloud must use shared password sessions and Fabric, never local profiles or generated fallback data."
+  }
+  assert {
+    condition     = azurerm_container_app.loading_api[0].template[0].container[0].readiness_probe[0].path == "/readyz" && azurerm_role_assignment.loading_maps[0].role_definition_name == "Azure Maps Data Reader"
+    error_message = "The API must check SQL readiness and use a read-only Maps role."
+  }
+}
+
+run "loading_rejects_missing_shared_authentication" {
+  command = plan
+  variables {
+    loading_enabled = true
+    component_images = {
+      loading-api = "cr.azurecr.io/r4t-loading-api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      loading-web = "cr.azurecr.io/r4t-loading-web@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  }
+  expect_failures = [var.loading_enabled]
+}
+
+run "loading_rejects_a_mutable_api_image" {
+  command = plan
+  variables {
+    loading_enabled      = true
+    parcel_enabled       = true
+    parcel_password_auth = true
+    apim_enabled         = true
+    apim_publisher_email = "platform@example.test"
+    api_auth_audience    = "00000000-0000-0000-0000-000000000010"
+    component_images = {
+      loading-api = "cr.azurecr.io/r4t-loading-api:latest"
+      loading-web = "cr.azurecr.io/r4t-loading-web:latest"
+    }
+  }
+  expect_failures = [azurerm_container_app.loading_api[0]]
+}
+
+run "loading_rejects_a_mutable_web_image" {
+  command = plan
+  variables {
+    loading_enabled      = true
+    parcel_enabled       = true
+    parcel_password_auth = true
+    apim_enabled         = true
+    apim_publisher_email = "platform@example.test"
+    api_auth_audience    = "00000000-0000-0000-0000-000000000010"
+    component_images = {
+      loading-api = "cr.azurecr.io/r4t-loading-api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      loading-web = "cr.azurecr.io/r4t-loading-web:latest"
+    }
+  }
+  expect_failures = [azurerm_container_app.loading_web[0]]
+}
