@@ -136,6 +136,19 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: python -m pytest tests/unit tests/acceptance -q --junitxml=test-results.xml
 
+      # Informatif (GOAL-007, FAB-002) : la matrice exigences → critères → tests et
+      # ses indicateurs dans le résumé du job. Une matrice versionnée en retard ne
+      # bloque pas la fusion ; elle le signale.
+      - name: Traceability matrix
+        if: ${{ !cancelled() && steps.detect.outputs.present == 'true' }}
+        continue-on-error: true
+        run: |
+          junit=()
+          if [ -f test-results.xml ]; then junit=(--junit test-results.xml); fi
+          python tools/traceability.py --summary "${junit[@]}" >> "${GITHUB_STEP_SUMMARY}"
+          python tools/traceability.py --check \
+            || echo "::warning::docs/tracabilite.md n'est plus à jour : python tools/traceability.py --write"
+
       - name: Check APIM routing contract
         run: PYTHONPATH=src python tools/export_ai_openapi.py --check
 
