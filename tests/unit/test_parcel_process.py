@@ -146,7 +146,7 @@ def test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof(de
     assert demo.detail(actor="chauffeur")["stage"] == "Livré"
 
 
-def test_real_journey_queries_use_sql_server_compatible_bit_predicates(demo):
+def test_real_journey_queries_use_sql_server_compatible_predicates_and_ordering(demo):
     statements = []
 
     def record(connection, clause, multiparams, params, execution_options):
@@ -155,10 +155,12 @@ def test_real_journey_queries_use_sql_server_compatible_bit_predicates(demo):
     event.listen(demo.engine, "before_execute", record)
     try:
         demo.load()
+        assert demo.get("/tracking/parcels").status_code == 200
     finally:
         event.remove(demo.engine, "before_execute", record)
     assert statements
     assert not any(" IS 1" in statement or " IS 0" in statement for statement in statements)
+    assert any("ORDER BY CASE WHEN" in statement for statement in statements)
 
 
 def test_inspection_can_attach_an_optional_private_photo_without_reusing_another_proof(demo):
