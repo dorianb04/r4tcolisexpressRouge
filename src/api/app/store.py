@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     Table,
     UnicodeText,
+    UniqueConstraint,
     create_engine,
     delete,
     event,
@@ -25,6 +26,7 @@ from sqlalchemy.pool import StaticPool
 
 from .emissions import VehicleEnergyProfile, default_energy_profiles
 from .models import PACKING_VERSION, POLICY_VERSION, DailyBudgetRequest
+from .planning_models import PlanningCatalog, ReturnDeclaration, default_planning_catalog
 
 metadata = MetaData()
 lots = Table(
@@ -37,6 +39,21 @@ energy_profiles = Table(
     Column("vehicle_id", String(64), primary_key=True),
     Column("payload", UnicodeText, nullable=False),
 )
+planning_catalogs = Table(
+    "TransportSimulationPlanningCatalogs", metadata,
+    Column("id", String(64), primary_key=True),
+    Column("payload", UnicodeText, nullable=False),
+)
+return_declarations = Table(
+    "TransportSimulationReturns", metadata,
+    Column("id", String(36), primary_key=True),
+    Column("owner", String(100), nullable=False, index=True),
+    Column("lot_id", String(64), nullable=False),
+    Column("reference", String(64), nullable=False),
+    Column("payload", UnicodeText, nullable=False),
+    UniqueConstraint("owner", "lot_id", "reference",
+                     name="UQ_TransportSimulationReturns_Reference"),
+)
 plans = Table(
     "TransportSimulationPlans", metadata,
     Column("id", String(36), primary_key=True),
@@ -47,6 +64,11 @@ plans = Table(
 reservations = Table(
     "TransportSimulationReservations", metadata,
     Column("parcel_id", String(64), primary_key=True),
+    Column("plan_id", String(36), ForeignKey(plans.c.id), nullable=False, index=True),
+)
+return_reservations = Table(
+    "TransportSimulationReturnReservations", metadata,
+    Column("return_id", String(36), ForeignKey(return_declarations.c.id), primary_key=True),
     Column("plan_id", String(36), ForeignKey(plans.c.id), nullable=False, index=True),
 )
 budgets = Table(
@@ -94,10 +116,12 @@ class Store:
         if initialize:
             metadata.create_all(self.engine)
             self.seed_energy_profiles()
+            self.seed_planning_catalog()
 
     def check(self):
         with self.engine.connect() as conn:
-            for table in (plans, reservations, budgets, energy_profiles):
+            for table in (plans, reservations, budgets, energy_profiles,
+                          planning_catalogs, return_declarations, return_reservations):
                 conn.execute(select(next(iter(table.c))).limit(1))
 
     def seed_energy_profiles(self):
@@ -125,6 +149,49 @@ class Store:
         if profile.vehicle_id != vehicle_id:
             raise ValueError("Identifiant de profil energetique incoherent en base.")
         return profile
+
+    def seed_planning_catalog(self):
+        """Insert the existing simulation reference only; never invent fleet assets."""
+        try:
+            with self.engine.begin() as conn:
+                exists = conn.execute(select(planning_catalogs.c.id).where(
+                    planning_catalogs.c.id == "default")).first()
+                if exists is None:
+                    conn.execute(insert(planning_catalogs).values(
+                        id="default", payload=default_planning_catalog().model_dump_json()))
+        except IntegrityError:
+            if self.planning_catalog() is None:
+                raise
+
+    def planning_catalog(self) -> PlanningCatalog | None:
+        with self.engine.connect() as conn:
+            row = conn.execute(select(planning_catalogs.c.payload).where(
+                planning_catalogs.c.id == "default")).first()
+        return PlanningCatalog.model_validate_json(row.payload) if row else None
+
+    def declare_return(self, owner: str, body: ReturnDeclaration) -> dict:
+        data = {"id": str(uuid4()), "declaration": body.model_dump(mode="json"),
+                "source": "operator-declared-simulation", "declared_at": self.audit(
+                    "return-declared", owner)["at"], "simulation": True}
+        try:
+            with self.engine.begin() as conn:
+                conn.execute(insert(return_declarations).values(
+                    id=data["id"], owner=owner, lot_id=body.lot_id, reference=body.reference,
+                    payload=json.dumps(data, ensure_ascii=False)))
+        except IntegrityError as exc:
+            raise Conflict("Reference de retour deja declaree pour ce lot.") from exc
+        return data
+
+    def declared_returns(self, owner: str, lot_id: str) -> list[dict]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(select(return_declarations.c.payload).where(
+                return_declarations.c.owner == owner,
+                return_declarations.c.lot_id == lot_id).order_by(return_declarations.c.id)
+            ).all()
+        data = [json.loads(row.payload) for row in rows]
+        for item in data:
+            ReturnDeclaration.model_validate(item["declaration"])
+        return data
 
     def read_lot(self, identifier: str) -> dict | None:
         with self.engine.connect() as conn:
@@ -177,6 +244,13 @@ class Store:
             reservations.c.parcel_id.in_(selected))).all()
         assigned = sorted(row.parcel_id for row in rows if row.plan_id == data["id"])
         conflicts = sorted(row.parcel_id for row in rows if row.plan_id != data["id"])
+        return_ids = [item["id"] for item in
+                      data["result"].get("automatic", {}).get("returns", [])]
+        return_rows = conn.execute(select(return_reservations).where(
+            return_reservations.c.return_id.in_(return_ids))).all()
+        return_conflicts = sorted(row.return_id for row in return_rows
+                                  if row.plan_id != data["id"])
+        assigned_returns = {row.return_id for row in return_rows if row.plan_id == data["id"]}
         active = data["status"] in ("approved", "loading", "complete")
         budget = self.budget_view(conn.execute(select(budgets).where(*self.budget_key(
             request.get("depot_id", "DEPOT-SIM"),
@@ -202,12 +276,16 @@ class Store:
                              "Reference, plafond et politique fixes a l'ouverture.")
         return {
             "assigned_ids": assigned, "conflicting_ids": conflicts,
-            "reserved": bool(selected) and set(assigned) == selected,
+            "reserved": (bool(selected) and set(assigned) == selected
+                         and assigned_returns == set(return_ids)),
+            "conflicting_return_ids": return_conflicts,
             "budget": budget, "projected_cents": after,
             "rule_checks": [
                 {"id": "assignments", "title": "3. Un colis, un seul plan actif",
-                 "status": "blocked" if conflicts else "passed",
+                 "status": "blocked" if conflicts or return_conflicts else "passed",
                  "detail": ("Colis deja affectes : " + ", ".join(conflicts) if conflicts else
+                            "Retours deja affectes : " + ", ".join(return_conflicts)
+                            if return_conflicts else
                             "Colis reserves pour ce plan." if active and assigned else
                             "Aucun conflit constate ; reservation atomique a la validation. "
                             "Un scenario seul ne reserve rien."),
@@ -260,6 +338,31 @@ class Store:
                 raise Conflict("Plan modifie simultanement : rechargez avant de recalculer le CO2.")
             return self.with_execution(conn, data)
 
+    def save_explanation(self, identifier: str, owner: str, version: int,
+                         explanation: dict) -> dict | None:
+        with self.engine.begin() as conn:
+            row = conn.execute(select(plans.c.payload).where(
+                plans.c.id == identifier, plans.c.owner == owner)).first()
+            if row is None:
+                return None
+            data = json.loads(row.payload)
+            if data["version"] != version:
+                raise Conflict("Plan modifie pendant la generation ; explication non enregistree.")
+            data["explanation"] = explanation
+            data["version"] += 1
+            data["events"].append({
+                **self.audit("planning-explained", owner),
+                "model_deployment": explanation["model_deployment"],
+                "provider_response_id": explanation["provider_response_id"],
+                "source_plan_version": version, "advisory_only": True,
+            })
+            changed = conn.execute(update(plans).where(
+                plans.c.id == identifier, plans.c.owner == owner, plans.c.version == version,
+            ).values(version=data["version"], payload=json.dumps(data, ensure_ascii=False)))
+            if changed.rowcount != 1:
+                raise Conflict("Plan modifie simultanement ; explication non enregistree.")
+            return self.with_execution(conn, data)
+
     @staticmethod
     def audit(action: str, actor: str, parcel_id: str | None = None):
         return {"action": action, "actor": actor, "parcel_id": parcel_id,
@@ -276,7 +379,7 @@ class Store:
         try:
             return self._mutate(identifier, owner, version, action, parcel_id)
         except IntegrityError as exc:
-            raise Conflict("Colis deja reserve par un autre plan : rechargez le scenario. "
+            raise Conflict("Colis ou retour deja reserve par un autre plan : rechargez le scenario. "
                            "Aucun supplement ni chargement confirme.") from exc
 
     def _mutate(self, identifier: str, owner: str, version: int,
@@ -315,6 +418,13 @@ class Store:
                     {"parcel_id": p["id"], "plan_id": identifier}
                     for p in sorted(data["result"]["placements"], key=lambda p: p["id"])
                 ])
+                return_ids = [item["id"] for item in
+                              data["result"].get("automatic", {}).get("returns", [])]
+                if return_ids:
+                    conn.execute(insert(return_reservations), [
+                        {"return_id": item, "plan_id": identifier}
+                        for item in sorted(return_ids)
+                    ])
                 data["status"] = "approved"
             elif action == "cancel":
                 if data["status"] not in ("proposed", "approved") or data["loaded"]:
@@ -328,6 +438,8 @@ class Store:
                     if released.rowcount != 1:
                         raise Conflict("Budget incoherent : annulation non confirmee.")
                     conn.execute(delete(reservations).where(reservations.c.plan_id == identifier))
+                    conn.execute(delete(return_reservations).where(
+                        return_reservations.c.plan_id == identifier))
                 data["status"] = "cancelled"
             elif action == "load":
                 if data["status"] not in ("approved", "loading"):

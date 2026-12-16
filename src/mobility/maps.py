@@ -1,5 +1,90 @@
 import httpx
 from fastapi import HTTPException
+from dataclasses import dataclass
+from datetime import datetime, timezone
+
+
+@dataclass(frozen=True)
+class RoadMatrix:
+    stops: tuple[int, ...]
+    distance_m: tuple[tuple[int, ...], ...]
+    duration_s: tuple[tuple[int, ...], ...]
+    fetched_at: str
+    source: str = "Azure Maps matrix 2025-01-01"
+
+    def tour(self, order: list[int]) -> dict:
+        indices = {stop: index for index, stop in enumerate(self.stops)}
+        visits = [0, *order, 0]
+        if not order or 0 in order or len(set(order)) != len(order):
+            raise ValueError("Ordre de tournee invalide.")
+        segments = []
+        for origin, destination in zip(visits, visits[1:]):
+            i, j = indices[origin], indices[destination]
+            segments.append({
+                "origin_stop": origin, "destination_stop": destination,
+                "distance_m": self.distance_m[i][j], "duration_seconds": self.duration_s[i][j],
+            })
+        return {
+            "source": self.source, "fetched_at": self.fetched_at,
+            "distance_m": sum(segment["distance_m"] for segment in segments),
+            "duration_seconds": sum(segment["duration_seconds"] for segment in segments),
+            "traffic": "historical", "departure_time": None, "travel_mode": "truck",
+            "segments": segments,
+        }
+
+
+def parse_matrix(body: dict, stops: tuple[int, ...]) -> RoadMatrix:
+    size = len(stops)
+    cells = {}
+    for cell in body["properties"]["matrix"]:
+        origin, destination = cell["originIndex"], cell["destinationIndex"]
+        distance = cell["distanceInMeters"]
+        duration = cell["durationInSeconds"]
+        if (cell["statusCode"] != 200 or type(origin) is not int
+                or type(destination) is not int or not 0 <= origin < size
+                or not 0 <= destination < size or type(distance) is not int
+                or type(duration) is not int or distance < 0 or duration < 0
+                or (origin, destination) in cells):
+            raise ValueError("Matrice routiere incomplete ou invalide.")
+        cells[origin, destination] = (distance, duration)
+    if len(cells) != size * size:
+        raise ValueError("Matrice routiere incomplete.")
+    return RoadMatrix(
+        stops=stops, fetched_at=datetime.now(timezone.utc).isoformat(),
+        distance_m=tuple(tuple(cells[i, j][0] for j in range(size)) for i in range(size)),
+        duration_s=tuple(tuple(cells[i, j][1] for j in range(size)) for i in range(size)),
+    )
+
+
+def matrix(client_id: str, stops: list[dict]) -> RoadMatrix:
+    """One bounded, authenticated provider call; never a geodesic road substitute."""
+    if not client_id:
+        raise HTTPException(503, "Acces Azure Maps non configure pour le calcul automatique.")
+    if not 2 <= len(stops) <= 10 or len({stop["stop"] for stop in stops}) != len(stops):
+        raise ValueError("Calcul automatique borne a dix points uniques, depot inclus.")
+    coordinates = [[stop["longitude"], stop["latitude"]] for stop in stops]
+    body = {
+        "type": "FeatureCollection", "travelMode": "truck",
+        "traffic": "historical", "departAt": "any", "optimizeRoute": "fastest",
+        "features": [
+            {"type": "Feature", "geometry": {"type": "MultiPoint", "coordinates": coordinates},
+             "properties": {"pointType": kind}}
+            for kind in ("origins", "destinations")
+        ],
+    }
+    try:
+        with httpx.Client(timeout=10) as client:
+            response = client.post(
+                "https://atlas.microsoft.com/route/matrix",
+                params={"api-version": "2025-01-01"},
+                headers={**azure_headers(client_id), "Content-Type": "application/geo+json"},
+                json=body,
+            )
+            response.raise_for_status()
+            return parse_matrix(response.json(), tuple(stop["stop"] for stop in stops))
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(502, "Matrice Azure Maps indisponible ou incomplete ; "
+                            "aucun trajet de remplacement invente.") from exc
 
 
 def azure_headers(client_id):

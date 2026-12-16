@@ -16,10 +16,11 @@ export function CarbonPanel({ plan, busy, onEstimate }: {
     estimate?.distance_method === "operator-round-trip" ? "manual" : "auto");
   const [distance, setDistance] = useState(estimate?.total_distance_km ?? "");
   const estimated = estimate?.status === "estimated";
+  const automaticMethod = plan.result.automatic ? "azure-maps-matrix" : "geographic-road-uplift";
   const pendingChanges = estimated && (method === "manual"
     ? estimate.distance_method !== "operator-round-trip"
       || Number(distance) !== Number(estimate.total_distance_km)
-    : estimate.distance_method !== "geographic-road-uplift");
+    : estimate.distance_method !== automaticMethod);
 
   return <section className="panel carbon-panel" aria-label="Simulation CO2 du chargement">
     <div className="route-heading"><div><h3><Leaf size={17} /> Carburant et impact carbone du départ</h3>
@@ -39,7 +40,8 @@ export function CarbonPanel({ plan, busy, onEstimate }: {
     }}>
       <div><label htmlFor="carbon-distance-method">Distance de tournée</label>
         <select id="carbon-distance-method" value={method} disabled={busy} onChange={event => setMethod(event.target.value as "auto" | "manual")}>
-          <option value="auto">Estimer avec les arrêts du chargement</option>
+          <option value="auto">{plan.result.automatic ? "Distances routières archivées du plan"
+            : "Estimer avec les arrêts du chargement"}</option>
           <option value="manual">Utiliser un kilométrage connu</option>
         </select></div>
       {method === "manual" && <div>
@@ -51,7 +53,10 @@ export function CarbonPanel({ plan, busy, onEstimate }: {
       <button className="secondary" disabled={busy} type="submit"><RotateCcw size={15} />{busy ? "Calcul…" : "Recalculer l’impact"}</button>
     </form>
     {pendingChanges && <p role="status" className="carbon-warning">Saisie non appliquée : les chiffres affichés restent ceux de l’estimation enregistrée. Recalculez l’impact pour les mettre à jour.</p>}
-    <p id="carbon-distance-help" className="field-note">Seul le kilométrage réellement connu est à saisir si nécessaire. Sinon le programme estime les segments entre les arrêts retenus et le retour, puis majore de 25 % la distance géographique. Cette hypothèse ne remplace pas un trajet routier vérifié ; aucun appel Maps ni repli silencieux n’est effectué. Les changements de véhicule ou de chargement imposent un nouveau plan et une nouvelle estimation.</p>
+    <p id="carbon-distance-help" className="field-note">{plan.result.automatic
+      ? "Sans saisie, le calcul réutilise la matrice Azure Maps archivée avec cette proposition, retour inclus, sans majoration géographique. Un nouveau plan est nécessaire pour actualiser le trajet."
+      : "Sans saisie, le programme majore de 25 % la distance géographique entre arrêts et retour : hypothèse de simulation, pas un trajet routier vérifié."}
+      {" "}Un kilométrage connu peut être saisi explicitement. Aucun appel Maps ni repli silencieux n’est effectué par ce recalcul.</p>
 
     <details className="carbon-method"><summary>Profil véhicule en base et méthode de calcul</summary>
       {profile ? <>
@@ -68,13 +73,16 @@ export function CarbonPanel({ plan, busy, onEstimate }: {
         <ul>{estimate.limitations.map(item => <li key={item}>{item}</li>)}</ul></>}
     </details>
     {estimate && estimate.segments.length > 0 && <details className="carbon-method">
-      <summary>Segments estimés, y compris le retour à vide</summary>
-      <div className="table-wrap"><table><caption>Distance indicative entre arrêts, pas un itinéraire routier vérifié</caption>
+      <summary>Segments estimés, retour au dépôt compris</summary>
+      <div className="table-wrap"><table><caption>{estimate.distance_method === "azure-maps-matrix"
+        ? "Distances routières issues de la matrice Azure Maps archivée"
+        : "Distance indicative entre arrêts, pas un itinéraire routier vérifié"}</caption>
         <thead><tr><th>Départ</th><th>Arrivée</th><th>km estimés</th><th>Colis à bord</th></tr></thead>
         <tbody>{estimate.segments.map((segment, index) => <tr key={index}>
           <td>{segment.origin_stop === 0 ? "Dépôt" : `Arrêt ${segment.origin_stop}`}</td>
           <td>{segment.destination_stop === 0 ? "Dépôt" : `Arrêt ${segment.destination_stop}`}</td>
-          <td>{carbonNumber(segment.km)}</td><td>{segment.empty ? "Retour à vide — compté" : segment.parcel_count}</td>
+          <td>{carbonNumber(segment.km)}</td><td>{segment.empty ? "Retour à vide — compté"
+            : `${segment.parcel_count} livraison(s)${segment.return_count ? ` + ${segment.return_count} retour(s)` : ""}`}</td>
         </tr>)}</tbody></table></div>
     </details>}
   </section>;

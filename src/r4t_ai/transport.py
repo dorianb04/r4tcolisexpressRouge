@@ -20,11 +20,12 @@ def default_credential():
 
 
 class AzureTransport:
-    def __init__(self, credential=None, session=None):
+    def __init__(self, credential=None, session=None, *, timeout=(10, 90)):
         if credential is None:
             credential = default_credential()
         self.credential = credential
         self.session = session or requests.Session()
+        self.timeout = timeout
 
     def request(
         self, method: str, url: str, *, scope: str, json=None, params=None, if_match=None,
@@ -55,7 +56,7 @@ class AzureTransport:
                 headers=headers,
                 json=json,
                 params=params,
-                timeout=(10, 90),
+                timeout=self.timeout,
                 allow_redirects=False,
             )
             if response.is_redirect:

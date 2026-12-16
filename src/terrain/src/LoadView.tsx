@@ -11,11 +11,12 @@ interface Props {
   loaded: string[];
   selected?: string;
   onSelect: (id: string) => void;
+  returnBay?: { x: number; y: number; z: number; length: number; width: number; height: number };
 }
 
 // Orthographic projection uses every physical coordinate, including elevation.
 // SVG keeps this usable on mobile without WebGL, external assets or a GPU.
-export function LoadView({ vehicle, placements, loaded, selected, onSelect }: Props) {
+export function LoadView({ vehicle, placements, loaded, selected, onSelect, returnBay }: Props) {
   const [azimuth, setAzimuth] = useState(35);
   const [elevation, setElevation] = useState(28);
   const [layer, setLayer] = useState("all");
@@ -145,6 +146,15 @@ export function LoadView({ vehicle, placements, loaded, selected, onSelect }: Pr
           <polygon key={other.box.id} points={other.points} fill="black" />)}
       </mask>)}</defs>
       <polygon points={poly(corners.slice(0, 4))} fill="#e5eade" stroke="#a9b79e" strokeWidth="1" />
+      {returnBay && <g aria-label="Zone vide réservée aux retours">
+        <title>Compartiment retours : vide au départ, à conserver libre pendant les livraisons.</title>
+        <polygon points={poly([[returnBay.x, returnBay.y, 0],
+          [length, returnBay.y, 0], [length, width, 0], [returnBay.x, width, 0]])}
+          fill="#ead4b0" stroke="#9d6d29" strokeWidth="1" strokeDasharray="3 2" />
+        <text x={project([length / 2, returnBay.y + returnBay.width / 2, 0])[0]}
+          y={project([length / 2, returnBay.y + returnBay.width / 2, 0])[1]}
+          textAnchor="middle" fill="#79501d" fontSize="7">RÉSERVE RETOURS</text>
+      </g>}
       {outline.map(([a, b]) => <line key={`back-${a}-${b}`}
         x1={projected[a][0]} y1={projected[a][1]} x2={projected[b][0]} y2={projected[b][1]}
         stroke="#9eaf95" strokeWidth=".7" strokeDasharray="3 3" opacity=".8" />)}

@@ -78,6 +78,7 @@ test("portal opens the workshop in the same tab without transmitting its session
 test("preparation explains each prerequisite and protects an uncalculated draft on return", async ({ page }) => {
   const link = await openFromPortal(page);
   await link.click();
+  await page.locator("details.preparation > summary").click();
   const calculate = page.getByRole("button", { name: "Calculer le chargement" });
   await expect(calculate).toBeDisabled();
   await expect(page.locator("#calculation-hint")).toContainText("simulez la connexion");

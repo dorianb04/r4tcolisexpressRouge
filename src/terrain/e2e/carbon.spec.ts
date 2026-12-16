@@ -4,6 +4,7 @@ test("vehicle profile drives the CO2 tab, primary impact and saved mileage", asy
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/");
+  await page.locator("details.preparation > summary").click();
   await page.getByRole("button", { name: "Simuler la connexion", exact: true }).click();
   await page.getByRole("button", { name: "Récupérer les commandes", exact: true }).click();
   const created = page.waitForResponse(response => response.url().endsWith("/api/plans")

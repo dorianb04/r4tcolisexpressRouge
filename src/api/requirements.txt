@@ -7,4 +7,5 @@ azure-identity==1.27.1
 pyodbc==5.5.0
 msal>=1.40,<2
 httpx>=0.28,<1
+ortools==9.14.6206
 -r ../r4t_ai/requirements.txt
