@@ -10,7 +10,7 @@ directory visibility. No addresses, schema changes or inferred grants are used.
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import Column, Integer, MetaData, String, Table, Unicode, cast, func, select
+from sqlalchemy import Column, Integer, MetaData, String, Table, Unicode, cast, func, select, true
 from sqlalchemy.exc import SQLAlchemyError
 
 from parcel_core.access import get_parcel, visible_parcels
@@ -113,7 +113,7 @@ class BusinessData:
                     {"id": item.id, "reason": item.reason, "source": item.source}
                     for item in session.scalars(
                         select(Constraint).where(
-                            Constraint.parcel_id == resource_id, Constraint.active.is_(True),
+                            Constraint.parcel_id == resource_id, Constraint.active == true(),
                         ).order_by(Constraint.id)
                     )
                 ]

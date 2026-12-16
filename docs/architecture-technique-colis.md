@@ -146,6 +146,7 @@ Pré-requis : Python 3.12. Depuis la racine du dépôt, sous PowerShell :
 
 ```powershell
 python -m pip install -r src\parcel_core\requirements.txt
+python -m pip install -r src\r4t_rules\requirements.txt
 python tools\run_parcel_demo.py --port 8080
 ```
 
@@ -174,10 +175,86 @@ Protéger ce fichier ; ne pas le joindre à une issue ou à un message public.
 Les clients/expéditeurs ne voient que `DEMO-001`, l'atelier le
 dépôt de test, le chauffeur sa tournée et ses transferts attendus. Les profils
 Tour et Support ont une vue globale ; Support n'a pas les actions de décision.
+Cette vue historique ne confère pas d'accès global aux nouvelles files privées :
+réclamations, avis d'indemnité et qualité exigent des habilitations explicites.
+Le seed local par défaut accorde aux seuls profils fictifs Tour/Support le dépôt
+`DEMO-TOURS` ; aucun grant supplémentaire en environnement non local ou lorsque
+des bindings, même vides, sont fournis. Le client reste limité à `DEMO-001`.
 L'ancien fournisseur JWT fictif reste accessible avec `--auth-mode demo`.
 Les raccourcis du mode SQL n'émettent pas ces JWT : ils créent des sessions opaques
 avec les mêmes comptes que le formulaire normal. Tous les raccourcis sont
 réservés au lanceur loopback ; les portails déployés ne les montent jamais.
+
+### Incréments locaux réception, support, indemnité et qualité
+
+Sur la branche d'intégration nocturne, pas encore publiée/déployée, les sections
+suivantes complètent le portail existant. Ce sont des sous-parcours partiels ;
+les [preuves datées et limites](matrice-processus-ia.md) et le
+[statut unique d'exploitation](exploitation.md#7-orchestration-locale-après-le-bilan)
+précisent la révision réellement vérifiée.
+
+| Profil / section | Parcours et limite |
+|---|---|
+| Atelier ou Tour — Réception dépôt | Ouvrir la section repliée, figer dépôt/fenêtre/attendus, réceptionner par les commandes colis habituelles, puis clôturer après fin de fenêtre. Une réception tardive reste possible et rend l'instantané périmé sans le réécrire. Poids/contrôles restent inconnus. |
+| Client — Réclamation de retard, puis Support/Tour — Instruction | Une réclamation exige les conditions de retard du dossier, pas un dossier artificiellement ouvert par le support. Attribution, faits, revue distincte, communication simulée, confirmation du seul demandeur et clôture factuelle ne valent jamais indemnisation. Une base fraîche standard contient des échéances futures : une file vide est normale. |
+| Support/Tour — Avis d'indemnité dans la réclamation | Les données manquantes restent explicites. Les hypothèses sont simulées, l'avis privé est audité et devient périmé si les faits changent. Prix, profil ou exclusions absents ne sont pas remplacés par des valeurs financières par défaut. Aucun paiement. |
+| Support/Tour — Qualité | Ouvrir la section et déclarer un écart sourcé ; définir action et critère avant exécution. Action et vérification exigent une référence événement/preuve serveur du même colis, non une pièce déclarative inventée. Le contrôleur distinct vérifie puis peut clore ; échec et récurrence permettent réévaluation. Aucun confinement ni levée de blocage. |
+| Tous — Réseau / CO₂ | Lien local `/network`, demande et facteurs fictifs versionnés, trois scénarios. Comparatifs bloqués si référence ou alternative non admissible ; aucune économie réelle ou certification annoncée. |
+
+Une réception autorisée crée une référence événement utilisable dans le contrôle
+qualité. Un constat d'action terminé ne prouve pas automatiquement l'efficacité :
+celle-ci reste une déclaration humaine distincte, sourcée et auditée. Changer de
+profil efface les détails privés du DOM ; masquer un panneau seul ne serait pas
+un contrôle d'accès. Les droits et transitions sont aussi vérifiés par le serveur.
+
+### Navigation commune vers l'Atelier
+
+Le portail commun propose aussi une entrée **Atelier de chargement et CO₂** aux
+profils Atelier, Chauffeur et Superviseur connectés si `R4T_LOADING_WORKSHOP_URL`
+est configurée. Terraform la renseigne avec l'URL de `loading-web` lorsque
+l'Atelier existant est activé ; aucune nouvelle application n'est créée pour ce
+lien. URL HTTPS obligatoire (HTTP loopback permis en local seulement), sans
+identifiant, requête ni fragment. L'ouverture dans une nouvelle fenêtre ne
+transfère aucun jeton ; l'Atelier conserve sa propre vérification de connexion
+et d'habilitation. Sans URL, ou après déconnexion/changement vers un autre
+profil, l'entrée et sa destination sont retirées. Ce lien ne déploie pas l'Atelier.
+
+### Scénario hackathon reproductible, strictement local
+
+L'option suivante prépare quatre colis **entièrement fictifs** et des preuves
+locales isolées pour les parcours ci-dessus, sans manipulations SQL manuelles,
+appel Foundry/Maps ni accès cloud. Depuis la racine du dépôt :
+
+```powershell
+python tools\run_parcel_demo.py --scenario hackathon --database .local\hackathon-20261216-neuf.db --auth-mode demo --port 8080
+```
+
+Choisir un **nom de base inexistant à chaque nouvelle démonstration**. Le lanceur
+refuse une base, un sidecar SQLite ou un répertoire `<database>.proofs` déjà
+présent ; il ne reprend, n'efface et ne remet à zéro aucune donnée existante.
+Les preuves sont privées dans ce répertoire associé. Les dates sont calculées
+relativement au lancement ; le terminal annonce les références et hypothèses.
+`--auth-mode demo` utilise uniquement les profils fictifs loopback, sans fichier
+de mots de passe. Omettre cette option conserve le mode password et les comptes
+locaux privés habituels ; sans `--scenario`, les trois colis et la base historiques
+restent inchangés. Cette option ne doit jamais être utilisée comme une migration
+ou un fournisseur d'identité cloud.
+
+| Étape de présentation | Actions et résultat attendu |
+|---|---|
+| Client — `DEMO-001` | Le seul colis visible est livré fictivement, avec preuve locale, mais après sa date SLA. Ouvrir le dossier et **Demander une indemnisation** ; la demande n'est pas précréée à la place du client. L'ETA de référence reste distincte de l'échéance contractuelle. |
+| Support — instruction P15/P16 | Ouvrir **Instruire la réclamation**. Calculer l'avis avec les champs vides : **Incomplet**, pas un montant nul. Pour un scénario conditionnel : prix **803 centimes**, expéditeur Entreprise, destinataire Particulier, grand compte Non, volume **0 explicite**, payeur Expéditeur, exclusions Aucune **hypothèse simulée**. Résultat illustratif : **4,02 € conditionnels** ; les faits financiers restent incomplets. Aucun accord ni paiement. |
+| Support/Tour/Client — volet factuel P15 | Support attribue et prépare les faits ; le Superviseur distinct examine ; Support communique en simulation ; le demandeur Client confirme l'information/livraison ; Support peut clore le seul volet factuel si tous les garde-fous sont satisfaits. L'indemnisation reste une décision humaine séparée. |
+| Atelier — réception P06 | Ouvrir le manifeste `5e06cda9-6e72-5e71-80dc-0bc441005a75` : `DEMO-002` reçu, `DEMO-003` absent, `DEMO-004` inattendu. Clôturer, puis ouvrir `DEMO-003` et **Réceptionner** : réception acceptée et ancien instantané périmé, non réécrit. |
+| Support/Tour — qualité P22 | Déclarer un écart sur `DEMO-002`, déjà bloqué pour anomalie synthétique. La création UI capture le colis serveur v3 ; ensuite définir hypothèse, action et critère, puis enregistrer l'action avec l'événement d'inspection `32b069ef-3439-5e23-9897-1909a3eeee97` proposé. Le Superviseur distinct contrôle sur la preuve proposée ; **Inconnu** ne démontre pas l'efficacité. Un succès déclaré puis une clôture locale ne lèvent jamais le blocage avarie. Aucun contrôle réussi n'est préparé automatiquement. |
+| Réseau / CO₂ — P23 | Ouvrir `/network`, comparer les trois scénarios synthétiques ; réduire la capacité à 900 kg et constater les comparatifs **Non comparable** pour les options non admissibles. |
+
+Le résumé P16 distingue désormais prix **hypothétique**, montant **conditionnel**
+et décision humaine. La sortie originale du moteur reste disponible, inchangée,
+dans un audit technique **replié et explicitement non autoritatif** : ses
+formulations génériques sur un prix facturé ou un versement ne valent ni facture,
+prix validé, droit acquis, avis client ou ordre de paiement. Après changement de
+version du JavaScript, forcer l'actualisation du navigateur avant la présentation.
 
 Sur mobile, la navigation distingue « Mes colis », « Dossier » et, pour Tour ou
 Support, « Tournées ». Le dossier met en avant la prochaine opération et replie
@@ -220,6 +297,24 @@ Foundry existant ; aucun agent ou déploiement de modèle supplémentaire n'est 
 Ce circuit ne fait pas passer une session SQL pour Entra et n'ouvre pas `/ai`/OBO.
 En dev Azure, `R4T_DEMO_GALLERY=true` active les quatre visuels publics
 strictement synthétiques ; les raccourcis de connexion restent absents du cloud.
+
+### Comparateur réseau public dans le portail dev
+
+Le même portail propose `/network` et GET/POST `/network-demo/comparison` en
+environnement `local` ou `dev`, sans nouvelle application. Les trois images
+persona embarquent `r4t_network` ; le lien du portail suit la configuration
+serveur. Les autres environnements n'importent ni n'exposent ces routes.
+
+Cet exercice est **public et entièrement synthétique**, distinct de l'Atelier
+de chargement authentifié : trois scénarios figés, cinq paramètres bornés,
+aucun import de colis, accès SQL/Fabric, écriture métier ou transfert de jeton.
+Les alternatives non admissibles restent non comparables, sans gain affiché.
+Les données métier et estimations de l'Atelier restent dans Fabric ; les photos
+privées restent dans Blob Azure, référencées par les données Fabric.
+La version cloud ne lit et n'enregistre aucun historique de décision dans le
+navigateur. La consignation fictive historique est limitée à l'exercice local ;
+elle ne constitue jamais une approbation métier. Aucun nouvel endpoint de
+persistance n'est créé pour cette simulation publique.
 
 ### Retard client et suivi pendant l'acheminement
 
@@ -526,3 +621,71 @@ publiés est signalée sans conserver leurs coordonnées. Ce n'est pas une purge
 la fin de chaque tournée et doit être challengée avec les coachs. Les preuves et le
 journal métier ont un cycle différent ; ne pas les purger comme des positions GPS.
 Le démonstrateur utilise uniquement des données synthétiques.
+
+## Atelier de chargement React : estimation carburant et CO₂e
+
+L'Atelier (`src/terrain`, API `src/api/app`) possède un onglet **CO₂** à côté
+du trajet et un indicateur d'impact visible au-dessus des onglets. Ce raccordement
+est distinct du comparateur de trois réseaux fictifs P23 du portail :
+il estime uniquement le départ du véhicule sélectionné et les colis réellement
+retenus par le calculateur de chargement, sans comparaison de gains.
+
+Les nouveaux paramètres liés au véhicule sont persistés dans
+`TransportSimulationVehicleEnergyProfiles` : identifiant du catalogue, énergie,
+consommation moyenne en L/100 km, facteur en kgCO₂e/L, périmètre, provenance,
+statut d'hypothèse et version. Les profils initiaux sont **des hypothèses
+génériques de simulation**, pas des fiches constructeur : fourgon diesel B7
+10 L/100 km, compact diesel B7 7 L/100 km, facteur indicatif de 3,10 kgCO₂e/L
+amont et combustion inclus. Ce facteur reste à confirmer dans Base Empreinte
+pour un usage réel. Il n'est jamais additionné une seconde fois à une émission
+de combustion. Les dimensions et capacités de chargement restent celles du
+catalogue serveur existant ; elles ne sont pas réinterprétées par ce calcul.
+
+À la création du plan, le programme estime la distance entre les arrêts retenus
+dans leur ordre, inclut le retour à vide au dépôt, puis applique un coefficient
+géographique de 1,25 explicitement affiché. **Ce n'est pas une distance routière
+Azure Maps**, ni un repli après échec Maps. Le coefficient est une hypothèse,
+pas une caractéristique du véhicule. Si un kilométrage routier est connu,
+l'opérateur peut saisir ce seul total **aller et retour compris** dans l'onglet.
+Sans coordonnées exploitables, la distance est à compléter, pas nulle.
+La saisie manuelle n'invente pas de ventilation chargé/vide.
+
+Formules décimales sans arrondi intermédiaire :
+`litres = km × consommation / 100` ;
+`kgCO₂e = litres × facteur`. Affichage arrondi à trois décimales.
+Pas de coefficient inventé selon chauffeur, météo ou taux de remplissage.
+Ralenti, réfrigération, fabrication, entrepôt et robot sont exclus.
+Les colis non retenus restent dénombrés : leurs futurs transports sont hors
+périmètre ; aucune économie à service équivalent n'est déduite d'un camion
+moins émetteur mais moins chargé.
+
+L'estimation et le profil utilisé sont des instantanés persistés dans le plan.
+`POST /api/plans/{id}/emissions` attend sa version et, facultativement,
+`total_distance_km`. L'identité et la propriété du plan sont vérifiées avant
+lecture du profil. Le navigateur ne fournit jamais les facteurs.
+Un recalcul incrémente la version de manière concurrente contrôlée et ajoute
+une entrée au journal (acteur, version du calcul/profil, méthode et distance) ;
+il ne réserve pas de colis, ne modifie pas le chargement, le budget ou les SLA.
+Relire un plan ne recalcule pas silencieusement son ancienne estimation.
+Profil absent/invalide, coordonnées absentes et erreur de stockage sont
+explicitement distingués ; aucun résultat zéro de remplacement.
+
+**Initialisation additive, avec l'identité de déploiement autorisée uniquement :**
+
+```powershell
+$env:PYTHONPATH = "src\api;src"
+# R4T_SIMULATION_DB_URL : connexion existante autorisée, jamais un secret dans git.
+python -m app.init_store
+```
+
+Cette commande crée les tables de simulation manquantes et insère les deux profils
+si absents, sans écraser un profil déjà configuré. L'identité runtime cloud
+ne crée et ne peuple aucune table. `src/api/schema.sql` inclut aussi le DDL
+additif ; le DDL seul ne peuple pas les profils, l'initialiseur explicite reste
+nécessaire. `/readyz` vérifie la présence de la table.
+Un nouveau véhicule de catalogue doit recevoir un profil documenté en base ;
+aucune route publique de modification des profils n'est ajoutée.
+
+Le schéma et les profils ont été appliqués uniquement à la base locale ignorée
+`.local/loading-carbon.db`. **Aucune migration, donnée ou image cloud n'a été
+modifiée pour ce raccordement.** Suivi du déploiement dans le hub d'exploitation.

@@ -7,7 +7,7 @@ from typing import Literal
 
 from fastapi import HTTPException, Request, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import select, true
 
 from parcel_core.access import get_parcel, require_warehouse
 from parcel_core.app import Caller, Database, create_app, logger
@@ -23,7 +23,7 @@ from parcel_core.database import (
     Transfer,
     now,
 )
-from parcel_core.journey import delay_basis
+from parcel_core.journey import delay_basis, receipt_destination
 from r4t_ai.damage_pilot import PROMPT_VERSION, DamageVision, Observation, VisionUnavailable
 from r4t_ai.transport import AzureTransport
 
@@ -101,7 +101,7 @@ def apply_command(session, principal, parcel_id, command):
         if (
             prior.parcel_id != parcel_id
             or prior.actor != principal.subject
-            or prior.data != payload
+            or {k: v for k, v in prior.data.items() if k != "_receipt_warehouse"} != payload
         ):
             raise HTTPException(409, "Identifiant d'événement déjà utilisé pour une autre commande")
         return {"id": prior.id, "version": parcel.version, "duplicate": True}
@@ -145,24 +145,26 @@ def apply_command(session, principal, parcel_id, command):
         if expected != command.condition:
             raise HTTPException(422, "Le constat ne correspond pas à l'analyse présentée")
     blocked = session.scalars(
-        select(Constraint).where(Constraint.parcel_id == parcel_id, Constraint.active.is_(True))
+        select(Constraint).where(Constraint.parcel_id == parcel_id, Constraint.active == true())
     ).all()
     if blocked and command.action in {"release", "load", "deliver"}:
         raise HTTPException(409, "Opération interdite : blocage actif")
     if parcel.stage in {"Livré", "Retourné"} and command.action != "return":
         raise HTTPException(409, "Parcours terminé")
-    open_transfer = session.scalar(
+    pending_transfers = session.scalars(
         select(Transfer).where(Transfer.parcel_id == parcel_id, Transfer.received_at.is_(None))
-    )
+    ).all()
+    if len(pending_transfers) > 1:
+        raise HTTPException(409, "Plusieurs remises ouvertes : réconciliation requise")
+    open_transfer = pending_transfers[0] if pending_transfers else None
     if command.action == "receive":
-        if parcel.truck or (parcel.stage != "Prise en charge" and not open_transfer):
-            raise HTTPException(409, "Aucune réception attendue")
+        destination = receipt_destination(parcel, pending_transfers)
+        if destination is None:
+            raise HTTPException(409, "Aucune réception atelier attendue à cette étape")
+        require_warehouse(session, principal, destination)
         if open_transfer:
-            require_warehouse(session, principal, open_transfer.destination)
             parcel.warehouse = open_transfer.destination
             open_transfer.received_at = occurred
-        else:
-            require_warehouse(session, principal, parcel.warehouse)
         parcel.stage, parcel.holder = "Préparation", parcel.warehouse
         parcel.condition = "Non contrôlé"
     elif command.action == "inspect":
@@ -288,6 +290,8 @@ def apply_command(session, principal, parcel_id, command):
             case.status = "Résolu"
             case.next_action = "Retour réceptionné ; interdiction de remise conservée"
     parcel.version += 1
+    if command.action == "receive":
+        payload["_receipt_warehouse"] = parcel.warehouse
     session.add(
         ParcelEvent(
             id=str(command.event_id),
@@ -309,8 +313,53 @@ class Instruction(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
 
 
+def open_delay_claim(session, principal, parcel_id):
+    principal.require("Client", "Sender")
+    parcel = get_parcel(session, principal, parcel_id, lock=True)
+    case_id = f"claim-delay-{parcel_id}"
+    existing = session.get(ExceptionCase, case_id)
+    if existing:
+        return {"id": existing.id, "status": existing.status, "duplicate": True}
+    position = session.scalar(
+        select(Position).where(Position.tour == parcel.tour)
+        .order_by(Position.occurred_at.desc())
+    ) if parcel.tour else None
+    events = session.scalars(
+        select(ParcelEvent).where(ParcelEvent.parcel_id == parcel_id)
+        .order_by(ParcelEvent.occurred_at, ParcelEvent.id)
+    ).all()
+    basis = delay_basis(parcel, position, events)
+    if not basis:
+        raise HTTPException(409, "Aucun retard documenté ; contactez le support si nécessaire")
+    session.add(ExceptionCase(
+        id=case_id, parcel_id=parcel_id, kind="Indemnisation",
+        owner="Support", status="À instruire",
+        next_action=(
+            "Vérifier le délai contractuel, les exclusions et le payeur du transport ; "
+            "aucun remboursement automatique"
+        ),
+        due_at=now() + timedelta(days=1),
+    ))
+    session.add(ParcelEvent(
+        id=case_id, parcel_id=parcel_id, action="delay-claim", actor=principal.subject,
+        occurred_at=now(), data={"basis": basis, "advisory_only": True},
+    ))
+    emit(session, "delay.claim.requested", {"parcel_id": parcel_id, "case_id": case_id})
+    session.commit()
+    return {"id": case_id, "status": "À instruire", "duplicate": False}
+
+
 def build_app(settings=None, engine=None):
     app = create_app("operations", settings, engine)
+    from operations.claim_advisory import router as advisory_router
+    from operations.claims import router as claims_router
+    from operations.quality import router as quality_router
+    from operations.receipts import router as receipts_router
+
+    app.router.routes.extend(claims_router.routes)
+    app.router.routes.extend(advisory_router.routes)
+    app.router.routes.extend(receipts_router.routes)
+    app.router.routes.extend(quality_router.routes)
     settings = app.state.settings
     app.state.vision = (
         DamageVision(AzureTransport(), settings.vision_endpoint, settings.vision_deployment)
@@ -323,39 +372,7 @@ def build_app(settings=None, engine=None):
 
     @app.post("/operations/parcels/{parcel_id}/delay-claim")
     def request_delay_claim(parcel_id: str, principal: Caller, session: Database):
-        principal.require("Client", "Sender")
-        parcel = get_parcel(session, principal, parcel_id, lock=True)
-        case_id = f"claim-delay-{parcel_id}"
-        existing = session.get(ExceptionCase, case_id)
-        if existing:
-            return {"id": existing.id, "status": existing.status, "duplicate": True}
-        position = session.scalar(
-            select(Position).where(Position.tour == parcel.tour)
-            .order_by(Position.occurred_at.desc())
-        ) if parcel.tour else None
-        events = session.scalars(
-            select(ParcelEvent).where(ParcelEvent.parcel_id == parcel_id)
-            .order_by(ParcelEvent.occurred_at, ParcelEvent.id)
-        ).all()
-        basis = delay_basis(parcel, position, events)
-        if not basis:
-            raise HTTPException(409, "Aucun retard documenté ; contactez le support si nécessaire")
-        session.add(ExceptionCase(
-            id=case_id, parcel_id=parcel_id, kind="Indemnisation",
-            owner="Support", status="À instruire",
-            next_action=(
-                "Vérifier le délai contractuel, les exclusions et le payeur du transport ; "
-                "aucun remboursement automatique"
-            ),
-            due_at=now() + timedelta(days=1),
-        ))
-        session.add(ParcelEvent(
-            id=case_id, parcel_id=parcel_id, action="delay-claim", actor=principal.subject,
-            occurred_at=now(), data={"basis": basis, "advisory_only": True},
-        ))
-        emit(session, "delay.claim.requested", {"parcel_id": parcel_id, "case_id": case_id})
-        session.commit()
-        return {"id": case_id, "status": "À instruire", "duplicate": False}
+        return open_delay_claim(session, principal, parcel_id)
 
     @app.post("/operations/parcels/{parcel_id}/proofs/{proof_id}/assessment")
     def assess_photo(
@@ -454,7 +471,7 @@ def build_app(settings=None, engine=None):
         principal.require("Tour")
         parcel = get_parcel(session, principal, parcel_id, lock=True)
         if not session.scalar(
-            select(Constraint).where(Constraint.parcel_id == parcel_id, Constraint.active.is_(True))
+            select(Constraint).where(Constraint.parcel_id == parcel_id, Constraint.active == true())
         ):
             raise HTTPException(409, "Aucun blocage à traiter")
         event_id = f"return-{parcel_id}"

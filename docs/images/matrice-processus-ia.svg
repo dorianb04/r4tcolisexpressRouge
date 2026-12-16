@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1440" viewBox="0 0 1400 1440" role="img" aria-labelledby="title description">
+<title id="title">R4T — Impact, effort et preuves métier</title>
+<desc id="description">24 processus spécifiés en brouillon. 0 parcours complet vérifié, 12 sous-parcours exercés, 0 partiels à recetter, 12 parcours non démontrés. 8 contours violets indiquent des recommandations indépendantes.</desc>
+<rect width="1400" height="1440" fill="#FFFFFF"/>
+<text x="50" y="59.5" font-family="Arial,sans-serif" font-size="30" fill="#0F172A" font-weight="700" text-anchor="start">R4T · Où réinventer le métier avec l&#x27;IA ?</text>
+<text x="50" y="97.0" font-family="Arial,sans-serif" font-size="19" fill="#475569" font-weight="400" text-anchor="start">24 processus · spécifications MOA/MOE rédigées, non approuvées</text>
+<text x="50" y="129.0" font-family="Arial,sans-serif" font-size="16" fill="#64748B" font-weight="400" text-anchor="start">Revue du 16/12/2026 · 06:04 +0100 · code local et preuves datées des sessions</text>
+<rect x="50" y="150" width="1300" height="40" rx="12" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="70" y="176.5" font-family="Arial,sans-serif" font-size="18" fill="#1E40AF" font-weight="700" text-anchor="start">0 complet vérifié   /   12 partiels exercés   /   0 partiels à recetter   /   12 parcours non démontrés</text>
+<rect x="90" y="210" width="600" height="480" rx="12" fill="#FAFBFE" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="110" y="243.0" font-family="Arial,sans-serif" font-size="19" fill="#0F172A" font-weight="700" text-anchor="start">LEVIERS IMMÉDIATS</text>
+<text x="110" y="271.0" font-family="Arial,sans-serif" font-size="15" fill="#64748B" font-weight="400" text-anchor="start">Impact fort · effort limité</text>
+<g><title>Mise à jour S3 du 16/12 à 00:18 : portail à six rôles, client limité à son colis et alerte après bouchon simulé exercés localement. Aucun déploiement métier Azure/Fabric, Entra réel ou notification externe vérifiés.</title><rect x="108" y="294" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#7C3AED" stroke-width="3"/></g>
+<text x="118" y="315" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">14  Suivi proactif</text>
+<text x="118" y="355" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
+<text x="118" y="371" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · GAIN RAPIDE</text>
+<text x="110" y="464.5" font-family="Arial,sans-serif" font-size="16" fill="#475569" font-weight="400" text-anchor="start">Le dossier Support et l&#x27;indemnisation complète</text>
+<text x="110" y="485.5" font-family="Arial,sans-serif" font-size="16" fill="#475569" font-weight="400" text-anchor="start">ne sont plus considérés comme de simples quick wins.</text>
+<text x="110" y="506.5" font-family="Arial,sans-serif" font-size="16" fill="#475569" font-weight="400" text-anchor="start">Ils passent à droite : données, décisions, intégrations.</text>
+<rect x="710" y="210" width="600" height="480" rx="12" fill="#FAFBFE" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="730" y="243.0" font-family="Arial,sans-serif" font-size="19" fill="#0F172A" font-weight="700" text-anchor="start">PARIS DE TRANSFORMATION</text>
+<text x="730" y="271.0" font-family="Arial,sans-serif" font-size="15" fill="#64748B" font-weight="400" text-anchor="start">Impact fort · effort structurant</text>
+<g><title>Pas de promesse commerciale calculée avant acceptation. Dépend des capacités, calendriers, engagements et règles SLA fiables.</title><rect x="728" y="294" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#7C3AED" stroke-width="3"/></g>
+<text x="738" y="315" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">03  Promesse</text>
+<text x="738" y="334" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">réalisable</text>
+<text x="738" y="355" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<text x="738" y="371" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P2 · RUPTURE</text>
+<g><title>Les opérations de garde ne démontrent pas un planificateur conjoint de collectes. Le prototype de chargement ne couvre pas l&#x27;enlèvement.</title><rect x="918" y="294" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
+<text x="928" y="315" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">05  Planification</text>
+<text x="928" y="334" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">enlèvements</text>
+<text x="928" y="355" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<g><title>R2 : prototype 3D intégré à main 9d4f520 et 683 tests Python de la base repassés ici. Les 17 Playwright réussis/1 ignoré et écritures Fabric de simulation restent rapportés par la session propriétaire, non rejoués ici. Atelier cloud non déployé ; aucun robot, mouvement réel ou paiement. Exposition SLA conditionnelle.</title><rect x="1108" y="294" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#7C3AED" stroke-width="3"/></g>
+<text x="1118" y="315" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">08  Chargement</text>
+<text x="1118" y="334" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">véhicules</text>
+<text x="1118" y="355" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
+<text x="1118" y="371" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · PROTOTYPE</text>
+<g><title>Mise à jour S3 du 16/12 à 00:18 : transferts, positions simulées, dérive ETA et propositions approuvées testés localement. Pas d&#x27;optimisation multi-arrêts annoncée, de trajet Azure Maps réel ni d&#x27;ingestion Eventhouse vérifiés.</title><rect x="728" y="392" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/></g>
+<text x="738" y="413" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">09  Tournées et</text>
+<text x="738" y="432" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">transferts</text>
+<text x="738" y="453" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
+<g><title>Mise à jour S3 du 16/12 à 00:18 : chargement/livraison avec photo effectivement décodée et protections de rappel vérifiés dans le navigateur local selon la session propriétaire. Pas de service cloud opérationnel ni de gain au premier passage mesuré.</title><rect x="918" y="392" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#7C3AED" stroke-width="3"/></g>
+<text x="928" y="413" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">10  Remise premier</text>
+<text x="928" y="432" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">passage</text>
+<text x="928" y="453" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
+<text x="928" y="469" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · SERVICE</text>
+<g><title>Qualification et explication IA exercées sur scénarios fictifs. L&#x27;action métier de replanification n&#x27;est pas exécutée ; intégration opérations en cours.</title><rect x="1108" y="392" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#7C3AED" stroke-width="3"/></g>
+<text x="1118" y="413" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">11  Gestion des</text>
+<text x="1118" y="432" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">imprévus</text>
+<text x="1118" y="453" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
+<text x="1118" y="469" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · SOCLE IA</text>
+<g><title>Mise à jour S3 du 16/12 à 00:18 : rappel avec livraison refusée puis retour approuvé et prouvé exercés dans le navigateur local. Ni déploiement métier cloud ni collecte optimisée des retours démontrés.</title><rect x="728" y="490" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/></g>
+<text x="738" y="511" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">12  Retours et refus</text>
+<text x="738" y="551" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
+<g><title>R3 local 67d2c65 : cycle borné d&#x27;instruction factuelle implémenté, accès explicites, attribution, faits serveur, réponse gabarit, revue Tour distincte, communication simulée, confirmation du demandeur initial et clôture factuelle ou transmission. Indemnisation séparée reste à décider, jamais payée/soldée. 39 nouveaux tests dont 11 readiness inclus dans 754 tests repassés ici. E2E complet rapporté par l&#x27;enfant ; attribution et confidentialité client rejouées dans le navigateur intégré. Ni IA rédactionnelle ni 46 mails évalués, aucun envoi/cloud.</title><rect x="918" y="490" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#7C3AED" stroke-width="3"/></g>
+<text x="928" y="511" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">15  Réclamations</text>
+<text x="928" y="530" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">support</text>
+<text x="928" y="551" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
+<text x="928" y="567" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · DOSSIER</text>
+<g><title>R4 puis R7 local 55b2ee9 : r4t_rules relié au dossier P15 par avis privé versionné/idempotent. Sources serveur et hypothèses distinctes, incomplet sans prix/profil/exclusions, pas de grille comme facture. Historique immédiat et rejeu exercés. Navigateur intégré sur scénario reproductible : vide incomplet, hypothèses803centimesB2C=4,02EUR conditionnels, prix8,03EUR hypothétique, deux avis et P15v0 inchangé. Résumé sans injonction de paiement ; JSON moteur original intact dans audit replié explicitement non autoritatif. 872 tests complets repassés sur intégration finale1486c33. Preuves financières toujours incomplètes ; aucun accord, circuit financier, identité Finance ou déploiement.</title><rect x="1108" y="490" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#7C3AED" stroke-width="3"/></g>
+<text x="1118" y="511" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">16  Indemnisation</text>
+<text x="1118" y="551" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
+<text x="1118" y="567" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P2 · RÈGLES</text>
+<g><title>Sélection saisonnière à distinguer d&#x27;une prévision de demande. Pas de modèle prédictif validé sur historique représentatif.</title><rect x="728" y="588" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
+<text x="738" y="609" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">17  Prévision et</text>
+<text x="738" y="628" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">capacité</text>
+<text x="738" y="649" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<g><title>R3 local 67d2c65 : comparateur déterministe public synthétique, 24 colis, même horizon et demande, référence/mutualisation/hub, capacités/service, trajets vides, coûts partiels, facteurs et matrice versionnés. 32 tests dédiés repassés ; oracle HTTP et parcours navigateur intégrés vérifiés. Calculateur v2 rend les comparatifs null et UI Non comparable si référence ou alternative inéligible, y compris à 900 kg. Décisions navigateur simulées seulement. Routes uniquement locales, packaging cloud non fait ; aucun gain réel, bilan certifié ou optimum.</title><rect x="918" y="588" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#7C3AED" stroke-width="3"/></g>
+<text x="928" y="609" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">23  Stratégie réseau</text>
+<text x="928" y="628" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">/ CO2</text>
+<text x="928" y="649" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
+<text x="928" y="665" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#7C3AED">P1 · RÉSEAU / CO2</text>
+<g><title>R2 : main 9d4f520 et 683 tests Python vérifiés localement. Bilan terminé : API IA Python et cinq routes APIM rapportées, health200/auth401/ready503 historiques ; API métier et atelier non déployés. ARM/ACR403, CD disabled_manually, authentification SQL bloquée avant exclusion OneLake humaine. Pas de restauration exercée. Pas de nouvelle vérification cloud ici.</title><rect x="1108" y="588" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/></g>
+<text x="1118" y="609" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">24  SI / données /</text>
+<text x="1118" y="628" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">gouvernance</text>
+<text x="1118" y="649" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
+<rect x="90" y="710" width="600" height="390" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="110" y="743.0" font-family="Arial,sans-serif" font-size="19" fill="#0F172A" font-weight="700" text-anchor="start">GAINS DE CONFORT</text>
+<text x="110" y="771.0" font-family="Arial,sans-serif" font-size="15" fill="#64748B" font-weight="400" text-anchor="start">Impact plus modéré · effort limité</text>
+<g><title>Aucun chantier de prospection IA identifié dans les sources consultées.</title><rect x="108" y="794" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
+<text x="118" y="815" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">01  Prospection et</text>
+<text x="118" y="834" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">comptes</text>
+<text x="118" y="855" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<g><title>La création de colis existe dans le legacy fourni. La prise de commande IA proposée dans l&#x27;analyse n&#x27;est pas démontrée.</title><rect x="298" y="794" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
+<text x="308" y="815" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">04  Commande et</text>
+<text x="308" y="834" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">expédition</text>
+<text x="308" y="855" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<g><title>Pas de processus RH augmenté identifié. Aucun profilage de chauffeur à introduire.</title><rect x="488" y="794" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
+<text x="498" y="815" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">20  Planning RH /</text>
+<text x="498" y="834" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">formation</text>
+<text x="498" y="855" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<rect x="710" y="710" width="600" height="390" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="730" y="743.0" font-family="Arial,sans-serif" font-size="19" fill="#0F172A" font-weight="700" text-anchor="start">CHANTIERS À CIBLER</text>
+<text x="730" y="771.0" font-family="Arial,sans-serif" font-size="15" fill="#64748B" font-weight="400" text-anchor="start">Impact plus modéré · effort structurant</text>
+<g><title>Pas de tarification selon la capacité réelle. Une grille envisagée n&#x27;est pas un moteur de devis livré.</title><rect x="728" y="794" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
+<text x="738" y="815" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">02  Tarification et</text>
+<text x="738" y="834" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">devis</text>
+<text x="738" y="855" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<g><title>R5 local de9bb41 + contrat 2c4b040 : manifeste dépôt/fenêtre figé, attendus/reçus/absents/inattendus, clôture immuable et péremption si réception tardive. 33 tests P06 inclus dans 827 tests repassés ici. Navigateur intégré : A/B attendus, A/C reçus ; B absent et C inattendu ; réception ultérieure B autorisée, snapshot inchangé et avertissement périmé. Accès dépôt explicites et tous colis recontrôlés, DOM privé effacé pour client. Mesures/contrôles restent inconnus, aucune conformité, quarantaine, levée ou garde déduite. Migration/grants préparés seulement, pas de cloud.</title><rect x="918" y="794" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/></g>
+<text x="928" y="815" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">06  Réception et</text>
+<text x="928" y="834" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">contrôle</text>
+<text x="928" y="855" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
+<g><title>La garde et le chargement sont adjacents, mais aucun moteur de tri ou d&#x27;allocation d&#x27;emplacements WMS n&#x27;est démontré.</title><rect x="1108" y="794" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
+<text x="1118" y="815" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">07  Tri et stockage</text>
+<text x="1118" y="855" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<g><title>Corpus juridique et données export présents ; pas de processus documentaire international ou douanier automatisé démontré.</title><rect x="728" y="892" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
+<text x="738" y="913" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">13  International /</text>
+<text x="738" y="932" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">partenaires</text>
+<text x="738" y="953" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<g><title>Pas de maintenance prédictive ni de télémétrie technique adaptée identifiée.</title><rect x="918" y="892" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
+<text x="928" y="913" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">18  Maintenance</text>
+<text x="928" y="932" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">flotte</text>
+<text x="928" y="953" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<g><title>Pas de réservation ou comparaison automatisée de capacités partenaires démontrée.</title><rect x="1108" y="892" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
+<text x="1118" y="913" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">19  Achats /</text>
+<text x="1118" y="932" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">sous-traitance</text>
+<text x="1118" y="953" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<g><title>Pas de rapprochement prestations/factures ni de marge réelle démontrée. Budgets cloud et simulation logistique ne sont pas la comptabilité métier.</title><rect x="728" y="990" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
+<text x="738" y="1011" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">21  Facturation et</text>
+<text x="738" y="1030" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">finance</text>
+<text x="738" y="1051" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<g><title>R6 local b7a78bb + contrat 8103bf1 + test 17add79 : dossier privé sourcé, hypothèse, action/critère prédéfinis, exécution et vérification distincte, résultats inconnu/échoué/réussi, clôture par contrôleur et réouverture auditée. 25 tests dédiés ; 852 tests complets repassés ici puis ciblés après ajout test de sortie refusée malgré clôture. Enfant : 9 contrôles Edge réels avec API FastAPI interceptée et seed standard ; captures desktop/360 inspectées ici. Parent : création, clôture prématurée refusée, purge DOM et API refusée client via lanceur standard HTTP local. Aucun confinement, levée Constraint, mutation réclamation, assurance ou conformité légale ; migrations/grants préparés non exécutés cloud.</title><rect x="918" y="990" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/></g>
+<text x="928" y="1011" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">22  Qualité et</text>
+<text x="928" y="1030" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">conformité</text>
+<text x="928" y="1051" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
+<text x="46.5" y="417.5" font-family="Arial,sans-serif" font-size="14" fill="#334155" font-weight="700" text-anchor="middle">IMPACT</text>
+<text x="46.5" y="436.5" font-family="Arial,sans-serif" font-size="14" fill="#334155" font-weight="700" text-anchor="middle">FORT ↑</text>
+<text x="46.5" y="867.5" font-family="Arial,sans-serif" font-size="13" fill="#64748B" font-weight="700" text-anchor="middle">IMPACT</text>
+<text x="46.5" y="885.5" font-family="Arial,sans-serif" font-size="13" fill="#64748B" font-weight="700" text-anchor="middle">MODÉRÉ</text>
+<text x="700.0" y="1133.0" font-family="Arial,sans-serif" font-size="16" fill="#334155" font-weight="700" text-anchor="middle">EFFORT LIMITÉ                    →  EFFORT DE REFONTE ET D&#x27;INTÉGRATION  →                    STRUCTURANT</text>
+<rect x="70" y="1160" width="23" height="23" rx="4" fill="#DCFCE7" stroke="#15803D" stroke-width="1"/>
+<text x="102" y="1176.5" font-family="Arial,sans-serif" font-size="14" fill="#166534" font-weight="700" text-anchor="start">I · Parcours complet vérifié</text>
+<rect x="400" y="1160" width="23" height="23" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
+<text x="432" y="1176.5" font-family="Arial,sans-serif" font-size="14" fill="#1E40AF" font-weight="700" text-anchor="start">V · Sous-parcours exercé</text>
+<rect x="730" y="1160" width="23" height="23" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+<text x="762" y="1176.5" font-family="Arial,sans-serif" font-size="14" fill="#92400E" font-weight="700" text-anchor="start">C · Partiel / à recetter</text>
+<rect x="1060" y="1160" width="23" height="23" rx="4" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+<text x="1092" y="1176.5" font-family="Arial,sans-serif" font-size="14" fill="#475569" font-weight="700" text-anchor="start">N · Parcours non démontré</text>
+<rect x="70" y="1204" width="23" height="23" rx="4" fill="#FFFFFF" stroke="#7C3AED" stroke-width="3"/>
+<text x="102" y="1220.5" font-family="Arial,sans-serif" font-size="16" fill="#7C3AED" font-weight="700" text-anchor="start">Violet = recommandé · P1 : prochain candidat / consolidation · P2 : préparer · décision encore requise</text>
+<text x="70" y="1275.0" font-family="Arial,sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">06 : rapprochement ≠ contrôle physique exhaustif. 15 : volet factuel ≠ décision financière. 22 : cycle qualité ≠ conformité légale.</text>
+<text x="70" y="1295.0" font-family="Arial,sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">23 : tout gain réseau / CO2 reste une simulation à périmètre et facteurs explicites, jamais un bilan certifié.</text>
+<text x="70" y="1315.0" font-family="Arial,sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">Le fond indique la preuve du parcours ; le contour une recommandation. Bleu reste partiel, souvent local.</text>
+<text x="70" y="1335.0" font-family="Arial,sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">Impact et effort sont qualitatifs, sans durée ni gain mesuré. Aucun ordre quantitatif à l&#x27;intérieur d&#x27;un quadrant.</text>
+<text x="70" y="1355.0" font-family="Arial,sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">Cloud : service IA partiel rapporté ; API métier non déployées. ARM / ACR 403, CD désactivée au dernier contrôle.</text>
+<text x="70" y="1401.0" font-family="Arial,sans-serif" font-size="15" fill="#64748B" font-weight="400" text-anchor="start">Détails, preuves et 24 fiches : docs/matrice-processus-ia.md · docs/specifications-metier/README.md</text>
+</svg>

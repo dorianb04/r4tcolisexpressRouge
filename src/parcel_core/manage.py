@@ -5,9 +5,18 @@ import os
 import uuid
 from datetime import timedelta
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 
-from parcel_core.database import Access, Base, Parcel, Route, engine_for, now, sessions_for
+from parcel_core.database import (
+    Access,
+    Base,
+    Parcel,
+    ParcelEvent,
+    Route,
+    engine_for,
+    now,
+    sessions_for,
+)
 from parcel_core.settings import Settings
 
 
@@ -27,6 +36,20 @@ def migrate(engine, password_auth=False):
         from parcel_core.passwords import IdentityBase
 
         IdentityBase.metadata.create_all(engine)
+
+
+def prepare_receipt_schema(engine):
+    Base.metadata.create_all(engine, tables=[
+        Base.metadata.tables["r4t_receipt_manifest"],
+        Base.metadata.tables["r4t_receipt_command"],
+    ])
+
+
+def prepare_quality_schema(engine):
+    Base.metadata.create_all(engine, tables=[
+        Base.metadata.tables["r4t_quality_case"],
+        Base.metadata.tables["r4t_quality_command"],
+    ])
 
 
 def ensure_sql_principal(connection, name, client_id):
@@ -65,6 +88,38 @@ def grant_sql_permissions(engine, client_ids):
             name = f"r4t-{component}"
             ensure_sql_principal(connection, name, client_ids[component])
             for table in Base.metadata.tables:
+                if table in {"r4t_quality_case", "r4t_quality_command"}:
+                    if component == "operations":
+                        verbs = (
+                            "SELECT, INSERT, UPDATE" if table == "r4t_quality_case"
+                            else "SELECT, INSERT"
+                        )
+                        connection.execute(
+                            text(f"GRANT {verbs} ON OBJECT::dbo.[{table}] TO [{name}]")
+                        )
+                    continue
+                if table in {"r4t_receipt_manifest", "r4t_receipt_command"}:
+                    if component == "operations":
+                        verbs = (
+                            "SELECT, INSERT, UPDATE" if table == "r4t_receipt_manifest"
+                            else "SELECT, INSERT"
+                        )
+                        connection.execute(
+                            text(f"GRANT {verbs} ON OBJECT::dbo.[{table}] TO [{name}]")
+                        )
+                    continue
+                if table in {"r4t_claim_instruction", "r4t_claim_command", "r4t_claim_advisory"}:
+                    verbs = {
+                        ("operations", "r4t_claim_instruction"): "SELECT, INSERT, UPDATE",
+                        ("operations", "r4t_claim_command"): "SELECT, INSERT",
+                        ("operations", "r4t_claim_advisory"): "SELECT, INSERT",
+                        ("tracking", "r4t_claim_instruction"): "SELECT",
+                    }.get((component, table))
+                    if verbs:
+                        connection.execute(
+                            text(f"GRANT {verbs} ON OBJECT::dbo.[{table}] TO [{name}]")
+                        )
+                    continue
                 # Identifiers come only from the fixed model and component allowlist.
                 connection.execute(text(f"GRANT SELECT ON OBJECT::dbo.[{table}] TO [{name}]"))
                 if table in tables:
@@ -100,6 +155,7 @@ def grant_sql_permissions(engine, client_ids):
                 "TransportSimulationPlans": "SELECT, INSERT, UPDATE",
                 "TransportSimulationDailyBudgets": "SELECT, INSERT, UPDATE",
                 "TransportSimulationReservations": "SELECT, INSERT, DELETE",
+                "TransportSimulationVehicleEnergyProfiles": "SELECT",
             }.items():
                 connection.execute(text(f"GRANT {verbs} ON OBJECT::dbo.[{table}] TO [r4t-loading]"))
             if "identity" in client_ids:
@@ -149,6 +205,12 @@ def seed(engine, settings, bindings=None):
                 "demo-driver": ("tour", "DEMO-TOUR"),
             }
         )
+        if settings.environment == "local" and bindings is None:
+            principals = {
+                **principals,
+                "demo-support": ("warehouse", "DEMO-TOURS"),
+                "demo-tour": ("warehouse", "DEMO-TOURS"),
+            }
         for subject, (kind, resource) in principals.items():
             if not session.get(Access, (subject, kind, resource)):
                 session.add(Access(subject=subject, kind=kind, resource=resource))
@@ -159,12 +221,15 @@ def import_existing(engine):
     if engine.dialect.name != "mssql":
         raise ValueError("Import requires the existing Fabric transactional SQL database")
     with sessions_for(engine)() as session:
-        rows = session.execute(
-            text("SELECT Id, CONVERT(varchar(36), C01) AS Tracking, EntrepotId FROM dbo.Colis")
-        ).mappings()
+        rows = session.execute(text(
+            "SELECT Id, CONVERT(varchar(36), C01) AS Tracking, EntrepotId, C19 "
+            "FROM dbo.Colis"
+        )).mappings().all()
+        existing = {key.casefold() for key in session.scalars(select(Parcel.id))}
+        events = []
         count = 0
         for row in rows:
-            if not session.get(Parcel, row["Tracking"]):
+            if row["Tracking"].casefold() not in existing:
                 session.add(
                     Parcel(
                         id=row["Tracking"],
@@ -176,7 +241,24 @@ def import_existing(engine):
                         contract_due=None,
                     )
                 )
+                events.append(ParcelEvent(
+                    id=f"legacy-import-{row['Id']}",
+                    parcel_id=row["Tracking"],
+                    action="legacy-import",
+                    actor="maintenance-import",
+                    occurred_at=now(),
+                    data={
+                        "source": "dbo.Colis",
+                        "source_id": row["Id"],
+                        "source_stage": row["C19"],
+                        "custody_reconciled": False,
+                        "note": "Import du statut source, pas une preuve de réception ou livraison.",
+                    },
+                ))
+                existing.add(row["Tracking"].casefold())
                 count += 1
+        session.flush()
+        session.add_all(events)
         session.commit()
         return count
 
@@ -185,13 +267,29 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "command",
-        choices=["prepare-auth-schema", "migrate", "seed", "import-existing", "rotate-accounts"],
+        choices=["prepare-auth-schema", "prepare-receipt-schema", "prepare-quality-schema",
+                 "prepare-loading-schema", "migrate-business", "seed-global", "migrate", "seed",
+                 "import-existing", "rotate-accounts"],
     )
     args = parser.parse_args()
     settings = Settings.from_env()
     settings.validate(require_gateway=False)
     engine = engine_for(settings)
-    if args.command == "prepare-auth-schema":
+    if args.command == "migrate-business":
+        migrate(engine, password_auth=False)
+    elif args.command == "prepare-loading-schema":
+        from app.init_store import initialize_store
+
+        initialize_store()
+    elif args.command == "seed-global":
+        from parcel_core.demo_data import seed_global
+
+        print(seed_global(engine, settings))
+    elif args.command == "prepare-quality-schema":
+        prepare_quality_schema(engine)
+    elif args.command == "prepare-receipt-schema":
+        prepare_receipt_schema(engine)
+    elif args.command == "prepare-auth-schema":
         from parcel_core.passwords import IdentityBase
 
         if settings.auth_mode != "password":

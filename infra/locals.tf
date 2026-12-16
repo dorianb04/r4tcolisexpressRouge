@@ -118,6 +118,7 @@ locals {
       R4T_PORTAL_CLIENT_ID     = var.parcel_portal_client_id
       AZURE_MAPS_CLIENT_ID     = azurerm_maps_account.this.x_ms_client_id
       R4T_DEMO_GALLERY         = tostring(var.environment == "dev")
+      R4T_LOADING_WORKSHOP_URL = var.loading_enabled ? "https://${local.loading_web_name}.${azurerm_container_app_environment.this.default_domain}" : ""
     } : {})
   }
 

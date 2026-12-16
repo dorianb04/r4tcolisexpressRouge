@@ -38,6 +38,9 @@ inputs:
   fabric-capacity-name:
     description: vars.FABRIC_CAPACITY_NAME
     default: ""
+  fabric-skip-capacity-state-validation:
+    description: vars.FABRIC_SKIP_CAPACITY_STATE_VALIDATION (garde ARM Active pour la capacité adoptée)
+    default: ""
   import-existing-fabric-capacity:
     description: vars.IMPORT_EXISTING_FABRIC_CAPACITY
     default: ""
