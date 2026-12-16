@@ -2,7 +2,7 @@
 
 > Version 0.2 du 16/12/2026. Responsable : Dorian (voir `docs/raci.md`, activités 2.2 à 2.5 et 4.3).
 
-L'infrastructure cible est décrite en Terraform et déployée par GitHub Actions. Le bootstrap IA anticipé décrit ci-dessous constitue une exception temporaire : ses ressources doivent être importées dans l'état Terraform avant le premier déploiement global.
+L'infrastructure cible est décrite en Terraform et déployée par GitHub Actions. Le bootstrap IA anticipé décrit ci-dessous constitue une exception temporaire : ses ressources doivent être importées dans l'état Terraform de référence avant le premier déploiement global. Au 16/12, deux états recouvrent dev et le choix de l'état de référence reste à faire (§ 5).
 
 ## Vue d'ensemble
 
@@ -178,25 +178,44 @@ Les clés locales sont désactivées sur Foundry et AI Search. Le rôle d'exécu
 
 Restent hors Terraform : les accès directs du compte de développement et la connexion `ai-search` du projet. Le groupe de l'équipe reçoit ses rôles dans `infra/rbac.tf` lorsque `TEAM_GROUP_OBJECT_ID` est renseigné. AI Search Basic a un coût fixe tant qu'il existe.
 
-### 5. État au 16/12/2026 : dev déployé depuis un poste
+### 5. État au 16/12/2026 : deux états Terraform, un choix à faire
 
-L'environnement dev a été déployé et adopté le 16/12 à 1 h par l'administrateur de la capacité (propriétaire de la souscription), avant le bootstrap GitHub. Résultat : 51 ressources gérées, second plan sans changement.
+**Règle tant que le choix n'est pas fait : aucun `terraform apply` sur dev, quel que soit l'état.** La CD est désactivée (désactivation manuelle constatée le 16/12 à 2 h) ; la détection de dérive ne fait qu'un plan.
+
+**État local, sur le poste de Dorian.** L'environnement dev a été déployé et adopté le 16/12 entre 0 h 21 et 0 h 31 par le compte propriétaire de la souscription, avant le bootstrap GitHub, avec `environments/dev.tfvars` et les seules variables d'adoption (APIM et démonstrateur désactivés). Résultat : 51 instances gérées (28 blocs), second plan sans changement, y compris contre le code de `722cf8c`.
 
 - **Importés, rien recréé :** capacité F4, espace de travail et base SQL `R4TColisExpress`, Foundry, son projet et ses trois modèles (`llm` gpt-6-luna en DataZoneStandard, `decision` Microsoft-Decision-1.1 capacité 10, `embeddings`), AI Search. Les rôles du projet et de Search, créés avec une portée en minuscules, ont été recréés à l'identique.
 - **Créés :** Key Vault, stockage des preuves, registre, Log Analytics, Application Insights, Azure Maps, identités managées et rôles, environnement Container Apps, 4 applications et 2 tâches (image provisoire), Eventhouse `r4t-temps-reel`, base KQL `r4t-positions`, Eventstream `r4t-positions`, carte `r4t-tour-de-controle`.
 - **Non gérés par Terraform, intacts :** machine virtuelle, réseau et Bastion de la jumpbox ; éléments `r4t-parameter-registry` de l'espace de travail.
-- **État Terraform local** : `.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian (ignoré par git). À migrer dans le conteneur `tfstate-dev` du bootstrap avant le premier déploiement par la CD (clé `dev.tfstate`, contrat du backend inchangé) :
+- **Fichier :** `.copilot-tracking/deploy/dev/terraform.tfstate` (ignoré par git), lignée `26a1ea8f…`, numéro de série 65.
 
-  ```bash
-  # 1. Backend local temporaire, pointé sur l'état du 16/12 (ne pas committer ce fichier)
-  printf 'terraform {\n  backend "local" {\n    path = "../.copilot-tracking/deploy/dev/terraform.tfstate"\n  }\n}\n' > infra/backend_override.tf
-  terraform -chdir=infra init -reconfigure
-  # 2. Retour au backend azurerm et copie de l'état (répondre « yes »)
-  rm infra/backend_override.tf
-  terraform -chdir=infra init -migrate-state $(terraform -chdir=infra/bootstrap output -json backend_config | jq -r .dev)
-  ```
+**État distant, dans l'ancien compte d'état.** Le bootstrap minimal de Nora (16/12, 0 h 19, avant `722cf8c`) a créé le compte `sttfstateswcr4tclxpeb1b` **dans le groupe applicatif**, ce que le bootstrap actuel refuse (C2), et son conteneur `tfstate` : `bootstrap.tfstate`, `dev.tfstate`, `dev-ai-access.tfstate`, `dev-parcel-access.tfstate`. Son `dev.tfstate` (lignée `56d03ac7…`) ne contenait d'abord que l'APIM ; entre 1 h 50 et 1 h 56, des imports lancés depuis un autre poste l'ont porté à 27 instances (numéro de série 28) : l'APIM et 26 ressources **déjà gérées par l'état local**, avec les mêmes identifiants Azure. Il lui manque 25 instances de l'état local : le déploiement `embeddings`, les deux paramètres de diagnostic, quatorze attributions de rôle, les éléments Fabric (base SQL, Eventhouse, base KQL, Eventstream, carte) et les trois rôles de l'espace de travail.
 
-  Puis un `plan` local avec les mêmes `TF_VAR_*` que l'adoption : le premier plan de la CD ajoute l'identité de déploiement aux administrateurs de la capacité et de l'espace de travail, et crée le budget si `BUDGET_CONTACT_EMAILS` est renseigné ; aucune suppression ni aucun remplacement n'est attendu.
+**Le choix (A : Dorian, 2.2, avec Nora).** Un seul état doit rester, puis être transféré dans le conteneur `tfstate-dev` du bootstrap (groupe `rg-cicd-*`), jamais dans le groupe applicatif.
+
+| Option | Démarche | Pour | Contre |
+|---|---|---|---|
+| A. L'état local fait foi | Déplacer l'APIM depuis l'état distant (`terraform state mv` entre deux fichiers d'état), puis transférer l'état local ; retirer `dev.tfstate` de l'ancien compte. | Complet, second plan vide vérifié | Les imports de la nuit sont abandonnés |
+| B. L'état distant fait foi | Importer les 25 instances manquantes (identifiants lus dans l'état local), refaire un plan vide, puis transférer ; retirer l'état local. | Reprend le travail en cours | 25 imports, dont des rôles et des éléments Fabric |
+
+Contrainte commune : avec `apim_enabled = true`, un plan complet échoue tant que `api_auth_audience` n'est pas l'UUID de l'inscription Entra de l'API IA (précondition de `azurerm_api_management_api.ai`, voulue et testée). Tant que cette inscription n'existe pas, l'état de référence ne peut pas porter l'APIM sans que les plans échouent : garder l'APIM à part jusque-là, ou fournir l'inscription d'abord.
+
+**Sauvegardes** (16/12, 1 h 50 à 2 h) : copies de l'état local et de l'état distant hors du dépôt, sur le poste de Dorian (`%USERPROFILE%\r4t-tfstate\backup-20261216\`). Ne jamais les committer ni les coller dans une conversation : elles contiennent des valeurs sensibles. Le compte d'état a aussi les versions de blobs et la suppression réversible.
+
+**Droits du compte de développement :** ses rôles Azure (Contributor, Reader, User Access Administrator sur la souscription, par un groupe) sont éligibles dans Privileged Identity Management. Les activer avant toute opération d'infrastructure, pour la durée nécessaire, puis les désactiver.
+
+**Transfert, une fois l'état choisi et le bootstrap appliqué** (option A ; pour l'option B, partir de l'état distant) :
+
+```bash
+# 1. Backend local temporaire, pointé sur l'état retenu (ne pas committer ce fichier)
+printf 'terraform {\n  backend "local" {\n    path = "../.copilot-tracking/deploy/dev/terraform.tfstate"\n  }\n}\n' > infra/backend_override.tf
+terraform -chdir=infra init -reconfigure
+# 2. Retour au backend azurerm et copie de l'état (répondre « yes »)
+rm infra/backend_override.tf
+terraform -chdir=infra init -migrate-state $(terraform -chdir=infra/bootstrap output -json backend_config | jq -r .dev)
+```
+
+Puis un `plan` local avec les mêmes `TF_VAR_*` que l'adoption : le premier plan de la CD ajoute l'identité de déploiement aux administrateurs de la capacité et de l'espace de travail, et crée le budget si `BUDGET_CONTACT_EMAILS` est renseigné ; aucune suppression ni aucun remplacement n'est attendu. L'identité de déploiement ne peut pas s'ajouter elle-même à l'espace de travail : cette première attribution se fait depuis un poste, par un administrateur de l'espace de travail (§ 3).
 
 ### 6. Secrets de l'API d'imprévus (le jour J)
 
