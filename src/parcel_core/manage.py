@@ -3,7 +3,7 @@
 import argparse
 import os
 import uuid
-from datetime import timedelta
+from datetime import UTC, timedelta
 
 from sqlalchemy import select, text
 
@@ -18,6 +18,20 @@ from parcel_core.database import (
     sessions_for,
 )
 from parcel_core.settings import Settings
+
+TOURS = (0.6848, 47.3941)
+# Fictitious DEC-001 facts of the demo parcels, as measured at pickup. The road distance comes
+# from Azure Maps when available; otherwise the declared distance below is used.
+DEMO_FACTS = {
+    # Léa's parcel (AC-005, AC-028): big parcel from Tours to Lyon, between individuals.
+    "DEMO-001": {"measured": (50, 40, 30), "waypoints": [TOURS, (4.8357, 45.7640)],
+                 "distance_km": 450, "pickup_country": "France", "delivery_country": "France"},
+    "DEMO-002": {"measured": (30, 20, 10), "waypoints": [TOURS, (1.9093, 47.9030)],
+                 "distance_km": 115, "pickup_country": "France", "delivery_country": "France"},
+    "DEMO-003": {"measured": (40, 30, 20), "waypoints": [TOURS, (4.3517, 50.8503)],
+                 "distance_km": 560, "pickup_country": "France",
+                 "delivery_country": "Belgique"},
+}
 
 
 def require_password_mirroring_exclusion(engine):
@@ -168,8 +182,11 @@ def grant_sql_permissions(engine, client_ids):
 
 
 def seed(engine, settings, bindings=None):
-    from mobility.maps import route
+    """Seed the demo tour and parcels; returns the DEC-001 journal entries of new parcels."""
+    from mobility.maps import route, route_distance_km
+    from parcel_core.contract import deadline_at_pickup, due_at
 
+    decisions = {}
     with sessions_for(engine)() as session:
         if not session.get(Route, "DEMO-TOUR"):
             points, duration, source = route(settings, [(0.6848, 47.3941), (0.7200, 47.4100)])
@@ -186,12 +203,18 @@ def seed(engine, settings, bindings=None):
         route_record = session.get(Route, "DEMO-TOUR")
         for key in ["DEMO-001", "DEMO-002", "DEMO-003"]:
             if not session.get(Parcel, key):
+                facts = dict(DEMO_FACTS[key])
+                road = route_distance_km(settings, facts.pop("waypoints"))
+                if road is not None:
+                    facts["distance_km"] = road
+                result = deadline_at_pickup(key, now().replace(tzinfo=UTC), **facts)
+                decisions[key] = result.to_record()
                 session.add(
                     Parcel(
                         id=key,
                         warehouse="DEMO-TOURS",
                         reference_eta=now() + timedelta(seconds=route_record.duration_seconds),
-                        contract_due=now() + timedelta(days=3),
+                        contract_due=due_at(result),
                     )
                 )
         session.flush()
@@ -215,6 +238,7 @@ def seed(engine, settings, bindings=None):
             if not session.get(Access, (subject, kind, resource)):
                 session.add(Access(subject=subject, kind=kind, resource=resource))
         session.commit()
+    return decisions
 
 
 def import_existing(engine):
@@ -315,13 +339,15 @@ def main():
         import json
 
         bindings = json.loads(os.getenv("R4T_DEMO_BINDINGS", "{}"))
-        seed(
+        decisions = seed(
             engine,
             settings,
             bindings
             if settings.environment != "local" and settings.auth_mode != "password"
             else None,
         )
+        for record in decisions.values():
+            print(json.dumps(record, ensure_ascii=False))
     elif args.command == "rotate-accounts":
         import json
 

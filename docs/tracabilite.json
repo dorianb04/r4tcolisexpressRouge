@@ -973,6 +973,13 @@
             "nom"
           ],
           "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_parcel_contract.py::test_ac001_deadline_is_computed_at_pickup_and_stored_end_of_paris_day_in_utc",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
         }
       ]
     },
@@ -992,6 +999,13 @@
       "tests": [
         {
           "test": "tests/acceptance/test_contract_rules.py::test_ac002_after_1700_on_friday_deemed_monday_and_due_thursday",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_parcel_contract.py::test_ac002_pickup_after_1700_is_deemed_next_working_day_through_the_wiring",
           "sources": [
             "nom"
           ],
@@ -1041,6 +1055,13 @@
             "nom"
           ],
           "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_parcel_contract.py::test_ac004_pickup_at_exactly_1700_stays_on_the_same_day",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
         }
       ]
     },
@@ -1063,6 +1084,13 @@
             "nom"
           ],
           "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_parcel_contract.py::test_ac005_big_parcel_from_tours_to_lyon_gets_15_working_days",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
         }
       ]
     },
@@ -1081,6 +1109,13 @@
       "tests": [
         {
           "test": "tests/acceptance/test_contract_rules.py::test_ac006_parcel_registered_over_24h_without_pickup_is_alerted",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_parcel_contract.py::test_ac006_tower_sees_parcel_registered_over_24h_without_pickup",
           "sources": [
             "nom"
           ],
@@ -1484,6 +1519,13 @@
             "nom"
           ],
           "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_parcel_contract.py::test_ac024_tower_sees_parcel_whose_forecast_exceeds_its_deadline",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
         }
       ]
     },
@@ -1705,7 +1747,15 @@
         "AC-024",
         "AC-027"
       ],
-      "direct_tests": []
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_parcel_contract.py::test_first_receipt_journals_dec001_without_inventing_a_deadline",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "DEC-002",
@@ -3010,6 +3060,118 @@
           "id": "DEC-005",
           "sources": [
             "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_contract.py::test_ac001_deadline_is_computed_at_pickup_and_stored_end_of_paris_day_in_utc",
+      "path": "tests/unit/test_parcel_contract.py",
+      "name": "test_ac001_deadline_is_computed_at_pickup_and_stored_end_of_paris_day_in_utc",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-001",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_contract.py::test_ac002_pickup_after_1700_is_deemed_next_working_day_through_the_wiring",
+      "path": "tests/unit/test_parcel_contract.py",
+      "name": "test_ac002_pickup_after_1700_is_deemed_next_working_day_through_the_wiring",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-002",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_contract.py::test_ac004_pickup_at_exactly_1700_stays_on_the_same_day",
+      "path": "tests/unit/test_parcel_contract.py",
+      "name": "test_ac004_pickup_at_exactly_1700_stays_on_the_same_day",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-004",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_contract.py::test_ac005_big_parcel_from_tours_to_lyon_gets_15_working_days",
+      "path": "tests/unit/test_parcel_contract.py",
+      "name": "test_ac005_big_parcel_from_tours_to_lyon_gets_15_working_days",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-005",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_contract.py::test_ac006_tower_sees_parcel_registered_over_24h_without_pickup",
+      "path": "tests/unit/test_parcel_contract.py",
+      "name": "test_ac006_tower_sees_parcel_registered_over_24h_without_pickup",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-006",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_contract.py::test_ac024_tower_sees_parcel_whose_forecast_exceeds_its_deadline",
+      "path": "tests/unit/test_parcel_contract.py",
+      "name": "test_ac024_tower_sees_parcel_whose_forecast_exceeds_its_deadline",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-024",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_contract.py::test_first_receipt_journals_dec001_without_inventing_a_deadline",
+      "path": "tests/unit/test_parcel_contract.py",
+      "name": "test_first_receipt_journals_dec001_without_inventing_a_deadline",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "DEC-001",
+          "sources": [
+            "nom"
           ],
           "known": true
         }

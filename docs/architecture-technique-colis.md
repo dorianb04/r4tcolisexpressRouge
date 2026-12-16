@@ -361,6 +361,32 @@ Le même écran peut se décliner en Suivi, Tour ou Terrain via `R4T_APP`. En lo
 ces espaces sont réunis volontairement dans un seul processus de démonstration ;
 ce n'est pas l'architecture de déploiement.
 
+### Moteur de règles contractuelles branché (DEC-001, FR-004, FR-013)
+
+Le paquet `src/r4t_rules/` est appelé tel quel par `src/parcel_core/contract.py`
+(détail : [moteur de règles](moteur-regles.md#intégration-dans-le-démonstrateur-colis)).
+
+- **Date limite à la prise en charge (FR-003).** La première réception atelier
+  (`receive` depuis l'étape « Prise en charge ») calcule DEC-001 si `contract_due`
+  est vide, avec l'heure `occurred_at` de la commande ; l'entrée du journal
+  (`to_record()`) est versée dans les données de l'événement, clé `_contract`.
+  Une réception suivante (transfert) ou un rejeu ne recalcule rien. Faute de
+  dimensions, distance ou pays connus du serveur, la date reste « non calculable »
+  (`contract_due` vide) et le colis est signalé à la tour, jamais une date supposée.
+- **Convention de stockage.** `contract_due` est la **fin du dernier jour**
+  (23:59:59, heure de Paris) convertie en UTC naïf : une présentation le dernier
+  jour reste dans le délai ; la date se relit avec `r4t_rules.calendar.local_day`.
+- **Données de démonstration.** `seed` calcule les échéances de `DEMO-001` à
+  `DEMO-003` à partir de faits fictifs mesurés, avec une prise en charge datée de
+  l'initialisation (colis de Léa : gros colis 50 × 40 × 30 cm, Tours → Lyon,
+  15 jours ouvrés), la distance venant d'Azure Maps quand il est disponible ; la
+  commande `seed` imprime les entrées du journal.
+- **Alertes de la tour.** `GET /tracking/network` (rôles Tour et Support, inchangés)
+  renvoie `alerts` : colis enregistrés sans prise en charge depuis plus de 24 h et
+  colis dont la prévision (ETA fraîche, sinon créneau de référence) dépasse la date
+  limite, avec explication, écart en jours ouvrés et décision proposée, affichés
+  en texte dans la vue Tournées. Avis consultatifs : aucune action automatique.
+
 ## Reproduire le déploiement
 
 ### Voie manuelle sans identité GitHub Actions

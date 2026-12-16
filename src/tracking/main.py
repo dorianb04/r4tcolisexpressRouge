@@ -5,6 +5,7 @@ from sqlalchemy import case, select, true
 
 from parcel_core.access import get_parcel, visible_parcels
 from parcel_core.app import Caller, Database, create_app
+from parcel_core.contract import tower_alerts
 from parcel_core.database import (
     Access,
     ClaimInstruction,
@@ -270,6 +271,7 @@ def build_app(settings=None, engine=None):
                 entity.stage not in STAGE_INDEX and entity.stage != "Retourné" for entity in entities
             ),
             "nodes": list(nodes.values()), "links": list(links.values()),
+            "alerts": tower_alerts(session, entities),
             "at": now().isoformat() + "Z",
         }
 

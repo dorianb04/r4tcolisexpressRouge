@@ -265,6 +265,44 @@ Réponse 200, abrégée :
 }
 ```
 
+## Intégration dans le démonstrateur colis
+
+`src/parcel_core/contract.py` relie le moteur au démonstrateur sans le modifier :
+
+| Point d'appel | Règle | Effet |
+|---|---|---|
+| `operations.main.apply_command`, action `receive` depuis l'étape « Prise en charge » | `compute_deadline` (DEC-001, FR-003) | si `contract_due` est vide : calcul avec l'heure `occurred_at` de la commande ; entrée `to_record()` dans `ParcelEvent.data["_contract"]` ; idempotent (rejeu, transfert suivant ou date déjà connue : aucun recalcul) |
+| `parcel_core.manage.seed` | `compute_deadline` | échéances des colis `DEMO-001` à `DEMO-003` depuis des faits fictifs et une prise en charge datée de l'initialisation (colis de Léa : 50 × 40 × 30 cm, Tours → Lyon, 15 jours ouvrés) ; distance `mobility.maps.route_distance_km` (Azure Maps) si disponible, sinon distance déclarée ; entrées imprimées par `python -m parcel_core.manage seed` |
+| `tracking.main` : `GET /tracking/network`, champ `alerts` (rôles Tour et Support) | `unpicked_parcels` (FR-004, AC-006) et `assess_deadline_risks` (FR-013, AC-024) | colis non enlevés au-delà de 24 h ; colis `at_risk`, `at_limit` ou `unknown` (reçus sans date limite), avec explication, écart en jours ouvrés et décision proposée |
+
+Conventions :
+
+- **`contract_due`** = fin du dernier jour de présentation, 23:59:59 heure de Paris,
+  convertie en UTC naïf comme les autres colonnes. Une présentation ce jour-là reste
+  `<= contract_due` ; la date se relit par `local_day(contract_due.replace(tzinfo=UTC))`.
+- **Pays.** Les noms français de la base existante (`dbo.Colis.C18`,
+  `dbo.Expediteurs.C24`) passent par `country_code` (« Allemagne » → `DE`) ; un nom
+  inconnu donne un pays manquant, donc « non calculable ».
+- **Enregistrement (FR-004).** Faute d'horodatage d'enregistrement dans
+  `r4t_parcel`, l'heure retenue est celle du premier événement du colis (imports
+  historiques exclus) : l'âge est une borne basse, sans fausse alerte. Les colis
+  sans événement sont comptés « non évalués ».
+- **Prévision (FR-013).** ETA fraîche (moins de 2 minutes) de la tournée, sinon
+  créneau de référence, comme la vue de suivi.
+
+Limites assumées de cette première intégration :
+
+- La commande `receive` ne porte pas encore les dimensions mesurées, la distance ni
+  les pays : ajouter ces champs change le contrat APIM (`infra/api/operations.openapi.json`
+  à régénérer). D'ici là, un colis reçu sans date limite reste « non calculable »
+  et apparaît dans les alertes de la tour (`complete_data`).
+- La remesure qui change la catégorie (AC-021) se branchera sur la même commande :
+  le recalcul réutilisera l'heure de prise en charge journalisée dans `_contract`.
+- Les alertes sont exposées dans la réponse existante de `/tracking/network` pour
+  ne pas modifier le contrat APIM ; un chemin dédié pourra suivre avec ce contrat.
+- Les données synthétiques `seed-global` et le scénario hackathon gardent leurs
+  échéances fictives, choisies pour leurs scénarios de retard.
+
 ## Lancer les tests
 
 Depuis la racine du dépôt, comme la CI (Python 3.12) :
@@ -282,6 +320,9 @@ python -m venv ..\venv-regles
   d'heure, samedi et jour férié, heure sans fuseau, données manquantes, année non couverte, 30e et
   31e jour, 20,00 € et 20,01 €, plafond, C2B, registre `unconfigured`, jours fériés recalculés par
   la date de Pâques, empreintes des copies datées, routeur FastAPI).
+- `tests/unit/test_parcel_contract.py` : branchement dans le démonstrateur (prise en
+  charge, idempotence, donnée inconnue, 17 h 00, `seed`, alertes AC-006 et AC-024,
+  rôles autorisés).
 
 `zoneinfo` a besoin du paquet `tzdata` sous Windows et dans les images minimales :
 `src/r4t_rules/requirements.txt` l'installe, comme la CI le fait pour chaque
