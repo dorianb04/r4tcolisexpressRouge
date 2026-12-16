@@ -89,14 +89,15 @@ resource "azurerm_container_app" "loading_api" {
       memory = "1Gi"
       dynamic "env" {
         for_each = merge(local.common_env, {
-          AZURE_CLIENT_ID                       = azurerm_user_assigned_identity.loading[0].client_id
-          AZURE_MAPS_CLIENT_ID                  = azurerm_maps_account.this.x_ms_client_id
-          R4T_AUTH_MODE                         = "password"
-          R4T_SIMULATION_IDENTITY_URL           = "${local.parcel_gateway_url}/identity"
-          R4T_SIMULATION_LOCAL_PROFILE_SWITCHER = "0"
-          R4T_SIMULATION_DB_URL                 = local.loading_sql_url
-          R4T_SIMULATION_ORDERS_SOURCE          = "fabric"
-          R4T_SIMULATION_LOT_ID                 = var.loading_lot_id
+          AZURE_CLIENT_ID                               = azurerm_user_assigned_identity.loading[0].client_id
+          AZURE_MAPS_CLIENT_ID                          = azurerm_maps_account.this.x_ms_client_id
+          R4T_AUTH_MODE                                 = "password"
+          R4T_SIMULATION_IDENTITY_URL                   = "${local.parcel_gateway_url}/identity"
+          R4T_SIMULATION_LOCAL_PROFILE_SWITCHER         = "0"
+          R4T_SIMULATION_GENERATIVE_EXPLANATION_ENABLED = "0"
+          R4T_SIMULATION_DB_URL                         = local.loading_sql_url
+          R4T_SIMULATION_ORDERS_SOURCE                  = "fabric"
+          R4T_SIMULATION_LOT_ID                         = var.loading_lot_id
         })
         content {
           name  = env.key
