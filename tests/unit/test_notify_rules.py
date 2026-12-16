@@ -16,7 +16,7 @@ from r4t_notify import (
     plan_eta_change,
     plan_forecast_change,
 )
-from r4t_notify.paristime import CEST, CET, format_date_fr, format_time_fr, to_paris
+from r4t_notify.paristime import format_date_fr, format_time_fr, to_paris
 from r4t_notify.policy import POLICY_FILE, TEMPLATES_FILE, parse_policy
 
 NOW = datetime(2026, 12, 21, 9, 0, tzinfo=UTC)
@@ -118,11 +118,17 @@ def test_eta_moving_to_another_day_repeats_the_previous_date():
     assert "9 h 30, le jeudi 24 décembre 2026" in body
 
 
-def test_paris_time_follows_the_eu_summer_time_rule_without_tzdata():
-    assert to_paris(datetime(2026, 3, 29, 0, 59, tzinfo=UTC)).utcoffset() == CET.utcoffset(None)
-    assert to_paris(datetime(2026, 3, 29, 1, 0, tzinfo=UTC)).hour == 3
-    assert to_paris(datetime(2026, 10, 25, 0, 59, tzinfo=UTC)).tzinfo == CEST
-    assert to_paris(datetime(2026, 10, 25, 1, 0, tzinfo=UTC)).hour == 2
+def test_paris_time_follows_the_summer_time_switches():
+    before_spring = to_paris(datetime(2026, 3, 29, 0, 59, tzinfo=UTC))
+    assert (before_spring.hour, before_spring.utcoffset(), before_spring.tzname()) == (
+        1, timedelta(hours=1), "CET")
+    after_spring = to_paris(datetime(2026, 3, 29, 1, 0, tzinfo=UTC))
+    assert (after_spring.hour, after_spring.utcoffset(), after_spring.tzname()) == (
+        3, timedelta(hours=2), "CEST")
+    before_autumn = to_paris(datetime(2026, 10, 25, 0, 59, tzinfo=UTC))
+    assert (before_autumn.hour, before_autumn.tzname()) == (2, "CEST")
+    after_autumn = to_paris(datetime(2026, 10, 25, 1, 0, tzinfo=UTC))
+    assert (after_autumn.hour, after_autumn.tzname()) == (2, "CET")
     assert format_time_fr(datetime(2026, 7, 1, 7, 5, tzinfo=UTC)) == "9 h 05"
     assert format_date_fr(date(2027, 1, 1)) == "vendredi 1er janvier 2027"
     with pytest.raises(ValueError):

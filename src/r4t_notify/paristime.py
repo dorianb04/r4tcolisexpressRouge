@@ -1,18 +1,30 @@
-"""Europe/Paris wall clock and French formatting, without tzdata (absent on Windows).
+"""Europe/Paris wall clock and French formatting, through zoneinfo like ``r4t_rules``.
 
-France applies the EU summer-time rule (directive 2000/84/EC): UTC+2 from the last Sunday
-of March at 01:00 UTC to the last Sunday of October at 01:00 UTC, UTC+1 otherwise.
+The IANA database comes from the system or, on Windows, from the ``tzdata`` package listed
+in ``src/r4t_notify/requirements.txt``. A missing database fails loudly: no offset is
+guessed.
 """
 
-from datetime import UTC, date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime
+from functools import cache
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-CET = timezone(timedelta(hours=1), "CET")
-CEST = timezone(timedelta(hours=2), "CEST")
+PARIS_TIMEZONE = "Europe/Paris"
 _DAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 _MONTHS = (
     "janvier", "février", "mars", "avril", "mai", "juin",
     "juillet", "août", "septembre", "octobre", "novembre", "décembre",
 )
+
+
+@cache
+def paris_zone() -> ZoneInfo:
+    try:
+        return ZoneInfo(PARIS_TIMEZONE)
+    except ZoneInfoNotFoundError as exc:
+        raise RuntimeError(
+            "Fuseau Europe/Paris introuvable : installer tzdata (src/r4t_notify/requirements.txt)"
+        ) from exc
 
 
 def require_aware(value, name: str = "datetime") -> datetime:
@@ -34,17 +46,8 @@ def as_utc(value, name: str = "datetime") -> datetime:
     return require_aware(value, name)
 
 
-def _last_sunday(year: int, month: int) -> date:
-    following = date(year + month // 12, month % 12 + 1, 1)
-    last = following - timedelta(days=1)
-    return last - timedelta(days=(last.weekday() - 6) % 7)
-
-
 def to_paris(value: datetime) -> datetime:
-    instant = require_aware(value)
-    summer_start = datetime.combine(_last_sunday(instant.year, 3), time(1), UTC)
-    summer_end = datetime.combine(_last_sunday(instant.year, 10), time(1), UTC)
-    return instant.astimezone(CEST if summer_start <= instant < summer_end else CET)
+    return require_aware(value).astimezone(paris_zone())
 
 
 def paris_date(value: datetime) -> date:
