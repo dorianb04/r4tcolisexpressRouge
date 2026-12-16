@@ -96,15 +96,21 @@ async function live() {
   ]);
   const now = Date.now();
   const latest = new Map<string, (typeof positions)[number]>();
-  for (const p of positions) if (!latest.has(p.truck)) latest.set(p.truck, p);
+  const previous = new Map<string, (typeof positions)[number]>();
+  for (const p of positions) {
+    if (!latest.has(p.truck)) latest.set(p.truck, p);
+    else if (!previous.has(p.truck)) previous.set(p.truck, p);
+  }
   return {
     lu_a: new Date(now).toISOString(),
     positions: [...latest.values()].map((p) => {
       const at = utc(p.occurredAt)!;
       const ageMs = now - Date.parse(at);
+      const prev = previous.get(p.truck);
       return {
-        truck: p.truck, tour: p.tour, sequence: p.sequence, latitude: p.latitude, longitude: p.longitude,
-        occurred_at: at, eta: utc(p.eta), simule: Boolean(p.simulated), age_s: Math.round(ageMs / 1000),
+        truck: p.truck, tour: p.tour, sequence: p.sequence, lat: p.latitude, lon: p.longitude,
+        occurred_at: at, eta: utc(p.eta), simulated: Boolean(p.simulated), age_s: Math.round(ageMs / 1000),
+        prev: prev ? { lat: prev.latitude, lon: prev.longitude, occurred_at: utc(prev.occurredAt) } : null,
         perimee: ageMs > STALE_MS,
         libelle: ageMs > STALE_MS
           ? `position indisponible depuis ${Math.round(ageMs / 60_000)} min (dernier créneau ${at.slice(11, 16)} UTC)`
@@ -170,8 +176,12 @@ const source = {
   nom: 'rayfin',
   etat: () => etat(),
   live: () => live(),
+  positions: async () => {
+    const l = await live();
+    return { mode: 'direct', fetched_at: l.lu_a, positions: l.positions, source: l.source_direct };
+  },
   imprevu: () => Promise.reject(new Error('Lecture Decision-1.1 en direct : passer par le publieur (tools/publier_tour.py).')),
-  repondre: (questionId: string, reponse: string) =>
+  repondreQuestion: (questionId: string, reponse: string) =>
     fn((c) => c.functions.repondreQuestion.invoke({ questionId, reponse })),
   validerPlan: (planId: string) => fn((c) => c.functions.validerPlan.invoke({ planId })),
   refuserPlan: (planId: string, motif: string) => fn((c) => c.functions.refuserPlan.invoke({ planId, motif })),
@@ -179,8 +189,28 @@ const source = {
   capacites: () => capacites(),
 };
 
+// Visible sign-in state while the Fabric session is being established (never a silent fallback).
+function banner() {
+  const el = document.createElement('div');
+  el.id = 'r4t-fabric-auth';
+  el.setAttribute('role', 'status');
+  el.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99999;'
+    + 'background:#0f1f26;color:#eaf4f2;border:1px solid #31545f;border-radius:10px;padding:8px 14px;'
+    + 'font:13px "Segoe UI",system-ui,sans-serif;box-shadow:0 4px 18px #0008';
+  el.textContent = 'connexion à Fabric…';
+  document.body.appendChild(el);
+  client().then(
+    () => { el.textContent = 'connecté à Fabric'; setTimeout(() => el.remove(), 1500); },
+    (e: unknown) => {
+      el.style.borderColor = '#f87171';
+      el.textContent = `Connexion Fabric impossible : ${e instanceof Error ? e.message : String(e)}`;
+    },
+  );
+}
+
 const w = window as unknown as Record<string, unknown>;
-w.R4T_CONFIG = { ...(w.R4T_CONFIG as object | undefined), source: 'rayfin-app' };
-w.R4T_SOURCE_RAYFIN = source;
-w.R4T_SOURCE = source;
+w.R4T_CONFIG = { ...(w.R4T_CONFIG as object | undefined), source: 'rayfin' };
+w.R4T_RAYFIN_BRIDGE = source;
 void client().catch((e: unknown) => console.warn('[R4T] Rayfin :', e instanceof Error ? e.message : e));
+if (document.body) banner();
+else document.addEventListener('DOMContentLoaded', banner, { once: true });

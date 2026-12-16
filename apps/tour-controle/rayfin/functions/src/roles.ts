@@ -3,9 +3,9 @@ import bindingsFile from './role-bindings.json' with { type: 'json' };
 // Personas (docs/raci.md, docs/processus-metier-colis.md §4) and the actions each may perform.
 export const ROLE_ACTIONS: Record<string, readonly string[]> = {
   'Tour de contrôle': ['question.repondre', 'question.poser', 'plan.valider', 'plan.refuser',
-    'compte.proteger', 'enlevement.affecter'],
+    'compte.proteger', 'enlevement.affecter', 'expediteurs.prevenir'],
   'Superviseur de dépôt': ['depart.valider', 'enlevement.affecter', 'question.poser'],
-  'Support': ['compte.proteger', 'avis.client'],
+  'Support': ['compte.proteger', 'avis.client', 'expediteurs.prevenir'],
   'Quai': ['quai.repondre'],
   'Direction': [],
 };
@@ -32,7 +32,8 @@ export function requiredAction(questionId: string, answer: string): string {
   if (questionId === 'plan') return answer === 'refuser' ? 'plan.refuser' : 'plan.valider';
   if (questionId.startsWith('compte:')) return 'compte.proteger';
   if (questionId.startsWith('depart:')) return 'depart.valider';
-  if (questionId.startsWith('enlevement:')) return 'enlevement.affecter';
+  if (questionId.startsWith('enlevement:') || questionId === 'vb') return 'enlevement.affecter';
+  if (questionId === 'big' || questionId.startsWith('expediteurs:')) return 'expediteurs.prevenir';
   if (questionId.startsWith('avis:')) return 'avis.client';
   if (questionId.startsWith('quai:')) return answer === 'question_envoyee' ? 'question.poser' : 'quai.repondre';
   return 'question.repondre';
