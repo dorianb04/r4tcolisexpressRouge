@@ -1,41 +1,94 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type * as Atlas from "azure-maps-control";
-import { request, type Config, type MapRoute, type RouteStop, type SimulationPlan } from "./api";
+import { request, type Config, type MapRoute, type Parcel, type RouteStop, type SimulationPlan } from "./api";
 import "azure-maps-control/dist/atlas.min.css";
+import "./route-map-decisions.css";
 
 const number = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
-const atStop = (plan: SimulationPlan, stop: number) => plan.result.placements.filter(p => p.stop === stop);
+const sourceStop = (plan: SimulationPlan, rank: number) => rank === 0 ? 0
+  : plan.result.automatic ? plan.result.automatic.source_stop_ids[String(rank)] : rank;
+const atStop = (plan: SimulationPlan, stop: number) =>
+  plan.request.parcels.filter(p => sourceStop(plan, p.stop) === stop);
+const tracedIds = (plan: SimulationPlan) => plan.truck_id && plan.result.fleet
+  ? plan.result.fleet.routes.find(route => route.truck_id === plan.truck_id)?.selected_ids ?? []
+  : plan.result.placements.map(p => p.id);
+function parcelStatus(plan: SimulationPlan, id: string) {
+  const decision = plan.result.decisions?.find(item => item.id === id);
+  if (decision) return decision.selected ? "retained" : "excluded";
+  if (plan.result.placements.some(p => p.id === id)) return "retained";
+  return plan.result.excluded.some(p => p.id === id) ? "excluded" : "unknown";
+}
+function stopStatus(plan: SimulationPlan, stop: number) {
+  if (stop === 0) return { kind: "depot", text: "Départ et retour", otherTruck: false };
+  const parcels = atStop(plan, stop);
+  const retained = parcels.filter(p => parcelStatus(plan, p.id) === "retained").length;
+  const excluded = parcels.filter(p => parcelStatus(plan, p.id) === "excluded").length;
+  const unknown = parcels.length - retained - excluded;
+  const selectedIds = new Set(tracedIds(plan));
+  const onRoute = parcels.filter(p => selectedIds.has(p.id)).length;
+  return { kind: retained && excluded ? "mixed" : retained ? "retained" : excluded ? "excluded" : "unknown",
+    otherTruck: Boolean(plan.truck_id && retained && !onRoute),
+    text: `${retained && excluded ? "Mixte · " : ""}${retained} retenu${retained > 1 ? "s" : ""} · ${excluded} écarté${excluded > 1 ? "s" : ""}${unknown ? ` · ${unknown} sans décision` : ""}${plan.truck_id && retained ? onRoute ? ` · ${onRoute} sur ce parcours` : " · autre camion, hors parcours affiché" : ""}` };
+}
 const weight = (plan: SimulationPlan, stop?: number) => number.format(
-  plan.result.placements.filter(p => stop === undefined || p.stop === stop)
+  plan.result.placements.filter(p => plan.request.parcels.some(item => item.id === p.id)
+    && (stop === undefined || sourceStop(plan, p.stop) === stop))
     .reduce((sum, p) => sum + p.weight_kg, 0));
 
-function StopContents({ stop, plan }: { stop: RouteStop; plan: SimulationPlan }) {
+function ParcelList({ parcels, plan }: { parcels: Parcel[]; plan: SimulationPlan }) {
   const rank = new Map((plan.result.unload_order ?? []).map((id, i) => [id, i]));
-  const parcels = atStop(plan, stop.stop).sort((a, b) =>
-    (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER));
-  const returns = plan.result.automatic?.returns.filter(item => item.stop === stop.stop) ?? [];
+  const selectedIds = new Set(tracedIds(plan));
+  return <ul className="route-parcels">{[...parcels].sort((a, b) =>
+    (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER)).map(p => {
+    const placement = plan.result.placements.find(item => item.id === p.id);
+    const excluded = plan.result.excluded.find(item => item.id === p.id);
+    const decision = plan.result.decisions?.find(item => item.id === p.id);
+    const status = parcelStatus(plan, p.id);
+    const reason = decision?.reason || excluded?.reason;
+    return <li key={p.id} className={`route-parcel-${status}`}>
+      <strong>{p.id}</strong>
+      <span className={`route-decision-badge route-decision-${status}`}>
+        {status === "retained" ? "Retenu" : status === "excluded" ? "Écarté" : "Statut non renseigné"}
+        {decision?.truck_id && ` · Camion ${decision.truck_id}`}
+        {plan.truck_id && status === "retained" && (selectedIds.has(p.id)
+          ? " · Parcours affiché" : " · Autre camion, hors parcours affiché")}</span>
+      <span>{placement?.length ?? p.length_cm} × {placement?.width ?? p.width_cm} × {placement?.height ?? p.height_cm} cm · {number.format(p.weight_kg)} kg</span>
+      <span>Échéance {p.due.split("-").reverse().join("/")}{p.fragile && <em>Fragile</em>}</span>
+      {reason && <p><b>Motif enregistré :</b> {reason}</p>}
+      {decision ? <div className="route-business-decision">
+        <p><b>Priorité calculée :</b> {number.format(decision.priority)}</p>
+        {decision.facts.length > 0 && <dl>{decision.facts.map((fact, i) =>
+          <div key={i}><dt>{fact.label}</dt><dd>{fact.value ?? "Non renseigné"}</dd></div>)}</dl>}
+        {decision.comparison && <p><b>Comparaison enregistrée :</b> {decision.comparison}</p>}
+        {decision.search_truncated && <p>Recherche limitée : cette comparaison ne prouve pas un optimum global.</p>}
+      </div> : <>
+        {(excluded?.priority_reason || placement?.priority_reason) && <p><b>Priorité enregistrée :</b> {excluded?.priority_reason || placement?.priority_reason}</p>}
+        <p className="field-note">Comparaison détaillée non disponible sur ce plan archivé.</p>
+      </>}
+    </li>;
+  })}</ul>;
+}
+
+function StopContents({ stop, plan }: { stop: RouteStop; plan: SimulationPlan }) {
+  const parcels = atStop(plan, stop.stop);
+  const retained = parcels.filter(p => parcelStatus(plan, p.id) === "retained");
+  const returns = plan.result.automatic?.returns.filter(item => item.source_stop === stop.stop) ?? [];
   return <div className="route-stop-content">
     <span className="route-card-eyebrow">{stop.stop === 0 ? "DÉPART ET RETOUR" : `ARRÊT ${stop.stop}`}</span>
     <h4>{stop.name}</h4>
     <p className="route-coordinates">{stop.latitude.toFixed(4)}°, {stop.longitude.toFixed(4)}° · point fourni</p>
     {stop.stop === 0 ? <>
-      <p><strong>{plan.result.placements.length} colis · {weight(plan)} kg</strong></p>
+      <p><strong>{plan.request.parcels.filter(p => parcelStatus(plan, p.id) === "retained").length} colis · {weight(plan)} kg</strong></p>
       <p>{plan.result.vehicle.name} · {plan.request.service_date.split("-").reverse().join("/")}</p>
       <p>Départ du dépôt, livraisons dans l’ordre du chargement, puis retour au même point.</p>
     </> : <>
-      <p><strong>{parcels.length} colis retenu{parcels.length > 1 ? "s" : ""} · {weight(plan, stop.stop)} kg</strong></p>
-      <p className="field-note">Colis dans l’ordre de déchargement du plan.</p>
+      <p><strong>{retained.length} colis retenu{retained.length > 1 ? "s" : ""} · {weight(plan, stop.stop)} kg</strong></p>
+      <p className={`route-stop-status route-status-${stopStatus(plan, stop.stop).kind}`}>{stopStatus(plan, stop.stop).text}</p>
+      <p className="field-note">Colis retenus dans l’ordre de déchargement du plan, puis colis écartés. Un arrêt uniquement écarté ne fait pas partie du parcours.</p>
       {returns.length > 0 && <p><strong>{returns.length} retour(s) à collecter ensuite</strong>
         {" · "}{returns.map(item => item.reference).join(", ")} · proposition sans horaire confirmé.</p>}
-      <ul className="route-parcels">{parcels.map(p => {
-        const order = plan.request.parcels.find(item => item.id === p.id);
-        return <li key={p.id}><strong>{p.id}</strong>
-          <span>{p.length} × {p.width} × {p.height} cm · {number.format(p.weight_kg)} kg</span>
-          <span>{order ? `Échéance ${order.due.split("-").reverse().join("/")}` : "Échéance non renseignée"}
-            {p.fragile && <em>Fragile</em>}</span>
-        </li>;
-      })}</ul>
+      <ParcelList parcels={parcels} plan={plan} />
     </>}
   </div>;
 }
@@ -43,6 +96,7 @@ function StopContents({ stop, plan }: { stop: RouteStop; plan: SimulationPlan })
 export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Config }) {
   const container = useRef<HTMLDivElement>(null);
   const [route, setRoute] = useState<MapRoute>();
+  const routeContext = useRef(0);
   const latestRoute = useRef<MapRoute | undefined>(undefined);
   const drawRoute = useRef<((value?: MapRoute) => void) | undefined>(undefined);
   const focusStop = useRef<((stop?: RouteStop) => void) | undefined>(undefined);
@@ -53,14 +107,24 @@ export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Confi
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mapError, setMapError] = useState("");
-  const included = new Set(plan.result.placements.map(p => p.stop));
-  const stops = [...(plan.request.route_stops ?? [])]
-    .filter(s => s.stop === 0 || included.has(s.stop)).sort((a, b) => a.stop - b.stop);
+  const selectedIds = new Set(tracedIds(plan));
+  const included = new Set(plan.request.parcels.filter(p => selectedIds.has(p.id))
+    .map(p => sourceStop(plan, p.stop)));
+  const parcelStops = new Set(plan.request.parcels.map(p => sourceStop(plan, p.stop)));
+  const stops = [...(plan.result.automatic?.source_stops ?? plan.request.route_stops ?? [])]
+    .filter(s => (s.stop === 0 || parcelStops.has(s.stop))
+      && Number.isFinite(s.longitude) && Number.isFinite(s.latitude)).sort((a, b) => a.stop - b.stop);
+  const unlocated = plan.request.parcels.filter(p => !stops.some(s => s.stop === sourceStop(plan, p.stop)));
   const complete = included.size > 0 && stops.some(s => s.stop === 0)
     && [...included].every(id => stops.some(s => s.stop === id));
+  const mappable = stops.some(s => s.stop !== 0);
 
   useEffect(() => {
-    if (!config.maps_client_id || !container.current || !complete) return;
+    routeContext.current++;
+    latestRoute.current = undefined;
+    setRoute(undefined); setMapView(undefined); setActiveStop(undefined);
+    setBusy(false); setError(""); setMapError("");
+    if (!config.maps_client_id || !container.current || !mappable) return;
     let active = true;
     let map: Atlas.Map | undefined;
     let failed = false;
@@ -126,8 +190,8 @@ export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Confi
     return () => {
       active = false; drawRoute.current = undefined; focusStop.current = undefined; map?.dispose();
     };
-    // Stops and the loading decision are immutable within a saved plan.
-  }, [plan.id, config.maps_client_id]);
+    // Stops are immutable within a saved plan; changing trucks changes the route scope.
+  }, [plan.id, plan.truck_id, config.maps_client_id]);
 
   useEffect(() => {
     latestRoute.current = route;
@@ -139,10 +203,15 @@ export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Confi
   }, [activeStop, mapView]);
 
   async function calculate() {
+    const context = routeContext.current;
     setBusy(true); setError(""); setRoute(undefined);
-    try { setRoute(await request<MapRoute>(`/api/plans/${plan.id}/route`, {})); }
-    catch (e) { setError(e instanceof Error ? e.message : "Itinéraire indisponible."); }
-    finally { setBusy(false); }
+    try {
+      const value = await request<MapRoute>(`/api/plans/${plan.id}/route${plan.truck_id
+        ? `?truck_id=${encodeURIComponent(plan.truck_id)}` : ""}`, {});
+      if (context === routeContext.current) setRoute(value);
+    }
+    catch (e) { if (context === routeContext.current) setError(e instanceof Error ? e.message : "Itinéraire indisponible."); }
+    finally { if (context === routeContext.current) setBusy(false); }
   }
   function closeStop() {
     mapView?.markers.find(({ stop }) => stop.stop === activeStop)?.host
@@ -151,29 +220,39 @@ export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Confi
   }
   return <section className="panel route-panel" aria-label="Simulation du trajet"
     onKeyDown={event => { if (event.key === "Escape" && activeStop !== undefined) closeStop(); }}>
-    <div className="route-heading"><div><h3>Trajet du chargement retenu</h3>
-      <p>{included.size} clients · {plan.result.placements.length} colis · {weight(plan)} kg · France</p></div>
+    <div className="route-heading"><div><h3>Colis du plan et trajet retenu</h3>
+      <p>{plan.request.parcels.length} colis du plan · {included.size} client{included.size > 1 ? "s" : ""} sur ce parcours · {weight(plan)} kg retenus au total · France</p></div>
       <div className="route-actions"><button className="secondary" disabled={!mapView}
         onClick={() => { setActiveStop(undefined); drawRoute.current?.(latestRoute.current); }}>Voir toute la tournée</button>
       <button className="primary" disabled={busy || !complete || !config.maps_client_id}
         onClick={() => void calculate()}>{busy ? "Calcul du trajet…" : "Tracer le parcours"}</button></div></div>
-    {!complete && <p role="status">Coordonnées absentes sur ce plan archivé. Récupérez un nouveau lot géolocalisé pour afficher ses arrêts.</p>}
-    {complete && !config.maps_client_id && <p role="status">Les arrêts du lot sont géolocalisés. Le fond et le calcul routier Azure Maps restent indisponibles tant que l’accès authentifié du service n’est pas raccordé.</p>}
+    {plan.truck_id && <p className="field-note">Parcours affiché : camion {plan.truck_id}.
+      {" "}Les affectations aux autres camions restent visibles, hors de ce tracé.</p>}
+    {!mappable && <p role="status">Coordonnées absentes sur ce plan archivé. Récupérez un nouveau lot géolocalisé pour afficher ses arrêts.</p>}
+    {unlocated.length > 0 && <p role="status">{unlocated.length} colis sans coordonnées exploitables : voir leur fiche ci-dessous. Aucun point n’est inventé.</p>}
+    {mappable && !config.maps_client_id && <p role="status">Les arrêts du lot sont géolocalisés. Le fond et le calcul routier Azure Maps restent indisponibles tant que l’accès authentifié du service n’est pas raccordé.</p>}
     {error && <p role="alert" className="error">{error} Aucun trajet routier n’est inventé.</p>}
     {mapError && <p role="alert" className="error">{mapError}</p>}
-    {config.maps_client_id && complete && <div className="route-map-frame">
+    {config.maps_client_id && mappable && <div className="route-map-frame">
       {!mapView && !mapError && <p role="status" className="route-map-loading">Chargement de la carte Azure Maps…</p>}
-      <div ref={container} className="route-canvas" aria-label="Carte Azure Maps des clients retenus" />
+      <div ref={container} className="route-canvas" aria-label="Carte Azure Maps des colis retenus et écartés du plan" />
       <span className="route-map-legend"><i /> Parcours routier {route ? "tracé" : "à calculer"} · coordonnées fictives</span>
     </div>}
+    <p className="route-decision-legend" aria-label="Légende des décisions">
+      <span className="route-decision-badge route-decision-retained">Retenus</span>
+      <span className="route-decision-badge route-decision-excluded">Écartés · hors parcours</span>
+      <span className="route-decision-badge route-decision-mixed">Mixte · retenus et écartés</span>
+      {plan.truck_id && <span className="route-decision-badge route-decision-other-truck">Autres camions · hors parcours affiché</span>}
+    </p>
     {mapView?.markers.map(({ stop, host }) => createPortal(
-      <button className={`route-pin${activeStop === stop.stop ? " selected" : ""}`}
-        aria-label={`${stop.stop === 0 ? "Dépôt" : `Arrêt ${stop.stop}`} · ${stop.name} · voir les colis`}
+      <button className={`route-pin route-status-${stopStatus(plan, stop.stop).kind}${stopStatus(plan, stop.stop).otherTruck ? " route-other-truck" : ""}${activeStop === stop.stop ? " selected" : ""}`}
+        data-traced-stop={stop.stop === 0 || included.has(stop.stop)}
+        aria-label={`${stop.stop === 0 ? "Dépôt" : `Arrêt ${stop.stop}`} · ${stop.name} · ${stopStatus(plan, stop.stop).text} · voir les colis`}
         aria-expanded={activeStop === stop.stop}
         onClick={() => setActiveStop(activeStop === stop.stop ? undefined : stop.stop)}>
         <span className="route-pin-number">{stop.stop === 0 ? "D" : stop.stop}</span>
         <span><strong>{stop.name}</strong><small>{stop.stop === 0 ? "Départ et retour"
-          : `${atStop(plan, stop.stop).length} colis · ${weight(plan, stop.stop)} kg`}</small></span>
+          : stopStatus(plan, stop.stop).text}</small></span>
       </button>, host, String(stop.stop)))}
     {mapView && activeStop !== undefined && stops.filter(s => s.stop === activeStop).map(stop =>
       createPortal(<section className="route-popup" aria-label={`Détail arrêt ${stop.stop}`}>
@@ -182,19 +261,22 @@ export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Confi
         <StopContents stop={stop} plan={plan} />
       </section>, mapView.popup, String(stop.stop)))}
     <p className="field-note">{mapView ? "Touchez une fiche sur la carte pour voir les colis à cet arrêt. " : ""}
-      Le tracé respecte l’ordre de déchargement et revient au dépôt. Aucun itinéraire n’est dessiné avant le calcul Azure Maps.</p>
+      Le tracé ne dessert que les arrêts retenus{plan.truck_id ? " pour le camion affiché" : ""} et revient au dépôt, jamais les arrêts uniquement écartés. Aucun itinéraire n’est dessiné avant le calcul Azure Maps.</p>
     {route && <p className="route-summary" role="status"><strong>{Math.ceil(route.duration_seconds / 60)} min de conduite estimées</strong> · {route.source} · hors temps de déchargement et pauses.</p>}
-    <ol className="route-stops" aria-label="Ordre des étapes">{stops.map(s => <li key={s.stop}>
-      <button aria-pressed={activeStop === s.stop} onClick={() => setActiveStop(s.stop)}>
+    <ol className="route-stops" aria-label="Arrêts du plan, y compris écartés">{stops.map(s => <li key={s.stop}>
+      <button className={`route-status-${stopStatus(plan, s.stop).kind}`}
+        aria-pressed={activeStop === s.stop} onClick={() => setActiveStop(s.stop)}>
         <strong>{s.stop === 0 ? "D" : s.stop}</strong><span>{s.name}
-          <small>{s.stop === 0 ? "Départ du dépôt" : `${atStop(plan, s.stop).length} colis à livrer`}</small></span>
+          <small>{stopStatus(plan, s.stop).text}</small></span>
       </button>
     </li>)}{complete && <li><button aria-pressed={activeStop === 0} onClick={() => setActiveStop(0)}>
       <strong>D</strong><span>Retour au dépôt<small>Même point que le départ</small></span>
     </button></li>}</ol>
     <details className="route-manifest" open={!config.maps_client_id || Boolean(mapError)}>
       <summary>Consulter les colis par arrêt, sans la carte</summary>
-      <div>{stops.map(stop => <article key={stop.stop}><StopContents stop={stop} plan={plan} /></article>)}</div>
+      <div>{stops.map(stop => <article key={stop.stop}><StopContents stop={stop} plan={plan} /></article>)}
+        {unlocated.length > 0 && <article className="route-stop-content"><h4>Colis sans arrêt géolocalisé</h4>
+          <ParcelList parcels={unlocated} plan={plan} /></article>}</div>
     </details>
     <p className="field-note">{plan.result.automatic
       ? "L’ordre a été proposé par OR-Tools puis vérifié par le placement 3D avant l’enregistrement du plan."

@@ -38,12 +38,18 @@ def priority_reason(parcel: Parcel, request: PlanRequest) -> str:
 
 def plan(request: PlanRequest, *, robots: list[dict] | None = None,
          vehicles: list[dict] | None = None, deadline: float | None = None,
-         objective: Literal["manual", "automatic"] = "manual") -> dict:
+         objective: Literal["manual", "automatic"] = "manual",
+         business_values: dict[str, int] | None = None) -> dict:
     robot = catalog_item(ROBOTS if robots is None else robots, request.robot_id)
     vehicle = catalog_item(VEHICLES if vehicles is None else vehicles, request.vehicle_id)
 
     def rank(p: Parcel):
         # A deterministic heuristic, not a proof of global optimality.
+        if objective == "automatic" and business_values:
+            service = (((priority(p, request), p.due, -p.reports)
+                        if request.mode == "sensitive" else (priority(p, request), -p.reports))
+                       if priority(p, request) <= 3 else (4,))
+            return (*service, -business_values[p.id], -p.revenue_cents, p.stop, p.id)
         service = (priority(p, request), p.due, -p.reports)
         economics = (-p.revenue_cents, p.stop, p.id)
         return (*service, *economics) if request.mode == "sensitive" else (
@@ -87,7 +93,9 @@ def plan(request: PlanRequest, *, robots: list[dict] | None = None,
         total_volume = sum(volume(p) for p in selected)
         revenue = sum(p.revenue_cents for p in selected)
         if objective == "automatic":
-            economics = (count, revenue) if request.mode == "sensitive" else (revenue, count)
+            economics = ((sum(business_values[p.id] for p in selected), count, revenue)
+                         if business_values else (count, revenue) if request.mode == "sensitive"
+                         else (revenue, count))
         else:
             economics = ((count, total_volume, revenue) if request.mode == "sensitive"
                          else (revenue, total_volume, count))
@@ -100,8 +108,14 @@ def plan(request: PlanRequest, *, robots: list[dict] | None = None,
         sorted(eligible, key=lambda p: (volume(p), rank(p))),
         sorted(eligible, key=lambda p: (-p.length_cm * p.width_cm, rank(p))),
     ]
+    if objective == "automatic" and business_values:
+        orders.append(sorted(eligible, key=lambda p: (-business_values[p.id] / volume(p), rank(p))))
     orders += [sorted(order, key=lambda p: -p.stop) for order in orders]
     baseline, unplaced = pack(eligible, vehicle, compact=False, stacking=False)
+    observed = {}
+    if (objective == "automatic" and loading_sequence(baseline) is not None
+            and unloading_sequence(baseline) is not None):
+        observed[tuple(sorted(b.parcel.id for b in baseline))] = score(baseline)
     chosen_boxes = baseline
     load_order = loading_sequence(chosen_boxes)
     evaluated = 0
@@ -113,8 +127,14 @@ def plan(request: PlanRequest, *, robots: list[dict] | None = None,
                 boxes, remaining = pack(order, vehicle, compact=compact, door_first=door_first)
                 evaluated += 1
                 sequence = loading_sequence(boxes)
-                if (sequence is not None and unloading_sequence(boxes) is not None
-                        and (load_order is None or score(boxes) > score(chosen_boxes))):
+                unload = unloading_sequence(boxes) if sequence is not None else None
+                if sequence is None or unload is None:
+                    continue
+                candidate_score = score(boxes)
+                if objective == "automatic":
+                    ids = tuple(sorted(b.parcel.id for b in boxes))
+                    observed[ids] = max(candidate_score, observed.get(ids, candidate_score))
+                if load_order is None or candidate_score > score(chosen_boxes):
                     chosen_boxes, unplaced, load_order = boxes, remaining, sequence
 
     total_weight_g = sum(grams(b.parcel.weight_kg) for b in chosen_boxes)
@@ -152,7 +172,8 @@ def plan(request: PlanRequest, *, robots: list[dict] | None = None,
                              if request.mode == "sensitive"
                              else "Priorites > marge > volume > nombre")
     if objective == "automatic":
-        objective_description = ("Priorites > nombre de colis > marge"
+        objective_description = ("Engagements obligatoires > valeur en jeu simulee"
+                                 if business_values else "Priorites > nombre de colis > marge"
                                  if request.mode == "sensitive"
                                  else "Priorites > marge > nombre")
     return {
@@ -183,11 +204,25 @@ def plan(request: PlanRequest, *, robots: list[dict] | None = None,
         "blockers": blockers,
         "sla": exposure(request, selected_ids, {p.id for p in eligible}),
         "optimizer": {
-            "method": "3D extreme points / 32 alternatives + floor baseline / stop accessibility",
+            "method": f"3D extreme points / {len(orders) * 4} alternatives + floor baseline / stop accessibility",
             "optimality_proven": False,
             "evaluated_alternatives": evaluated,
-            "search_truncated": evaluated < 32,
+            "search_truncated": evaluated < len(orders) * 4,
             "objective": objective_description,
+            **({"score_labels": [
+                *[f"Engagements du groupe {group}" for group in groups],
+                *(["Valeur en jeu simulee (centimes)", "Colis servis", "Recette de transport (centimes)"]
+                  if business_values else ["Colis servis", "Recette de transport (centimes)"]
+                  if request.mode == "sensitive"
+                  else ["Recette de transport (centimes)",
+                        "Colis servis"]),
+                "Surface au sol inverse"],
+                "observed_selections": [
+                    {"selected_ids": list(ids), "score": list(value),
+                     "chosen": set(ids) == selected_ids}
+                    for ids, value in sorted(observed.items(), key=lambda item: item[1], reverse=True)[:8]],
+                "distinct_observed_selections": len(observed)}
+               if objective == "automatic" else {}),
         },
         "metrics": {
             "selected": len(chosen), "excluded": len(excluded),

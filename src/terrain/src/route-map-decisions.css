@@ -1,0 +1,16 @@
+.route-decision-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px}
+.route-decision-badge{display:inline-block!important;width:fit-content;padding:3px 6px;border-radius:4px;font-size:10px}
+.route-decision-retained{background:#e5efdf;color:#23372f!important}
+.route-decision-other-truck,.route-pin.route-other-truck{background:#e7edf4;border:1px dashed #465d79;color:#263c56}
+.route-decision-excluded,.route-pin.route-status-excluded,.route-stops button.route-status-excluded{background:#4b5563;color:#fff!important;border-color:#374151}
+.route-pin.route-status-excluded small,.route-stops .route-status-excluded small{color:#fff}
+.route-pin.route-status-excluded .route-pin-number,.route-stops .route-status-excluded>strong{background:#fff;color:#374151}
+.route-decision-mixed,.route-pin.route-status-mixed,.route-stops button.route-status-mixed{background:#f9ecd2;color:#4b3612!important;border-color:#886329}
+.route-pin.selected{outline:2px solid #b66b27;outline-offset:2px}
+.route-parcel-excluded{border-left:3px solid #4b5563;padding-left:9px!important}
+.route-business-decision dl{font-size:11px;margin:6px 0}
+.route-business-decision dl>div{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.route-business-decision dt{font-weight:600}
+.route-business-decision dd{margin:0;overflow-wrap:anywhere}
+.route-stop-status{font-weight:600}
+.route-stop-content p{overflow-wrap:anywhere}

@@ -1,0 +1,6 @@
+.fleet-fields { border: 0; padding: 0; }
+.fleet-unit, .fleet-nav { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: .75rem; }
+.fleet-unit label { flex: 1; min-width: 12rem; }
+.fleet-nav [aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 2px; }
+.client-score-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .75rem; }
+.client-score-list details { padding: .75rem; border: 1px solid currentColor; border-radius: .75rem; }

@@ -132,6 +132,7 @@ export interface AutomaticPlanning {
   data_readiness: Record<string, string>;
 }
 export interface SimulationPlan {
+  truck_id?: string;
   id: string; version: number; status: "proposed" | "approved" | "loading" | "complete" | "cancelled";
   request: PlanRequest; loaded: string[];
   emissions?: EmissionsEstimate;
@@ -144,6 +145,18 @@ export interface SimulationPlan {
   };
   result: {
     automatic?: AutomaticPlanning;
+    fleet?: { routes: { truck_id: string; selected_ids: string[] }[] };
+    decisions?: { id: string; selected: boolean; truck_id?: string; priority: number;
+      facts: { label: string; value: string | null }[]; reason: string;
+      comparison: string; search_truncated: boolean }[];
+    customer_scores?: {
+      version: string; source: string; policy: string; simulation: true;
+      score_kind: string; values_cents: Record<string, number>;
+      clients: { id: string; name: string; kind: "individual" | "business";
+        at_risk: boolean; annual_revenue_cents: number; contract_amount_cents: number;
+        acquisition_cost_cents: number; retention_value_cents: number;
+        score_cents: number; parcel_ids: string[] }[];
+    };
     policy_version: string; packing_version?: string;
     robot: Robot; vehicle: Vehicle; placements: Placement[];
     excluded: { id: string; reason: string; priority: number; arbitration: boolean;
