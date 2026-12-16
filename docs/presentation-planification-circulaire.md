@@ -344,6 +344,9 @@ comparer des chargements incomplets ne démontre pas une réduction à service �
 | API de plans manuels et transitions existantes | Compatibilité, budgets, approbation, chargement simulé et annulation |
 
 Les plans restent isolés par propriétaire et les écritures sont versionnées.
+La carte distingue les collectes retenues, les demandes non retenues avec leur
+motif archivé et les demandes courantes absentes du snapshot (« non évalué,
+recalcul nécessaire »). Relire les demandes ne réécrit pas le plan ni son circuit.
 Les sessions sont conservées en mémoire navigateur, sans jeton dans l'URL.
 Les routes documentées ici sont protégées ; la publication d'OpenAPI n'est pas nécessaire
 pour rendre l'API utilisable.

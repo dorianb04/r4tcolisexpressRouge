@@ -127,7 +127,7 @@ export interface AutomaticPlanning {
   return_bay: { x: number; y: number; z: number; length: number; width: number;
     height: number; reserved_weight_kg: number } | null;
   returns: { id: string; reference: string; stop: number; source_stop: number;
-    weight_kg: number; status: string; appointment_confirmed: false }[];
+    weight_kg: number; status: string; appointment_confirmed: false; truck_id?: string }[];
   excluded_returns: { id: string; reference: string; reason: string }[];
   data_readiness: Record<string, string>;
 }

@@ -144,12 +144,14 @@ async function openRoute(page: Page, options: {
   startEmpty?: boolean;
   explanationDisabled?: boolean;
   savedPlan?: SimulationPlan;
+  declaredReturns?: DeclaredReturn[];
+  returnReadFails?: boolean;
   routeGeometry?: number[][];
 } = {}) {
   let routeCalls = 0;
   let automaticCalls = 0;
   let explanationCalls = 0;
-  const declared: DeclaredReturn[] = [];
+  const declared: DeclaredReturn[] = [...options.declaredReturns ?? []];
   let savedPlan = options.savedPlan ?? plan;
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -181,7 +183,9 @@ async function openRoute(page: Page, options: {
         declared.push({ id: "return-browser-fixture", declaration: intercepted.request().postDataJSON() });
         return intercepted.fulfill({ status: 201, json: declared.at(-1) });
       }
-      return intercepted.fulfill({ json: { lot_id: "AUTO-TEST", returns: declared } });
+      return options.returnReadFails
+        ? intercepted.fulfill({ status: 503, json: { detail: "Lecture des retours indisponible pour ce test" } })
+        : intercepted.fulfill({ json: { lot_id: "AUTO-TEST", returns: declared } });
     }
     if (path === "/api/plans/automatic") {
       automaticCalls++;
@@ -611,6 +615,65 @@ test("linked fictitious clients expose monetary score contributions and syntheti
   expect(state.calls()).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(state.errors).toEqual([]);
+});
+
+test("return markers distinguish retained collection, archived exclusion and unevaluated requests", async ({ page }) => {
+  const saved = fleetFixture();
+  saved.result.automatic = { ...saved.result.automatic!,
+    returns: [{ id: "COLLECTION", reference: "RET-COLLECTION", stop: 1, source_stop: 2,
+      weight_kg: 2, status: "proposed-shared-collection", appointment_confirmed: false,
+      truck_id: "CAMION-2" }],
+    excluded_returns: [{ id: "EXCLUDED", reference: "RET-EXCLUDED", reason: "Fenêtre de collecte dépassée" }],
+  };
+  const declarations = [
+    { id: "EXCLUDED", declaration: { lot_id: "AUTO-TEST", reference: "RET-EXCLUDED", stop: 1,
+      length_cm: 20, width_cm: 20, height_cm: 20, weight_kg: 2, ready_date: "2026-12-17",
+      latest_date: "2026-12-17", fragile: false, can_rotate: true, transport_authorized: true as const } },
+    { id: "NEW", declaration: { lot_id: "AUTO-TEST", reference: "RET-NON-EVALUE", stop: 3,
+      length_cm: 20, width_cm: 20, height_cm: 20, weight_kg: 2, ready_date: "2026-12-17",
+      latest_date: "2026-12-17", fragile: false, can_rotate: true, transport_authorized: true as const } },
+  ];
+  const original = JSON.stringify(saved);
+  const state = await openRoute(page, { savedPlan: saved, declaredReturns: declarations });
+  const collection = page.locator(".route-pin").filter({ hasText: "Client Paris 2" });
+  await expect(collection).toContainText("1 collecte(s) retenue(s)");
+  await expect(collection).toHaveAttribute("data-traced-stop", "false");
+  await collection.click();
+  let popup = page.getByRole("region", { name: "Détail arrêt 2", exact: true });
+  await expect(popup).toContainText("RET-COLLECTION");
+  await expect(popup).toContainText("Collecte retenue · Camion CAMION-2 · hors parcours affiché");
+  await page.getByRole("button", { name: "Fermer la fiche de l’arrêt", exact: true }).click();
+  const excluded = page.locator(".route-pin").filter({ hasText: "Client Paris 1" });
+  await expect(excluded).toContainText("1 retour(s) non retenu(s)");
+  await excluded.click();
+  popup = page.getByRole("region", { name: "Détail arrêt 1", exact: true });
+  await expect(popup).toContainText("Motif archivé : Fenêtre de collecte dépassée");
+  await page.getByRole("button", { name: "Fermer la fiche de l’arrêt", exact: true }).click();
+  const unevaluated = page.locator(".route-pin").filter({ hasText: "Client exclu" });
+  await expect(unevaluated).toContainText("1 retour(s) non évalué(s)");
+  await expect(unevaluated).toHaveAttribute("data-traced-stop", "false");
+  await unevaluated.click();
+  popup = page.getByRole("region", { name: "Détail arrêt 3", exact: true });
+  await expect(popup).toContainText("RET-NON-EVALUE");
+  await expect(popup).toContainText("Recalcul nécessaire, aucun rejet établi");
+  await expect(popup).not.toContainText("Motif archivé");
+  await page.getByRole("button", { name: "Relire les demandes de retour", exact: true }).click();
+  expect(state.calls()).toBe(0);
+  expect(JSON.stringify(saved)).toBe(original);
+  expect(state.errors).toEqual([]);
+});
+
+test("failed current-return read preserves the archived collection without fabricating a rejection", async ({ page }) => {
+  const saved = { ...plan, result: { ...plan.result, automatic: { ...automatic,
+    returns: [{ id: "SAVED-RETURN", reference: "RET-ARCHIVED", stop: 1, source_stop: 1,
+      weight_kg: 2, status: "proposed-shared-collection", appointment_confirmed: false as const }],
+  } } };
+  await openRoute(page, { savedPlan: saved, returnReadFails: true });
+  await expect(page.getByRole("alert")).toContainText("la liste courante n’est pas confirmée");
+  const marker = page.locator(".route-pin").filter({ hasText: "Client Paris 1" });
+  await expect(marker).toContainText("1 collecte(s) retenue(s)");
+  await marker.click();
+  await expect(page.getByRole("region", { name: "Détail arrêt 1", exact: true })).toContainText("RET-ARCHIVED");
 });
 
 test("without Maps the full authorized manifest stays available and routing is disabled", async ({ page }) => {
