@@ -168,6 +168,88 @@
         }
       }
     },
+    "/claims/{case_id}/advisories": {
+      "get": {
+        "summary": "Read Advisories",
+        "operationId": "read_advisories_operations_claims__case_id__advisories_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Calculate Advisory",
+        "operationId": "calculate_advisory_operations_claims__case_id__advisories_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisoryCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parcels/{parcel_id}/commands": {
       "post": {
         "summary": "Command",
@@ -510,6 +592,41 @@
   },
   "components": {
     "schemas": {
+      "AdvisoryCommand": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "expected_snapshot": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Expected Snapshot"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated"
+          },
+          "simulation": {
+            "$ref": "#/components/schemas/Simulation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event_id",
+          "expected_version",
+          "expected_snapshot",
+          "simulated"
+        ],
+        "title": "AdvisoryCommand"
+      },
       "Body_upload_proof_operations_parcels__parcel_id__proofs_post": {
         "properties": {
           "file": {
@@ -610,6 +727,95 @@
           "occurred_at"
         ],
         "title": "Command"
+      },
+      "DeadlineBody": {
+        "properties": {
+          "parcel_id": {
+            "title": "Parcel Id",
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "nullable": true
+          },
+          "pickup_at": {
+            "title": "Pickup At",
+            "description": "Date AAAA-MM-JJ ou date-heure ISO 8601 ; sans fuseau : heure de Paris (HYP-006).",
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 10,
+            "nullable": true
+          },
+          "measured": {
+            "$ref": "#/components/schemas/DimensionsBody",
+            "nullable": true
+          },
+          "declared": {
+            "$ref": "#/components/schemas/DimensionsBody",
+            "nullable": true
+          },
+          "distance_km": {
+            "title": "Distance Km",
+            "type": "number",
+            "maximum": 40000.0,
+            "minimum": 0.0,
+            "nullable": true
+          },
+          "pickup_country": {
+            "title": "Pickup Country",
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "nullable": true
+          },
+          "delivery_country": {
+            "title": "Delivery Country",
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "nullable": true
+          },
+          "suspensions": {
+            "items": {
+              "$ref": "#/components/schemas/SuspensionBody"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Suspensions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DeadlineBody"
+      },
+      "DimensionsBody": {
+        "properties": {
+          "length_cm": {
+            "type": "number",
+            "maximum": 10000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Length Cm"
+          },
+          "width_cm": {
+            "type": "number",
+            "maximum": 10000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Width Cm"
+          },
+          "height_cm": {
+            "type": "number",
+            "maximum": 10000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Height Cm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "length_cm",
+          "width_cm",
+          "height_cm"
+        ],
+        "title": "DimensionsBody"
       },
       "HTTPValidationError": {
         "properties": {
@@ -777,6 +983,144 @@
           "information_only"
         ],
         "title": "ResolutionConfirmation"
+      },
+      "Simulation": {
+        "properties": {
+          "deadline": {
+            "title": "Deadline",
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "deadline_inputs": {
+            "$ref": "#/components/schemas/DeadlineBody",
+            "nullable": true
+          },
+          "first_presented_at": {
+            "title": "First Presented At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "first_attempt_result": {
+            "title": "First Attempt Result",
+            "type": "string",
+            "enum": [
+              "delivered",
+              "absent",
+              "refused",
+              "access_impossible",
+              "wrong_address",
+              "damaged",
+              "other"
+            ],
+            "nullable": true
+          },
+          "delivered_at": {
+            "title": "Delivered At",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "transport_price_cents": {
+            "title": "Transport Price Cents",
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "nullable": true
+          },
+          "sender_kind": {
+            "title": "Sender Kind",
+            "type": "string",
+            "enum": [
+              "individual",
+              "business"
+            ],
+            "nullable": true
+          },
+          "recipient_kind": {
+            "title": "Recipient Kind",
+            "type": "string",
+            "enum": [
+              "individual",
+              "business"
+            ],
+            "nullable": true
+          },
+          "key_account": {
+            "title": "Key Account",
+            "type": "boolean",
+            "nullable": true
+          },
+          "client_parcels_last_12_months": {
+            "title": "Client Parcels Last 12 Months",
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "nullable": true
+          },
+          "payer": {
+            "title": "Payer",
+            "type": "string",
+            "enum": [
+              "sender",
+              "recipient"
+            ],
+            "nullable": true
+          },
+          "exclusions": {
+            "title": "Exclusions",
+            "items": {
+              "type": "string",
+              "enum": [
+                "force_majeure",
+                "address_issue",
+                "recipient_absent_or_refused",
+                "customs_hold",
+                "non_compliant_packaging",
+                "delivery_change_requested"
+              ]
+            },
+            "type": "array",
+            "maxItems": 6,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Simulation"
+      },
+      "SuspensionBody": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Reason",
+            "description": "Motif de l'article 6 du SLA."
+          },
+          "start": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 10,
+            "title": "Start",
+            "description": "Date AAAA-MM-JJ ou date-heure ISO 8601 ; sans fuseau : heure de Paris (HYP-006)."
+          },
+          "end": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 10,
+            "title": "End",
+            "description": "Date AAAA-MM-JJ ou date-heure ISO 8601 ; sans fuseau : heure de Paris (HYP-006)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "start",
+          "end"
+        ],
+        "title": "SuspensionBody"
       },
       "ValidationError": {
         "properties": {
