@@ -157,7 +157,10 @@ dossier, les photos sélectionnées et la flotte sont effacés avant le changeme
 Les droits restent issus du serveur, sans rôle fourni par le navigateur.
 `--no-profile-switcher` désactive ces raccourcis et conserve uniquement la
 connexion identifiant/mot de passe. Le lanceur utilise SQLite et des trajets de test
-explicitement étiquetés, sans appel Azure Maps. Les données synthétiques persistent
+explicitement étiquetés. Sans `AZURE_MAPS_CLIENT_ID`, aucun fond Azure Maps
+n'est demandé ; avec cet identifiant public et une identité Azure autorisée,
+le navigateur affiche le fond Azure Maps, même pour les positions simulées.
+Les données synthétiques persistent
 dans `.local` ; une relance ne remet pas les colis à leur état initial.
 
 Les identifiants sont `client`, `expediteur`, `atelier`, `chauffeur`, `superviseur`
@@ -178,15 +181,79 @@ réservés au lanceur loopback ; les portails déployés ne les montent jamais.
 
 Sur mobile, la navigation distingue « Mes colis », « Dossier » et, pour Tour ou
 Support, « Tournées ». Le dossier met en avant la prochaine opération et replie
-les informations secondaires et l'historique.
+les informations secondaires et l'historique. Tous les profils disposent du même
+parcours complet : Expédition, Prise en charge, Préparation, Acheminement,
+Livraison. Le dossier distingue étape courante, confirmations issues des
+événements, étapes à venir et étapes non tracées. « Expédition enregistrée »
+atteste l'existence du dossier, pas une remise physique. Un retour autorisé ajoute
+sa propre étape : la livraison non effectuée n'est jamais affichée comme réussie.
 Les quatre petites cartes photo réutilisent exactement `damage_fixtures.py`
 du pilote de détection : intact, écrasé, déchiré et inexploitable.
-Elles sont explicitement synthétiques et ne déclenchent aucun diagnostic IA.
+Elles sont explicitement synthétiques. Au contrôle atelier, leur sélection
+déclenche une véritable inférence sur le déploiement Foundry existant `llm`,
+via `DamageVision`, comme l'import d'une photo.
 Une sélection charge une image comme un fichier importé, avec aperçu et retrait.
-Elle peut être jointe facultativement au contrôle ; les preuves de livraison,
-d'échec et de retour restent obligatoires. La photo ne valide jamais seule
-l'état du colis et n'est pas jointe à une simple réception.
+L'atelier reçoit la suggestion d'état, un commentaire modifiable et un seul bouton
+« Envoyer » pour confirmer le contrôle. Une image incertaine/inexploitable ou une
+panne IA ne produit jamais un constat conforme : l'envoi reste indisponible.
+L'envoi humain d'une anomalie crée le blocage métier ; l'IA ne valide ni une sortie,
+ni une remise. L'analyse et le contrôle sont enregistrés séparément, liés à la
+photo privée, à son auteur et à la version du colis. Les API conservent le contrôle
+manuel historique ; l'écran propose le parcours photo.
+Les preuves de livraison, d'échec et de retour restent obligatoires.
+La photo n'est pas jointe à une simple réception.
 L'import PNG/JPEG reste disponible ; aucune prise de vue directe n'est annoncée.
+
+Pour activer l'analyse locale avec l'identité Azure CLI autorisée :
+
+```powershell
+$env:R4T_DAMAGE_FOUNDRY_ENDPOINT = "https://<compte-existant>.openai.azure.com"
+$env:R4T_DAMAGE_FOUNDRY_DEPLOYMENT = "llm"
+python tools\run_parcel_demo.py --port 8080
+```
+
+Le service n'envoie au modèle que l'image convertie en JPEG, redimensionnée et
+sans métadonnées EXIF, sans identifiant de colis, outil ou jeton utilisateur.
+La preuve originale reste privée. `store=false` est conservé. En Azure,
+Terraform configure la MI Operations avec le rôle d'inférence sur le compte
+Foundry existant ; aucun agent ou déploiement de modèle supplémentaire n'est créé.
+Ce circuit ne fait pas passer une session SQL pour Entra et n'ouvre pas `/ai`/OBO.
+En dev Azure, `R4T_DEMO_GALLERY=true` active les quatre visuels publics
+strictement synthétiques ; les raccourcis de connexion restent absents du cloud.
+
+### Retard client et suivi pendant l'acheminement
+
+Client et expéditeur peuvent ouvrir une **demande d'indemnisation à instruire**
+lorsqu'un retard prévisionnel frais est documenté, que l'échéance est dépassée,
+ou qu'une livraison tardive est constatée. Un ancien GPS ne suffit pas à lui seul.
+Une seule demande durable est ouverte par colis, visible dans son dossier et par
+Support. Aucun montant ni paiement n'est décidé : le support vérifie notamment
+recevabilité, exclusions et payeur, conformément à DEC-002.
+Une dérive d'ETA n'est pas assimilée à un dépassement contractuel.
+
+Pendant l'acheminement, le client voit le camion et sa trace GPS sur Azure Maps.
+La projection est filtrée par droit sur le colis, tournée/camion actuellement
+affectés et événement de chargement ; elle est bornée aux 30 dernières minutes
+et 60 points. Aucun identifiant conducteur/camion, flotte globale ou arrêt futur
+d'un autre client n'est fourni. Après deux minutes sans point, le marqueur courant
+disparaît et le manque de fraîcheur est indiqué ; après livraison, la carte n'est
+plus exposée. Le jeton de fond de carte passe par une route Mobility limitée à un
+colis autorisé en acheminement, pas par l'accès global réservé à Tour/Support.
+
+### Tour de contrôle
+
+Le graphe relie les ateliers et camions à partir des remises réellement enregistrées.
+Les pointillés signalent une réception attendue ; une sortie n'est pas comptée
+comme une réception. Les nœuds comptent les présences confirmées, attentes, blocages
+et alertes retard. Les étapes regroupent la situation courante, avec retours et
+dossiers à réconcilier séparés ; une lecture textuelle des flux reste disponible.
+
+Chaque tournée affiche le GPS horodaté, l'ETA, la progression du trajet simulé,
+les colis à bord, à charger, livrés, restant à livrer, bloqués, en retour, au-delà
+du seuil de retard et les dossiers à traiter. Le restant à livrer exclut blocages
+et retours ; les quantités à charger/à bord sont distinguées. **100 % du trajet
+n'est pas 100 % de livraisons** : seule une livraison confirmée avec preuve compte.
+Les retards chiffrés reposent sur une télémétrie fraîche et le seuil strict configuré.
 
 Pour le fil d'or : atelier → réception → contrôle → sortie vers `DEMO-T12` avec
 `DEMO-TOUR` ; chauffeur → chargement → preuve photo → livraison.
@@ -211,11 +278,12 @@ Les valeurs de souscription, tenant et configuration d'environnement restent
 obligatoires ; il ne faut pas leur substituer l'inscription API métier.
 
 Réutiliser le backend canonique et vérifier `terraform state list` avant tout
-apply. Au contrôle initial du 16 décembre, `dev.tfstate` ne contenait que la passerelle
-APIM et deux data sources : les autres ressources Azure existantes ne sont pas
-encore adoptées. Une reconstruction contrôlée de cet état est coordonnée séparément :
-relire son contenu à jour avant toute mutation. Conserver `apim_enabled = true`, identifier leur état propriétaire
-et examiner les imports et le plan avant de déployer le reste. Le CAE existant est
+apply. La reprise contrôlée a adopté 57 ressources dans `dev.tfstate` avant la
+release métier. Ne pas remplacer cet état par l'ancien état local et ne pas
+réinitialiser son backend à partir d'un exemple. Relire son contenu à jour avant
+toute mutation. Conserver `apim_enabled = true`, les identifiants adoptés et la
+garde ARM de capacité active avec `fabric_skip_capacity_state_validation = true`.
+Examiner le plan avant de déployer le reste. Le CAE existant est
 en France Central et Azure Maps en North Europe malgré leurs noms `swc` :
 ne pas les remplacer implicitement par des ressources en Sweden Central.
 
@@ -270,6 +338,24 @@ ne prouve pas l'absence de copie dans OneLake ou dans son endpoint analytique.
 Identity n'obtient aucun rôle workspace Fabric et
 ne reçoit que les droits SQL sur ses trois tables.
 
+**Verrou de déploiement :** `migrate` et `rotate-accounts` refusent désormais
+d'initialiser des comptes dans MSSQL tant que
+`parcel_password_mirroring_excluded` reste à `false` (défaut).
+Ce paramètre est une attestation d'opérateur, pas une configuration de Fabric.
+La réplication automatique peut exposer les tables malgré les refus SQL OLTP.
+La procédure publiée par Microsoft passe par l'éditeur Fabric :
+[configurer les tables répliquées](https://learn.microsoft.com/en-us/fabric/database/sql/configure-mirroring).
+Le fournisseur Terraform utilisé ne réalise pas cette exclusion.
+
+Pour préparer cette revue sans copier de secrets dans OneLake, exécuter le job
+avec `parcel_migration_command = "prepare-auth-schema"` : seules les trois
+tables d'authentification vides sont créées, sans compte, empreinte ou session.
+L'administrateur doit alors exclure **les trois** tables `r4t_login_*` de la
+réplication, appliquer puis vérifier la configuration et l'absence de copies
+analytiques. Seulement après cette vérification, attester
+`parcel_password_mirroring_excluded = true`, remettre la commande sur `migrate`
+et exécuter le job. Ne jamais positionner l'attestation pour contourner ce verrou.
+
 `infra\parcel_password.tf` déclare un coffre **séparé** de celui du collecteur,
 les mots de passe générés, leurs lecteurs limités au secret nécessaire et la
 référence APIM. Le simulateur n'accède qu'au mot de passe Worker ; seul le
@@ -281,7 +367,8 @@ Un opérateur autorisé peut récupérer ce document dans un fichier privé via 
 Vault, pas dans Git. Aucun mot de passe n'est livré dans cette documentation.
 
 Après publication des images immuables (dont `identity`) et la reprise de l'état
-historique, le job `migrator` crée les tables, les comptes hachés et leurs droits.
+historique et la revue de réplication ci-dessus, le job `migrator` crée les tables,
+les comptes hachés et leurs droits.
 Exécuter ensuite explicitement `seed` pour les colis et périmètres fictifs.
 Une migration ne remplace jamais silencieusement les mots de passe existants.
 Pour une prolongation après les 72 heures : examiner un plan remplaçant seulement

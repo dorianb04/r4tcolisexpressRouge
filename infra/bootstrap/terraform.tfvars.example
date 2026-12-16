@@ -21,6 +21,8 @@ environments = {
     existing_fabric_capacity_id     = "<fabric-capacity-id>"
     existing_fabric_workspace_id    = "<fabric-workspace-id>"
     existing_fabric_sql_database_id = "<fabric-sql-database-id>"
+    # Opt-in only after the guarded workspace read option has been persisted.
+    fabric_skip_capacity_state_validation = false
 
     # APIM Basic v2 approuvé pour dev ; l'UUID API v2 reste requis pour publier /ai.
     # Le bootstrap publie ces valeurs dans GitHub ; le CD crée la passerelle.

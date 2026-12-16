@@ -16,6 +16,8 @@ class Settings:
     proof_directory: str = ".local/proofs"
     proof_endpoint: str = ""
     delay_minutes: int = 15
+    vision_endpoint: str = ""
+    vision_deployment: str = "llm"
     password_gateway_secret: str = field(default="", repr=False)
 
     @classmethod
@@ -33,6 +35,8 @@ class Settings:
             proof_directory=os.getenv("R4T_PROOF_DIRECTORY", ".local/proofs"),
             proof_endpoint=os.getenv("PROOFS_BLOB_ENDPOINT", ""),
             delay_minutes=int(os.getenv("R4T_DELAY_MINUTES", "15")),
+            vision_endpoint=os.getenv("R4T_DAMAGE_FOUNDRY_ENDPOINT", ""),
+            vision_deployment=os.getenv("R4T_DAMAGE_FOUNDRY_DEPLOYMENT", "llm"),
             password_gateway_secret=os.getenv("R4T_PASSWORD_GATEWAY_SECRET", ""),
         )
 

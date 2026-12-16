@@ -10,7 +10,14 @@
       <allowed-methods preflight-result-max-age="300"><method>GET</method><method>POST</method></allowed-methods>
       <allowed-headers><header>Authorization</header><header>Content-Type</header></allowed-headers>
     </cors>
-    <rate-limit-by-key calls="10" renewal-period="60" counter-key='@("parcel-login:" + context.Request.IpAddress)' />
+    <choose>
+      <when condition='@(context.Operation.UrlTemplate == "/login")'>
+        <rate-limit-by-key calls="10" renewal-period="60" counter-key='@("parcel-login:" + context.Request.IpAddress)' />
+      </when>
+      <otherwise>
+        <rate-limit-by-key calls="600" renewal-period="60" counter-key='@("parcel-session:" + context.Request.IpAddress)' />
+      </otherwise>
+    </choose>
     <set-header name="X-R4T-User-Authorization" exists-action="delete" />
     <set-header name="X-R4T-Gateway-Key" exists-action="override"><value>{{parcel-demo-gateway}}</value></set-header>
   </inbound>

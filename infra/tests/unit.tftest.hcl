@@ -100,12 +100,26 @@ mock_provider "azurerm" {
       default_domain = "test.swedencentral.azurecontainerapps.io"
     }
   }
+  mock_resource "azurerm_fabric_capacity" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Fabric/capacities/fctest"
+    }
+  }
+}
+
+mock_provider "azapi" {
+  mock_data "azapi_resource" {
+    defaults = {
+      output = { properties = { state = "Active" } }
+    }
+  }
 }
 
 mock_provider "fabric" {
   mock_data "fabric_capacity" {
     defaults = { id = "00000000-0000-0000-0000-00000000000a" }
   }
+
   mock_resource "fabric_workspace" {
     defaults = { id = "00000000-0000-0000-0000-00000000000b" }
   }
@@ -117,6 +131,14 @@ mock_provider "fabric" {
   }
   mock_resource "fabric_kql_database" {
     defaults = { id = "00000000-0000-0000-0000-00000000000d" }
+  }
+  mock_resource "fabric_sql_database" {
+    defaults = {
+      properties = {
+        server_fqdn   = "sql-test.database.fabric.microsoft.com,1433"
+        database_name = "existing-parcels"
+      }
+    }
   }
 }
 
@@ -131,6 +153,35 @@ variables {
   subscription_id        = "00000000-0000-0000-0000-000000000001"
   tenant_id              = "00000000-0000-0000-0000-000000000002"
   fabric_capacity_admins = ["00000000-0000-0000-0000-000000000003"]
+}
+
+run "workspace_only_admins_still_require_a_live_capacity" {
+  command = apply
+  variables {
+    fabric_skip_capacity_state_validation = true
+  }
+  assert {
+    condition = (
+      fabric_workspace.this.skip_capacity_state_validation &&
+      length(data.azapi_resource.fabric_capacity_health) == 1 &&
+      data.azapi_resource.fabric_capacity_health[0].output.properties.state == "Active"
+    )
+    error_message = "Replacing the native capacity-list check must retain an authoritative Active check."
+  }
+}
+
+run "inactive_capacity_blocks_workspace_reads" {
+  command = plan
+  variables {
+    fabric_skip_capacity_state_validation = true
+  }
+  override_data {
+    target = data.azapi_resource.fabric_capacity_health[0]
+    values = {
+      output = { properties = { state = "Paused" } }
+    }
+  }
+  expect_failures = [data.azapi_resource.fabric_capacity_health]
 }
 
 run "parcel_services_are_isolated_behind_the_existing_gateway" {
@@ -580,6 +631,10 @@ run "loading_reuses_shared_services_and_keeps_the_api_internal" {
   assert {
     condition     = azurerm_container_app.loading_api[0].template[0].container[0].readiness_probe[0].path == "/readyz" && azurerm_role_assignment.loading_maps[0].role_definition_name == "Azure Maps Data Reader"
     error_message = "The API must check SQL readiness and use a read-only Maps role."
+  }
+  assert {
+    condition     = strcontains(local.loading_sql_url, urlencode("Server=tcp:sql-test.database.fabric.microsoft.com,1433;Database=existing-parcels;"))
+    error_message = "The provider already returns the SQL port; the connection must not append it again."
   }
 }
 

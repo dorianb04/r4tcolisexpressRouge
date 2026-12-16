@@ -1,0 +1,51 @@
+{
+  "_comment": "Liens test → identifiant que le nom ou la docstring du test n'expriment pas. Clé : chemin::nom_du_test (chemin::Classe::méthode pour une méthode) ; ids : identifiants vérifiés par le test, de préférence des critères AC ; why : justification courte. Un lien vers une exigence (FR, DEC, NFR) est affiché « direct » et n'entre pas dans les indicateurs. Après modification : python tools/traceability.py --write.",
+  "tests/acceptance/test_http_governance.py::test_support_uses_trusted_dossier_real_guard_and_both_audits": {
+    "ids": ["AC-012"],
+    "why": "De bout en bout (HTTP, agent, garde réelle, audit) : quand le modèle de décision simulé évalue refund_promise à 0,95, la réponse est bloquée, non envoyable et part en revue humaine."
+  },
+  "tests/unit/test_agents.py::test_claim_dossier_inconsistency_requires_human_even_with_permissive_guard": {
+    "ids": ["AC-013"],
+    "why": "Une réclamation « Colis endommagé » sur un dossier annulé avant prise en charge n'obtient aucune réponse envoyable : revue humaine du dossier exigée, sans mention de fraude, même si la garde laisse passer."
+  },
+  "tests/unit/test_agents.py::test_refund_promise_at_blocking_threshold_is_not_sendable": {
+    "ids": ["AC-012"],
+    "why": "Le brouillon « Nous vous rembourserons. », évalué à 0,30 par la garde, n'est pas envoyable (sendable_text vide) et exige une revue humaine."
+  },
+  "tests/unit/test_agents.py::test_tour_always_requires_human_and_uses_only_supplied_optimizer_proposal": {
+    "ids": ["DEC-005"],
+    "why": "L'agent de la tour de contrôle explique uniquement la proposition fournie par l'optimiseur, et la replanification exige toujours une validation humaine (mandatory_human_replan_approval)."
+  },
+  "tests/unit/test_decisions.py::test_configured_thresholds_apply_without_changing_code": {
+    "ids": ["NFR-009"],
+    "why": "Des seuils modifiés dans une politique versionnée (test.v2) s'appliquent au routage et à la garde sans changer le code."
+  },
+  "tests/unit/test_decisions.py::test_guard_blocks_any_risk_at_inclusive_boundary": {
+    "ids": ["AC-012"],
+    "why": "Paramétré notamment sur refund_promise : dès une probabilité de 0,30 (seuil de la garde DEC-007), le brouillon est bloqué, non autorisé à l'envoi et part en revue humaine ; à 0,299999, il passe."
+  },
+  "tests/unit/test_decisions.py::test_incident_uses_distribution_not_uncalibrated_confidence": {
+    "ids": ["DEC-004"],
+    "why": "« Route fermée à Lyon » est rattachée à la zone LYO, et le routage suit les seuils de DEC-004 : automatique dès 0,85, validation humaine de 0,60 à 0,85, décision humaine sous 0,60."
+  },
+  "tests/unit/test_http.py::test_optimizer_proposal_is_explained_not_applied": {
+    "ids": ["DEC-005"],
+    "why": "Par l'API, une proposition de l'optimiseur est expliquée sans être appliquée (execution_authorized faux), même si elle réclame une application immédiate."
+  },
+  "tests/unit/test_parcel_process.py::test_command_replay_conflict_old_version_and_old_event": {
+    "ids": ["FR-005"],
+    "why": "Une commande rejouée avec le même event_id est reconnue comme doublon : l'événement n'est enregistré qu'une fois (un ParcelEvent, un message Outbox)."
+  },
+  "tests/unit/test_parcel_process.py::test_incident_ingestion_is_idempotent_and_rejects_ambiguous_updates": {
+    "ids": ["AC-007"],
+    "why": "Le même imprévu, reçu deux fois dans un lot puis une troisième fois, n'est enregistré qu'une seule fois (une seule ligne Incident) ; une version modifiée du même identifiant est refusée."
+  },
+  "tests/unit/test_parcel_process.py::test_replan_is_proposed_then_approved_without_cancelling_the_incident": {
+    "ids": ["FR-012"],
+    "why": "La replanification proposée ne modifie pas la tournée (version inchangée) ; le support ne peut pas l'approuver (403), seul le profil tour de contrôle l'approuve. Les notifications d'AC-009 ne sont pas vérifiées."
+  },
+  "tests/unit/test_parcel_process.py::test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof": {
+    "ids": ["FR-008"],
+    "why": "Une remise « livré » sans preuve est refusée (422), puis acceptée avec la photo enregistrée par le chauffeur ; le cas « absent » d'AC-008 reste à tester."
+  }
+}

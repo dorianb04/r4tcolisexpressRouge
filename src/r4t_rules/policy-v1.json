@@ -1,0 +1,84 @@
+{
+  "policy_version": "contract-rules-2026-12-15.v1",
+  "source": {
+    "specification": "docs/specification.md#registre-des-decisions-metier (DEC-001, DEC-002, DEC-008)",
+    "parameters": "docs/specification.md#parametres-versionnes (version 1 du 15/12/2026)",
+    "documents": [
+      {
+        "id": "SLA",
+        "title": "Accord de niveau de service (SLA) : délais de livraison des colis",
+        "version": "1.0",
+        "dated": "2026-11-26",
+        "path": "docs/client/2026-11-26-accord-niveau-de-service-v1.0.md",
+        "sha256": "9a48746ebe6189e8c7d5a038c949b0fdfbf6b6bfbbc3c89da450e226edd08fdc"
+      },
+      {
+        "id": "BAREME",
+        "title": "Conditions d'indemnisation en cas de dépassement des délais de livraison",
+        "version": "1.1",
+        "dated": "2026-11-26",
+        "path": "docs/client/2026-11-26-conditions-indemnisation-v1.1.md",
+        "sha256": "0861f83b47e42a8986fbdac68c1fe395eae3d7cdc9ecc7dc4125f07abb1af294"
+      }
+    ]
+  },
+  "sla": {
+    "small_parcel_max_cumulative_cm": 100,
+    "long_distance_min_km": 200,
+    "pickup_cutoff_local_time": "17:00:00",
+    "deadline_working_days": {
+      "small_national_lt_200km": 2,
+      "small_national_ge_200km": 3,
+      "small_international": 12,
+      "big_national": 15,
+      "big_international": 15
+    },
+    "compliance_target_percent": 95
+  },
+  "indemnity": {
+    "flow_profiles": {
+      "C2C": "individual",
+      "B2B": "business",
+      "B2C": "business"
+    },
+    "rates_percent": {
+      "individual": 25,
+      "business": 50,
+      "key_account": 75,
+      "high_volume": 100
+    },
+    "high_volume_more_than_parcels": 1000,
+    "high_volume_lookback_months": 12,
+    "cap_percent_of_price": 100,
+    "claim_window_days": 30,
+    "payment_delay_days": 60,
+    "human_validation_above_cents": 2000
+  },
+  "alerts": {
+    "unpicked_after_hours": 24
+  },
+  "tariff_grid": {
+    "status": "configured",
+    "currency": "EUR",
+    "entries": [
+      {"code": "small_national_lt_200km", "price_eur": 8.0},
+      {"code": "small_national_ge_200km", "price_eur": 12.0},
+      {"code": "small_international", "price_eur": 24.0},
+      {"code": "big_national", "price_eur": 20.0},
+      {"code": "big_international", "price_eur": 40.0}
+    ]
+  },
+  "calendar": {
+    "status": "configured",
+    "timezone": "Europe/Paris",
+    "working_weekdays": [1, 2, 3, 4, 5],
+    "holidays": [
+      "2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-05-14", "2026-05-25",
+      "2026-07-14", "2026-08-15", "2026-11-01", "2026-11-11", "2026-12-25",
+      "2027-01-01", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-08", "2027-05-17",
+      "2027-07-14", "2027-08-15", "2027-11-01", "2027-11-11", "2027-12-25",
+      "2028-01-01", "2028-04-17", "2028-05-01", "2028-05-08", "2028-05-25", "2028-06-05",
+      "2028-07-14", "2028-08-15", "2028-11-01", "2028-11-11", "2028-12-25"
+    ]
+  }
+}

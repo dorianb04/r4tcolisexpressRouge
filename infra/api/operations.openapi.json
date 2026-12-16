@@ -68,6 +68,90 @@
         }
       }
     },
+    "/parcels/{parcel_id}/delay-claim": {
+      "post": {
+        "summary": "Request Delay Claim",
+        "operationId": "request_delay_claim_operations_parcels__parcel_id__delay_claim_post",
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parcels/{parcel_id}/proofs/{proof_id}/assessment": {
+      "post": {
+        "summary": "Assess Photo",
+        "operationId": "assess_photo_operations_parcels__parcel_id__proofs__proof_id__assessment_post",
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Parcel Id"
+            }
+          },
+          {
+            "name": "proof_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Proof Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/recalls": {
       "post": {
         "summary": "Recall",
@@ -361,6 +445,12 @@
             "title": "Proof Id",
             "type": "string",
             "format": "uuid",
+            "nullable": true
+          },
+          "assessment_id": {
+            "title": "Assessment Id",
+            "type": "string",
+            "maxLength": 120,
             "nullable": true
           }
         },

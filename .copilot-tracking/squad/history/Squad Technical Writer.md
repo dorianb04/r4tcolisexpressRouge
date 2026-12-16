@@ -32,3 +32,28 @@ Each entry records a request this agent handled, the findings or outcome it retu
   "basis": "estimated"
 }
 ```
+
+### 2026-12-16T02:05:23Z Align docs/architecture.md with diagram 0.3 (PR #5): caption, five state chips, 
+
+* Turn: 5
+* Request: Align docs/architecture.md with diagram 0.3 (PR #5): caption, five state chips, r4t_rules and r4t_notify stated as not on main, diagram-vs-code gaps
+* Deliverable: `docs/architecture.md`
+* Outcome: architecture.md v0.3 aligned with diagram 0.3 and main; 15 diagram-vs-code gaps reported for the diagram owner
+* Member Name: Delta-2
+
+#### Consumption
+
+```json
+{
+  "model": "claude-haiku-5.5",
+  "model_source": "agent-pinned",
+  "priced_as": "Claude Haiku 5.5",
+  "model_tier": "fast",
+  "internal_turns": 65,
+  "input_tokens": 3276000,
+  "cached_tokens": 13104000,
+  "cache_write_tokens": 444000,
+  "output_tokens": 130000,
+  "basis": "estimated"
+}
+```

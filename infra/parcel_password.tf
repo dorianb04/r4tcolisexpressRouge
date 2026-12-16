@@ -9,6 +9,12 @@ variable "parcel_password_auth" {
   }
 }
 
+variable "parcel_password_mirroring_excluded" {
+  description = "Operator attestation after excluding all r4t_login_* tables from Fabric/OneLake replication and verifying the exclusion; does not configure replication"
+  type        = bool
+  default     = false
+}
+
 locals {
   password_auth_enabled = var.parcel_enabled && var.parcel_password_auth && var.apim_enabled
   password_secret_names = local.password_auth_enabled ? toset(["gateway", "bootstrap", "worker"]) : toset([])

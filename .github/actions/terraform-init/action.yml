@@ -74,6 +74,9 @@ inputs:
   parcel-password-auth:
     description: vars.PARCEL_PASSWORD_AUTH (comptes fictifs, dev uniquement)
     default: ""
+  parcel-password-mirroring-excluded:
+    description: vars.PARCEL_PASSWORD_MIRRORING_EXCLUDED (operator attestation, false until verified)
+    default: ""
   parcel-auth-audience:
     description: vars.PARCEL_AUTH_AUDIENCE
     default: ""
@@ -127,6 +130,7 @@ runs:
         IN_EXISTING_FABRIC_CAPACITY_ID: ${{ inputs.existing-fabric-capacity-id }}
         IN_EXISTING_FABRIC_WORKSPACE_ID: ${{ inputs.existing-fabric-workspace-id }}
         IN_EXISTING_FABRIC_SQL_DATABASE_ID: ${{ inputs.existing-fabric-sql-database-id }}
+        IN_FABRIC_SKIP_CAPACITY_STATE_VALIDATION: ${{ inputs.fabric-skip-capacity-state-validation }}
         IN_API_AUTH_AUDIENCE: ${{ inputs.api-auth-audience }}
         IN_SIMULATION_API_CLIENT_ID: ${{ inputs.simulation-api-client-id }}
         IN_SIMULATION_SPA_CLIENT_ID: ${{ inputs.simulation-spa-client-id }}
@@ -135,6 +139,7 @@ runs:
         IN_FABRIC_REGISTRY_PUBLISHABLE_KEY: ${{ inputs.fabric-registry-publishable-key }}
         IN_PARCEL_ENABLED: ${{ inputs.parcel-enabled }}
         IN_PARCEL_PASSWORD_AUTH: ${{ inputs.parcel-password-auth }}
+        IN_PARCEL_PASSWORD_MIRRORING_EXCLUDED: ${{ inputs.parcel-password-mirroring-excluded }}
         IN_PARCEL_AUTH_AUDIENCE: ${{ inputs.parcel-auth-audience }}
         IN_PARCEL_PORTAL_CLIENT_ID: ${{ inputs.parcel-portal-client-id }}
         IN_PARCEL_DELAY_MINUTES: ${{ inputs.parcel-delay-minutes }}
@@ -193,6 +198,7 @@ runs:
         export_if_set TF_VAR_existing_fabric_capacity_id     "${IN_EXISTING_FABRIC_CAPACITY_ID}"
         export_if_set TF_VAR_existing_fabric_workspace_id    "${IN_EXISTING_FABRIC_WORKSPACE_ID}"
         export_if_set TF_VAR_existing_fabric_sql_database_id "${IN_EXISTING_FABRIC_SQL_DATABASE_ID}"
+        export_if_set TF_VAR_fabric_skip_capacity_state_validation "${IN_FABRIC_SKIP_CAPACITY_STATE_VALIDATION}"
         export_if_set TF_VAR_api_auth_audience               "${IN_API_AUTH_AUDIENCE}"
         export_if_set TF_VAR_simulation_api_client_id        "${IN_SIMULATION_API_CLIENT_ID}"
         export_if_set TF_VAR_simulation_spa_client_id        "${IN_SIMULATION_SPA_CLIENT_ID}"
@@ -201,6 +207,7 @@ runs:
         export_if_set TF_VAR_fabric_registry_publishable_key "${IN_FABRIC_REGISTRY_PUBLISHABLE_KEY}"
         export_if_set TF_VAR_parcel_enabled                  "${IN_PARCEL_ENABLED}"
         export_if_set TF_VAR_parcel_password_auth            "${IN_PARCEL_PASSWORD_AUTH}"
+        export_if_set TF_VAR_parcel_password_mirroring_excluded "${IN_PARCEL_PASSWORD_MIRRORING_EXCLUDED}"
         export_if_set TF_VAR_parcel_auth_audience            "${IN_PARCEL_AUTH_AUDIENCE}"
         export_if_set TF_VAR_parcel_portal_client_id         "${IN_PARCEL_PORTAL_CLIENT_ID}"
         export_if_set TF_VAR_parcel_delay_minutes            "${IN_PARCEL_DELAY_MINUTES}"

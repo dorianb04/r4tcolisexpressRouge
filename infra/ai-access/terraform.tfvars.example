@@ -1,0 +1,4 @@
+tenant_id                     = "<tenant-uuid>"
+managed_identity_principal_id = "<api-uami-object-uuid>"
+use_oidc                      = false
+principal_roles               = {}

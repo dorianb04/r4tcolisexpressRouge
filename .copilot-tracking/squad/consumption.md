@@ -2,7 +2,7 @@
 description: "Squad consumption ledger: members, models, estimated tokens, cost, and AI credits"
 ---
 
-# Squad Consumption Ledger (Run: b27535d7-docs-01)
+# Squad Consumption Ledger (Run: b27535d7-docs-02)
 
 ## Attribution
 
@@ -23,9 +23,9 @@ description: "Squad consumption ledger: members, models, estimated tokens, cost,
 | iac-author | 80 | 4,752,000 | 19,008,000 | 534,000 | 160,000 | 28.6796 | 2,867.96 | estimated |
 | security | 40 | 1,024,000 | 4,096,000 | 206,000 | 60,000 | 7.1452 | 714.52 | estimated |
 | cost-manager | 45 | 1,242,000 | 4,968,000 | 226,000 | 67,500 | 1.1794 | 117.94 | estimated |
-| technical-writer | 110 | 8,514,000 | 34,056,000 | 714,000 | 220,000 | 6.9561 | 695.61 | estimated |
-| orchestration | 16 | 62,400 | 249,600 | 96,000 | 12,800 | 1.0355 | 103.55 | estimated |
-| **Total** | **317** | **16,114,400** | **64,457,600** | **1,926,000** | **559,300** | **49.0218** | **4,902.18** | |
+| technical-writer | 175 | 11,790,000 | 47,160,000 | 1,158,000 | 350,000 | 9.8518 | 985.18 | estimated |
+| orchestration | 20 | 78,000 | 312,000 | 120,000 | 16,000 | 1.2944 | 129.44 | estimated |
+| **Total** | **386** | **19,406,000** | **77,624,000** | **2,394,000** | **692,500** | **52.1764** | **5,217.64** | |
 
 ### Derivation
 
@@ -33,16 +33,16 @@ description: "Squad consumption ledger: members, models, estimated tokens, cost,
 Security Planner.md — 1 block(s) — identities: c8d772ae
 Squad Cost Manager.md — 1 block(s) — identities: 47ecba7a
 Squad IaC Author.md — 1 block(s) — identities: 9afc74b9
-Squad Scribe.md — 4 block(s) — identities: 730391c4,9684de19,04b58743,789dd243
-Squad Technical Writer.md — 1 block(s) — identities: e9da5c24
+Squad Scribe.md — 5 block(s) — identities: 730391c4,9684de19,04b58743,789dd243,14c482b1
+Squad Technical Writer.md — 2 block(s) — identities: e9da5c24,c92ccb1c
 System Architecture Reviewer.md — 1 block(s) — identities: 880c0331
 architect      turns 26           520000 × 4.00 + 2080000 × 0.20 + 150000 × 5.00 + 39000 × 20.00 = 4026000 / 1e6 = 4.0260
 iac-author     turns 80           4752000 × 4.00 + 19008000 × 0.20 + 534000 × 5.00 + 160000 × 20.00 = 28679600 / 1e6 = 28.6796
 security       turns 40           1024000 × 4.00 + 4096000 × 0.20 + 206000 × 5.00 + 60000 × 20.00 = 7145200 / 1e6 = 7.1452
 cost-manager   turns 45           1242000 × 0.50 + 4968000 × 0.05 + 226000 × 0.62 + 67500 × 2.50 = 1179400 / 1e6 = 1.1794
-technical-writer turns 110          8514000 × 0.50 + 34056000 × 0.05 + 714000 × 0.62 + 220000 × 2.50 = 6956050 / 1e6 = 6.9561
-orchestration  turns 4+4+4+4=16   62400 × 4.00 + 249600 × 0.20 + 96000 × 5.00 + 12800 × 20.00 = 1035520 / 1e6 = 1.0355
-                                                                                        total = 49.0218
+technical-writer turns 110+65=175   11790000 × 0.50 + 47160000 × 0.05 + 1158000 × 0.62 + 350000 × 2.50 = 9851750 / 1e6 = 9.8518
+orchestration  turns 4+4+4+4+4=20 78000 × 4.00 + 312000 × 0.20 + 120000 × 5.00 + 16000 × 20.00 = 1294400 / 1e6 = 1.2944
+                                                                                        total = 52.1764
 ```
 
 > This is the initialization and fallback shape. Exact mode replaces `Turns` with
@@ -63,15 +63,15 @@ orchestration  turns 4+4+4+4=16   62400 × 4.00 + 249600 × 0.20 + 96000 × 5.00
 | Accepted by an independent review | 0 | derived |
 | Rejected | 0 | derived |
 | Unreviewed | 5 | derived |
-| Dispatches (excluding Scribe) | 5 | derived |
-| Rework dispatches | 0 | derived |
+| Dispatches (excluding Scribe) | 6 | derived |
+| Rework dispatches | 1 | derived |
 | First-pass yield | n/a | derived |
 | Est. credits per accepted deliverable | n/a | estimated |
-| Rework share of est. credits | 0.0% | estimated |
-| Orchestration share of est. credits | 2.1% | estimated |
+| Rework share of est. credits | 5.5% | estimated |
+| Orchestration share of est. credits | 2.5% | estimated |
 
 Value is counted only for deliverables an independent review-class verdict accepted; a produced but unaccepted deliverable adds cost and no value. A review that names deliverables covers only those it names. Rework counts a repeat of the same agent and deliverable path only: a fix by a different agent, to a different file, or with no deliverable path is not counted, so the rework figures are a floor. Compare runs only for like work, using medians of several runs. Source: FinOps Foundation unit-economics KPIs (cost per unit of value, error and retry waste).
 
 ## Cost Comparison (illustrative)
 
-This run consumed an estimated **$49.0218 (~4902.18 AI credits)** across 5 specialized agent(s) (squad figure only; native per-role attribution unavailable; manual baseline and saving unavailable).
+This run consumed an estimated **$52.1764 (~5217.64 AI credits)** across 5 specialized agent(s) (squad figure only; native per-role attribution unavailable; manual baseline and saving unavailable).

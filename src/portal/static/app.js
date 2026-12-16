@@ -2,6 +2,7 @@
 let config, token, identity, selected, poll, authClient, account, map, mapReady = false;
 let mapSource, markerLayer, routeLayer;
 let sessionGeneration = 0, detailRequest = 0, switching = false;
+let clientMap;
 let sessionController = new AbortController();
 const photoUrls = new Set();
 const profiles = [
@@ -13,6 +14,7 @@ const profiles = [
   ["support", "Support", "Suivre les incidents", "Support"],
 ];
 const pendingProposals = new Map();
+const truckMarkers = new Map();
 const libraries = new Map();
 function loadLibrary(url) {
   if (!libraries.has(url)) libraries.set(url, new Promise((resolve, reject) => {
@@ -48,13 +50,15 @@ function resetSession() {
   sessionGeneration++; detailRequest++;
   sessionController.abort(); sessionController = new AbortController();
   clearInterval(poll); clearPhotoUrls(); pendingProposals.clear();
+  disposeClientMap();
   document.querySelectorAll("dialog[data-proof-dialog]").forEach(dialog => dialog.close());
   token = identity = selected = undefined;
   el("parcels").replaceChildren(); delete el("parcels").dataset.snapshot;
   el("detail").replaceChildren(node("h2", "Dossier du colis"), node("p", "Ouvrez un colis pour commencer."));
   delete el("detail").dataset.snapshot; delete el("detail").dataset.version;
-  el("metrics").replaceChildren(); el("routes").replaceChildren();
+  el("metrics").replaceChildren(); el("routes").replaceChildren(); el("network").replaceChildren();
   if (map) map.dispose();
+  truckMarkers.clear();
   map = undefined; mapReady = false; el("map").replaceChildren();
   el("fleet").hidden = true; el("fleet-tab").hidden = true;
   el("workspace").hidden = true; el("login").hidden = false; el("logout").hidden = true;
@@ -183,7 +187,7 @@ async function refresh(preserveForm = false) {
     ? "Aucun colis attendu. Ils apparaîtront ici lorsque l'atelier validera une sortie sur votre tournée."
     : "Aucun colis dans votre périmètre.", "muted"));
   if (selected && !parcels.some(p => p.id === selected)) {
-    selected = undefined; clearPhotoUrls();
+    selected = undefined; clearPhotoUrls(); disposeClientMap();
     el("detail").replaceChildren(node("h2", "Dossier indisponible"), node("p", "Ce colis ne fait plus partie de votre périmètre."));
   }
   if (selected) await detail(selected, preserveForm);
@@ -213,11 +217,45 @@ async function detail(id, preserveForm = false) {
   const heading = node("div", undefined, "heading detail-heading");
   heading.append(node("h2", id), node("span", parcel.stage, "badge"));
   target.append(heading);
+  const journey = node("section", undefined, "journey");
+  journey.append(node("h3", parcel.progress.status));
+  const steps = node("ol", undefined, "progress-steps");
+  steps.setAttribute("aria-label", "Toutes les étapes du colis");
+  parcel.progress.steps.forEach((step, index) => {
+    const item = node("li", undefined, `step ${step.state}`);
+    if (step.state === "current") item.setAttribute("aria-current", "step");
+    item.append(node("span", step.confirmed ? "✓" : String(index + 1), "step-number"),
+      node("strong", step.label), node("span", step.detail, "step-detail"));
+    steps.append(item);
+  });
+  journey.append(steps); target.append(journey);
   const keyFacts = node("div", undefined, "key-facts");
   for (const [label, value] of [[parcel.eta_status === "Estimation actualisée" ? "Arrivée estimée" : "Créneau de référence", date(parcel.eta)], ["État du colis", parcel.condition]]) {
     const fact = node("div"); fact.append(node("span", label), node("strong", value)); keyFacts.append(fact);
   }
   target.append(keyFacts);
+  if (identity.roles.some(r => ["Client", "Sender"].includes(r))) {
+    if (parcel.transport) await deliveryMap(target, parcel);
+    else disposeClientMap();
+    if (revision !== detailRequest) return;
+    if (parcel.delay_claim.available || parcel.delay_claim.request) {
+      const claim = node("section", undefined, "claim-card");
+      claim.append(node("h3", "Votre demande pour retard"));
+      if (parcel.delay_claim.request) {
+        claim.append(node("p", `${parcel.delay_claim.request.id} · ${parcel.delay_claim.request.status}`),
+          node("p", parcel.delay_claim.request.next_action, "help"));
+      } else {
+        claim.append(node("p", parcel.delay_claim.basis, "help"),
+          button("Demander une indemnisation", async () => {
+            await request("operations", `/operations/parcels/${encodeURIComponent(id)}/delay-claim`, {});
+            message("Demande transmise au support. Aucun remboursement n'est encore accordé.");
+            await refresh();
+          }));
+      }
+      claim.append(node("p", "Le support vérifie le contrat, les exclusions et le payeur du transport.", "help"));
+      target.append(claim);
+    }
+  }
   if (parcel.blocked) target.append(node("p", "Remise interdite : traiter le blocage avant de poursuivre.", "alert"));
   else if (parcel.next_action !== "Poursuivre les opérations autorisées") target.append(node("p", parcel.next_action, "help"));
   const information = node("details"); information.append(node("summary", "Informations du colis"));
@@ -256,10 +294,11 @@ function input(form, title, type = "text", value = "") {
   const label = node("label", title), field = node("input");
   field.type = type; field.value = value; label.append(field); form.append(label); return field;
 }
-function photoPicker(form) {
+function photoPicker(form, onChange = () => {}) {
+  const generation = sessionGeneration;
   const section = node("section", undefined, "photo-picker");
   section.append(node("h3", "Photo du colis"), node("p", config.demo_photos.length
-    ? "Choisissez une image synthétique ou importez un fichier. Aucun diagnostic IA automatique."
+    ? "Choisissez une image synthétique ou importez un fichier."
     : "Importez une image PNG ou JPEG. La prise de vue directe n'est pas disponible.", "help"));
   section.append(node("p", "Photo jointe au contrôle ou à la preuve de remise, pas à la réception.", "help"));
   let selectedPhoto, previewUrl;
@@ -268,36 +307,39 @@ function photoPicker(form) {
   selection.setAttribute("aria-live", "polite");
   const photo = input(section, "Importer une image · PNG/JPEG, 8 Mio maximum", "file");
   photo.accept = "image/png,image/jpeg";
-  function choose(file, label, synthetic, caseId) {
+  async function choose(file, label, synthetic, caseId) {
+    if (generation !== sessionGeneration || !form.isConnected) return;
     if (file.size > 8 * 1024 * 1024) throw new Error("Image limitée à 8 Mio");
     if (!["image/png", "image/jpeg"].includes(file.type)) throw new Error("Image PNG ou JPEG requise");
     if (previewUrl) { URL.revokeObjectURL(previewUrl); photoUrls.delete(previewUrl); }
     selectedPhoto = { file, label, synthetic };
     previewUrl = URL.createObjectURL(file); photoUrls.add(previewUrl);
     const preview = node("img"); preview.src = previewUrl; preview.alt = label;
-    const clear = button("Retirer", () => {
+    const clear = button("Retirer", async () => {
       URL.revokeObjectURL(previewUrl); photoUrls.delete(previewUrl);
       selectedPhoto = undefined; previewUrl = undefined; photo.value = "";
       selection.hidden = true; gallery.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", "false"));
+      await onChange(null);
     }); clear.className = "secondary";
     selection.replaceChildren(preview, node("p", synthetic ? `Simulation : ${label}` : label), clear);
     selection.hidden = false;
     gallery.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.case === caseId)));
     photo.value = "";
+    await onChange(selectedPhoto);
   }
   for (const item of config.demo_photos) {
     const card = button("", async () => {
       const response = await fetch(item.url, { signal: sessionController.signal });
       if (!response.ok) throw new Error("Visuel de test indisponible");
       const file = new File([await response.blob()], `simulation-${item.id}.jpg`, { type: "image/jpeg" });
-      choose(file, item.label, true, item.id);
+      await choose(file, item.label, true, item.id);
     });
     card.className = "photo-card"; card.dataset.case = item.id; card.setAttribute("aria-pressed", "false");
     const image = node("img"); image.src = item.url; image.alt = item.description; image.loading = "lazy";
     card.append(image, node("span", item.label)); gallery.append(card);
   }
   if (config.demo_photos.length) section.insertBefore(gallery, section.querySelector("label"));
-  photo.onchange = () => act(() => { if (photo.files[0]) choose(photo.files[0], photo.files[0].name, false); });
+  photo.onchange = () => act(() => { if (photo.files[0]) return choose(photo.files[0], photo.files[0].name, false); });
   section.append(selection); form.append(section);
   return () => selectedPhoto;
 }
@@ -307,11 +349,59 @@ function actions(target, parcel) {
   const fields = node("details"); fields.append(node("summary", "Destination et tournée"));
   const destination = input(fields, "Destination / camion", "text", parcel.blocked ? parcel.warehouse || "DEMO-TOURS" : "DEMO-T12");
   const tour = input(fields, "Tournée", "text", "DEMO-TOUR"); form.append(fields);
-  const photo = photoPicker(form);
+  const openTransfer = parcel.transfers?.some(t => !t.received);
+  const inspection = identity.roles.some(r => ["Workshop", "Tour"].includes(r))
+    && parcel.stage === "Préparation" && !parcel.truck && !openTransfer;
+  const inspectionPanel = node("section", undefined, "inspection-panel");
+  let assessment, assessmentSequence = 0, send, comment;
+  const analysisStatus = node("p", "Choisissez une photo : l'IA analyse l'emballage avant votre envoi.", "analysis-status");
+  analysisStatus.setAttribute("role", "status");
+  const photo = photoPicker(inspection ? inspectionPanel : form, async selectedPhoto => {
+    if (!inspection) return;
+    const sequence = ++assessmentSequence;
+    assessment = undefined; send.disabled = true; comment.value = "";
+    if (!selectedPhoto) { analysisStatus.textContent = "Choisissez une photo à analyser."; return; }
+    analysisStatus.textContent = "Analyse IA en cours… aucun contrôle n'est encore validé.";
+    comment.disabled = true;
+    try {
+      const upload = new FormData(); upload.append("file", selectedPhoto.file);
+      const proof = await request("operations", `/operations/parcels/${encodeURIComponent(parcel.id)}/proofs?purpose=inspect`, upload);
+      if (sequence !== assessmentSequence || !form.isConnected) return;
+      const result = await request("operations", `/operations/parcels/${encodeURIComponent(parcel.id)}/proofs/${proof.id}/assessment`, {});
+      if (sequence !== assessmentSequence || !form.isConnected) return;
+      assessment = result;
+      analysisStatus.textContent = result.condition
+        ? `Suggestion IA : ${result.condition}. Vérifiez la photo et le commentaire avant d'envoyer.`
+        : result.comment;
+      comment.value = result.comment; send.disabled = !result.condition || !!form.dataset.stale;
+    } catch (error) {
+      if (sequence === assessmentSequence && form.isConnected && error.name !== "AbortError")
+        analysisStatus.textContent = `${error.message}. Choisissez une photo pour relancer l'analyse.`;
+      throw error;
+    } finally { if (sequence === assessmentSequence) comment.disabled = false; }
+  });
+  if (inspection) {
+    const label = node("label", "Commentaire du contrôle"), field = node("textarea");
+    field.maxLength = 500; field.rows = 3; field.placeholder = "Précisez votre constat si nécessaire.";
+    comment = field; label.append(field); inspectionPanel.append(analysisStatus, label);
+    send = button("Envoyer", async () => {
+      if (!assessment?.condition) throw new Error("Une analyse exploitable est requise.");
+      await command("inspect", assessment.condition);
+    });
+    send.className = "primary-action"; send.disabled = true; inspectionPanel.append(send);
+    inspectionPanel.append(node("p", "En envoyant, vous confirmez humainement ce constat. L'IA ne valide aucune sortie.", "help"));
+    if (parcel.condition === "Conforme") {
+      const repeat = node("details", undefined, "inspection-repeat");
+      repeat.append(node("summary", "Refaire un contrôle photo"), inspectionPanel); form.append(repeat);
+    } else form.append(inspectionPanel);
+  }
   async function command(action, condition = "Conforme") {
     const selectedPhoto = photo();
     let proof;
-    if (["deliver", "return", "fail"].includes(action) || (action === "inspect" && selectedPhoto)) {
+    if (action === "inspect") {
+      if (!assessment?.condition) throw new Error("Analyse photo requise avant l'envoi.");
+      proof = { id: assessment.proof_id };
+    } else if (["deliver", "return", "fail"].includes(action)) {
       if (!selectedPhoto) throw new Error("Choisissez une image ou importez une preuve photo avant de valider.");
       const upload = new FormData(); upload.append("file", selectedPhoto.file);
       proof = await request("operations", `/operations/parcels/${parcel.id}/proofs?purpose=${action}`, upload);
@@ -320,31 +410,33 @@ function actions(target, parcel) {
       event_id: crypto.randomUUID(), expected_version: parcel.version, action,
       occurred_at: new Date().toISOString(), destination: destination.value, truck: destination.value,
       tour: tour.value, condition, proof_id: proof?.id || null,
-      note: action === "fail" ? "Absent" : [
+      ...(action === "inspect" ? { assessment_id: assessment.id } : {}),
+      note: action === "inspect" ? comment.value.trim() : action === "fail" ? "Absent" : [
         condition === "Anomalie" ? "Emballage endommagé — contrôle atelier" : "",
         selectedPhoto?.synthetic ? `Visuel synthétique de démonstration : ${selectedPhoto.label}` : "",
       ].filter(Boolean).join(" · "),
     });
     message("Opération enregistrée."); await refresh();
   }
-  const openTransfer = parcel.transfers?.some(t => !t.received);
   const primary = parcel.blocked ? null : parcel.stage === "Prise en charge" ? "receive"
     : parcel.stage === "Préparation" ? openTransfer ? "load" : parcel.condition === "Conforme" ? "release" : "inspect"
     : parcel.stage === "Acheminement" ? "deliver" : null;
+  if (!inspection && ["receive", "release", "load"].includes(primary))
+    form.querySelector(".photo-picker").hidden = true;
   const other = node("details"); other.append(node("summary", "Autres opérations"));
   const otherActions = node("div", undefined, "other-actions"); other.append(otherActions);
   function operation(title, action, condition = "Conforme") {
     const control = button(title, () => command(action, condition));
     if (action === primary && condition === "Conforme") {
       control.className = "primary-action";
-      if (["receive", "release", "load"].includes(action)) form.insertBefore(control, form.querySelector(".photo-picker"));
+      if (["receive", "release", "load"].includes(action)) form.insertBefore(control,
+        form.querySelector(":scope > .photo-picker, :scope > .inspection-panel, :scope > .inspection-repeat"));
       else form.append(control);
     } else { control.className = "secondary"; otherActions.append(control); }
   }
   if (identity.roles.some(r => ["Workshop", "Tour"].includes(r))) {
-    for (const [title, action] of [["Réceptionner", "receive"], ["Contrôle conforme", "inspect"], ["Valider la sortie", "release"], ["Réceptionner le retour", "return"]])
+    for (const [title, action] of [["Réceptionner", "receive"], ["Valider la sortie", "release"], ["Réceptionner le retour", "return"]])
       operation(title, action);
-    operation("Signaler une anomalie", "inspect", "Anomalie");
   }
   if (identity.roles.some(r => ["Driver", "Tour"].includes(r))) {
     operation("Confirmer le chargement", "load"); operation("Confirmer la livraison", "deliver"); operation("Tentative : absent", "fail");
@@ -369,15 +461,35 @@ function actions(target, parcel) {
 }
 async function fleet() {
   el("fleet").hidden = false;
-  const routes = await request("mobility", "/mobility/fleet");
+  const [routes, network] = await Promise.all([
+    request("mobility", "/mobility/fleet"), request("tracking", "/tracking/network"),
+  ]);
+  drawNetwork(network);
   el("routes").replaceChildren(...routes.map(route => {
     const box = node("div", undefined, "route");
     box.append(node("strong", route.truck), node("span", `${route.tour} · ${route.status} · ${route.source}`));
+    const progress = node("progress"); progress.max = 100; progress.value = route.progress_percent ?? 0;
+    progress.setAttribute("aria-label", `Trajet simulé parcouru : ${route.progress_percent ?? "inconnu"} %`);
+    box.append(node("h3", `${route.route_state} · ${route.progress_percent ?? "?"} % du trajet`), progress);
+    const counters = node("div", undefined, "route-counts");
+    for (const [key, title] of [
+      ["remaining", "à livrer¹"], ["delivered", "livrés"], ["onboard", "à bord"],
+      ["to_load", "à charger"], ["blocked", "remises interdites"], ["returns", "retours"],
+      ["late", "au-delà du seuil de retard"], ["open_cases", "dossiers à traiter"],
+    ]) {
+      const counter = node("div"); counter.append(node("strong", String(route.counts[key])), node("span", title));
+      if (route.counts[key] && ["blocked", "late", "open_cases"].includes(key)) counter.className = "attention";
+      counters.append(counter);
+    }
+    box.append(counters, node("p", `GPS : ${date(route.position_at)} · Arrivée estimée : ${date(route.eta)}`, "help"),
+      node("p", "¹ Colis en route ou à charger, hors blocages et retours. Fin du trajet ≠ livraison confirmée.", "help"));
     if (identity.roles.includes("Tour")) {
-      box.append(button("Démarrer", async () => {
+      const start = button(route.started ? "Tournée démarrée" : route.completed ? "Trajet terminé" : "Démarrer", async () => {
         await request("mobility", `/mobility/routes/${route.tour}/start`, {});
         await request("mobility", `/mobility/routes/${route.tour}/tick`, {}); await refresh();
-      }), button("Bouchon simulé +22 min", async () => {
+      });
+      start.disabled = route.started || route.completed;
+      box.append(start, button("Bouchon simulé +22 min", async () => {
         await request("mobility", `/mobility/routes/${route.tour}/delay`, { incident_id: crypto.randomUUID(), seconds: 1320 });
         message("Bouchon injecté. Le prochain point GPS et le rapprochement actualiseront les alertes.");
       }), button("Proposer un autre trajet", async () => {
@@ -401,31 +513,36 @@ async function fleet() {
     for (const incident of incidents) inbox.append(node("p", `${incident.id} · ${JSON.stringify(incident.payload)}`));
     el("routes").append(inbox);
   }
-  if (!map && !config.local) {
+  if (!map && config.maps_enabled) {
     try {
-      if (!window.atlas) {
-        if (!el("atlas-style")) {
-          const style = node("link"); style.id = "atlas-style"; style.rel = "stylesheet";
-          style.href = "https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.css";
-          document.head.append(style);
-        }
-        await loadLibrary("https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.js");
-      }
+      await ensureAtlas();
       const authorization = await request("mobility", "/mobility/maps-token");
+      el("map-status").textContent = "Chargement du fond Azure Maps · positions simulées.";
       map = new atlas.Map("map", {
         center: routes[0]?.geometry[0] || [2.35, 48.85], zoom: 10, language: "fr-FR",
         authOptions: { authType: "anonymous", clientId: authorization.client_id,
           getToken: (resolve, reject) => request("mobility", "/mobility/maps-token").then(r => resolve(r.token)).catch(reject) },
       });
+      const currentMap = map;
+      let tilesUnavailable = false;
       map.events.add("ready", () => {
+        if (map !== currentMap) return;
         mapSource = new atlas.source.DataSource(); map.sources.add(mapSource);
         routeLayer = new atlas.layer.LineLayer(mapSource, undefined, { strokeColor: "#00694f", strokeWidth: 4, filter: ["==", ["geometry-type"], "LineString"] });
         markerLayer = new atlas.layer.BubbleLayer(mapSource, undefined, { color: "#b45100", radius: 9, filter: ["==", ["geometry-type"], "Point"] });
         map.layers.add([routeLayer, markerLayer]); mapReady = true; paint(routes);
       });
-      el("map-status").textContent = "Fond Azure Maps · positions et perturbations simulées.";
+      map.events.add("error", () => {
+        if (map !== currentMap) return;
+        tilesUnavailable = true;
+        el("map-status").textContent = "Fond Azure Maps indisponible. Le tracé GPS simulé reste affiché sans fond cartographique.";
+      });
+      map.events.add("idle", () => {
+        if (map === currentMap && !tilesUnavailable)
+          el("map-status").textContent = "Fond Azure Maps · positions et perturbations simulées.";
+      });
     } catch (error) { el("map-status").textContent = `Carte indisponible : ${error.message}`; }
-  } else if (config.local) {
+  } else if (!config.maps_enabled) {
     el("map-status").textContent = "Mode local : tracé de test, sans appel ni fond Azure Maps. Le déploiement utilise Azure Maps.";
     drawFixture(routes);
   }
@@ -435,14 +552,158 @@ function paint(routes) {
   const features = [];
   for (const route of routes) {
     features.push(new atlas.data.Feature(new atlas.data.LineString(route.geometry)));
-    if (route.position) features.push(new atlas.data.Feature(new atlas.data.Point(route.position)));
+    if (route.position) {
+      if (!truckMarkers.has(route.tour)) {
+        const content = node("span", "🚚", "truck-marker"); content.title = route.truck;
+        const marker = new atlas.HtmlMarker({ htmlContent: content, position: route.position });
+        map.markers.add(marker); truckMarkers.set(route.tour, marker);
+      } else truckMarkers.get(route.tour).setOptions({ position: route.position });
+    } else if (truckMarkers.has(route.tour)) {
+      map.markers.remove(truckMarkers.get(route.tour)); truckMarkers.delete(route.tour);
+    }
   }
   mapSource.setShapes(features);
 }
-function drawFixture(routes) {
+async function ensureAtlas() {
+  if (window.atlas) return;
+  if (!el("atlas-style")) {
+    const style = node("link"); style.id = "atlas-style"; style.rel = "stylesheet";
+    style.href = "https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.css";
+    document.head.append(style);
+  }
+  await loadLibrary("https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.js");
+}
+function disposeClientMap() {
+  if (clientMap?.map) clientMap.map.dispose();
+  clientMap = undefined;
+}
+function paintDelivery(state) {
+  if (!state.ready) return;
+  const telemetry = state.transport;
+  state.source.setShapes(telemetry.trace.length > 1
+    ? [new atlas.data.Feature(new atlas.data.LineString(telemetry.trace))] : []);
+  if (telemetry.position) {
+    if (!state.marker) {
+      const content = node("span", "🚚", "truck-marker"); content.title = "Camion de votre livraison";
+      state.marker = new atlas.HtmlMarker({ htmlContent: content, position: telemetry.position });
+      state.map.markers.add(state.marker);
+    } else state.marker.setOptions({ position: telemetry.position });
+    const coordinates = JSON.stringify(telemetry.position);
+    if (coordinates !== state.lastPosition) state.map.setCamera({ center: telemetry.position });
+    state.lastPosition = coordinates;
+  } else if (state.marker) {
+    state.map.markers.remove(state.marker); state.marker = undefined;
+  }
+}
+async function deliveryMap(target, parcel) {
+  if (clientMap?.parcel !== parcel.id) {
+    disposeClientMap();
+    const panel = node("section", undefined, "delivery-map");
+    const canvas = node("div", undefined, "map-canvas"), status = node("p", "", "help");
+    canvas.setAttribute("aria-label", "Position du camion et trace GPS de votre colis");
+    panel.append(node("h3", "Votre livraison en direct"), canvas, status);
+    clientMap = { parcel: parcel.id, panel, canvas, status };
+  }
+  const state = clientMap, generation = sessionGeneration;
+  state.transport = parcel.transport; target.append(state.panel);
+  state.status.textContent = parcel.transport.fresh
+    ? `GPS ${parcel.transport.simulated ? "simulé" : "actualisé"} · ${date(parcel.transport.position_at)} · actualisation automatique.`
+    : "Position courante indisponible. Aucun ancien point n'est présenté comme un camion en mouvement.";
+  if (state.mapError) state.status.textContent += " Fond Azure Maps indisponible.";
+  if (!config.maps_enabled) {
+    state.status.textContent += " Tracé local sans fond cartographique.";
+    drawFixture([{ geometry: parcel.transport.trace, position: parcel.transport.position }], state.canvas);
+    return;
+  }
+  if (state.map) { paintDelivery(state); return; }
+  try {
+    await ensureAtlas();
+    const path = `/mobility/parcels/${encodeURIComponent(parcel.id)}/maps-token`;
+    const authorization = await request("mobility", path);
+    if (state !== clientMap || generation !== sessionGeneration) return;
+    state.map = new atlas.Map(state.canvas, {
+      center: parcel.transport.position || parcel.transport.trace.at(-1) || [2.35, 48.85],
+      zoom: 12, language: "fr-FR",
+      authOptions: { authType: "anonymous", clientId: authorization.client_id,
+        getToken: (resolve, reject) => request("mobility", path).then(r => resolve(r.token)).catch(reject) },
+    });
+    state.map.events.add("ready", () => {
+      if (state !== clientMap) return;
+      state.source = new atlas.source.DataSource(); state.map.sources.add(state.source);
+      state.map.layers.add(new atlas.layer.LineLayer(state.source, undefined, { strokeColor: "#00694f", strokeWidth: 5 }));
+      state.ready = true; paintDelivery(state);
+    });
+    state.map.events.add("error", () => {
+      if (state === clientMap) {
+        state.mapError = true;
+        state.status.textContent = "Fond Azure Maps indisponible. Consultez l'heure et l'estimation affichées.";
+      }
+    });
+  } catch (error) {
+    if (state === clientMap && error.name !== "AbortError") {
+      state.mapError = true;
+      state.status.textContent = `Carte indisponible : ${error.message}`;
+    }
+  }
+}
+function drawNetwork(data) {
+  const root = el("network"); root.replaceChildren(node("h3", "Les flux, d'un coup d'œil"));
+  const stages = node("div", undefined, "network-stages");
+  for (const stage of data.stages) {
+    const box = node("div"); box.append(node("strong", String(stage.count)), node("span", stage.label)); stages.append(box);
+  }
+  root.append(node("p", "Colis actuellement dans chaque étape", "help"), stages);
+  if (data.returned || data.unreconciled) root.append(node("p", `${data.returned} retourné(s) · ${data.unreconciled} parcours à réconcilier`, "alert"));
+  const viewport = node("div", undefined, "network-viewport");
+  viewport.tabIndex = 0; viewport.setAttribute("aria-label", "Graphe des ateliers et camions, défilement horizontal possible");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const positions = new Map(), groups = ["workshop", "truck", "delivery"];
+  const rows = Math.max(1, ...groups.map(kind => data.nodes.filter(item => item.kind === kind).length));
+  svg.setAttribute("viewBox", `0 0 820 ${rows * 115 + 45}`);
+  svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Flux des remises et charge actuelle par atelier et camion");
+  const shape = (tag, attributes, text) => {
+    const item = document.createElementNS(svg.namespaceURI, tag);
+    for (const [key, value] of Object.entries(attributes)) item.setAttribute(key, value);
+    if (text !== undefined) item.textContent = text;
+    return item;
+  };
+  groups.forEach((kind, column) => {
+    const items = data.nodes.filter(item => item.kind === kind);
+    items.forEach((item, index) => positions.set(item.id, [145 + column * 265, 55 + index * 115]));
+  });
+  const names = new Map(data.nodes.map(item => [item.id, item.label]));
+  const readable = node("details"); readable.append(node("summary", "Lire les flux en liste"));
+  for (const link of data.links) {
+    const [x1, y1] = positions.get(link.source), [x2, y2] = positions.get(link.target);
+    const path = x1 === x2
+      ? `M ${x1 - 100} ${y1} C ${x1 - 155} ${y1}, ${x2 - 155} ${y2}, ${x2 - 100} ${y2}`
+      : `M ${x1 + 100} ${y1} C ${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2 - 100} ${y2}`;
+    svg.append(shape("path", { d: path, fill: "none", stroke: link.awaiting ? "#ac6200" : "#388365",
+      "stroke-width": 3, "stroke-dasharray": link.awaiting ? "7 5" : "none" }));
+    readable.append(node("p", `${names.get(link.source)} → ${names.get(link.target)} : ${link.received} remise(s) réceptionnée(s), ${link.awaiting} en attente.`));
+  }
+  for (const item of data.nodes) {
+    const [x, y] = positions.get(item.id);
+    const group = shape("g", {});
+    group.append(shape("rect", { x: x - 100, y: y - 32, width: 200, height: 94, rx: 14,
+      fill: item.blocked ? "#fff0ed" : item.delayed ? "#fff6e5" : "#f2f8f4",
+      stroke: item.blocked ? "#ac3425" : item.delayed ? "#ac6200" : "#aac9b5" }));
+    group.append(shape("text", { x, y: y - 9, "text-anchor": "middle", "font-size": 14, "font-weight": 700 }, item.label));
+    group.append(shape("text", { x, y: y + 13, "text-anchor": "middle", "font-size": 14 },
+      `${item.parcels} ${item.kind === "truck" ? "à bord" : item.kind === "workshop" ? "sur place" : "livré(s)"} · ${item.awaiting} attendu(s)`));
+    group.append(shape("text", { x, y: y + 38, "text-anchor": "middle", "font-size": 12 },
+      `${item.blocked} bloqué(s) · ${item.delayed} en alerte retard`));
+    svg.append(group);
+    readable.append(node("p", `${item.label} : ${item.parcels} colis confirmés, ${item.awaiting} attendus, ${item.blocked} bloqués, ${item.delayed} en alerte retard.`));
+  }
+  viewport.append(svg); root.append(viewport,
+    node("p", "Liens : remises enregistrées. Pointillé : réception attendue. Nœuds : présence confirmée, sans déduire une réception d'une sortie.", "help"), readable);
+}
+function drawFixture(routes, target = el("map")) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 600 300"); svg.style.cssText = "width:100%;height:100%";
-  const points = routes.flatMap(r => r.geometry); if (!points.length) return;
+  const points = routes.flatMap(r => [...r.geometry, ...(r.position ? [r.position] : [])]);
+  if (!points.length) { target.replaceChildren(node("p", "En attente du premier point GPS.", "help")); return; }
   const minX = Math.min(...points.map(p => p[0])), maxX = Math.max(...points.map(p => p[0]));
   const minY = Math.min(...points.map(p => p[1])), maxY = Math.max(...points.map(p => p[1]));
   const xy = p => [30 + (p[0] - minX) / (maxX - minX || 1) * 540, 270 - (p[1] - minY) / (maxY - minY || 1) * 240];
@@ -454,7 +715,7 @@ function drawFixture(routes) {
       const [x,y] = xy(route.position); circle.setAttribute("cx", x); circle.setAttribute("cy", y);
       circle.setAttribute("r", "9"); circle.setAttribute("fill", "#b45100"); svg.append(circle); }
   }
-  el("map").replaceChildren(svg);
+  target.replaceChildren(svg);
 }
 async function boot() {
   config = await (await fetch("/config")).json();
