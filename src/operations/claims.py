@@ -8,7 +8,7 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -159,7 +159,7 @@ def facts_for(session, parcel):
             "basis": event.data.get("basis") if event.action == "delay-claim" else None,
         })
     for constraint in session.scalars(select(Constraint).where(
-        Constraint.parcel_id == parcel.id, Constraint.active.is_(True),
+        Constraint.parcel_id == parcel.id, Constraint.active == true(),
     ).order_by(Constraint.id)):
         facts.append({"reference": f"constraint:{constraint.id}", "kind": "observation",
                       "active": True, "source": constraint.source})

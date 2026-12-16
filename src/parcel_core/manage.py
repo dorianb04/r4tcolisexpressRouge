@@ -5,9 +5,18 @@ import os
 import uuid
 from datetime import timedelta
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 
-from parcel_core.database import Access, Base, Parcel, Route, engine_for, now, sessions_for
+from parcel_core.database import (
+    Access,
+    Base,
+    Parcel,
+    ParcelEvent,
+    Route,
+    engine_for,
+    now,
+    sessions_for,
+)
 from parcel_core.settings import Settings
 
 
@@ -211,12 +220,15 @@ def import_existing(engine):
     if engine.dialect.name != "mssql":
         raise ValueError("Import requires the existing Fabric transactional SQL database")
     with sessions_for(engine)() as session:
-        rows = session.execute(
-            text("SELECT Id, CONVERT(varchar(36), C01) AS Tracking, EntrepotId FROM dbo.Colis")
-        ).mappings()
+        rows = session.execute(text(
+            "SELECT Id, CONVERT(varchar(36), C01) AS Tracking, EntrepotId, C19 "
+            "FROM dbo.Colis"
+        )).mappings().all()
+        existing = {key.casefold() for key in session.scalars(select(Parcel.id))}
+        events = []
         count = 0
         for row in rows:
-            if not session.get(Parcel, row["Tracking"]):
+            if row["Tracking"].casefold() not in existing:
                 session.add(
                     Parcel(
                         id=row["Tracking"],
@@ -228,7 +240,24 @@ def import_existing(engine):
                         contract_due=None,
                     )
                 )
+                events.append(ParcelEvent(
+                    id=f"legacy-import-{row['Id']}",
+                    parcel_id=row["Tracking"],
+                    action="legacy-import",
+                    actor="maintenance-import",
+                    occurred_at=now(),
+                    data={
+                        "source": "dbo.Colis",
+                        "source_id": row["Id"],
+                        "source_stage": row["C19"],
+                        "custody_reconciled": False,
+                        "note": "Import du statut source, pas une preuve de réception ou livraison.",
+                    },
+                ))
+                existing.add(row["Tracking"].casefold())
                 count += 1
+        session.flush()
+        session.add_all(events)
         session.commit()
         return count
 
@@ -237,14 +266,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "command",
-        choices=["prepare-auth-schema", "prepare-receipt-schema", "prepare-quality-schema", "migrate", "seed",
+        choices=["prepare-auth-schema", "prepare-receipt-schema", "prepare-quality-schema",
+                 "migrate-business", "seed-global", "migrate", "seed",
                  "import-existing", "rotate-accounts"],
     )
     args = parser.parse_args()
     settings = Settings.from_env()
     settings.validate(require_gateway=False)
     engine = engine_for(settings)
-    if args.command == "prepare-quality-schema":
+    if args.command == "migrate-business":
+        migrate(engine, password_auth=False)
+    elif args.command == "seed-global":
+        from parcel_core.demo_data import seed_global
+
+        print(seed_global(engine, settings))
+    elif args.command == "prepare-quality-schema":
         prepare_quality_schema(engine)
     elif args.command == "prepare-receipt-schema":
         prepare_receipt_schema(engine)

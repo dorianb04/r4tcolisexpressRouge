@@ -7,7 +7,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, Request
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, delete, select
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, delete, select, true
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from parcel_core.auth import DEMO_PROFILES, Principal
@@ -86,7 +86,7 @@ def principal_for(session, token):
         .where(
             LoginSession.digest == session_digest(token),
             LoginSession.expires_at > now(),
-            Account.active.is_(True),
+            Account.active == true(),
             Account.expires_at > now(),
         )
     ).one_or_none()

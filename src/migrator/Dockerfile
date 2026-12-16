@@ -6,5 +6,9 @@ COPY parcel_core/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt && useradd --uid 10001 --create-home app
 COPY parcel_core /app/parcel_core
 COPY mobility /app/mobility
+COPY operations /app/operations
+COPY r4t_ai /app/r4t_ai
+COPY r4t_rules /app/r4t_rules
+RUN pip install --no-cache-dir -r /app/r4t_rules/requirements.txt requests
 USER 10001
 CMD ["python", "-m", "parcel_core.manage", "migrate"]

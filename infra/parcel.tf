@@ -50,7 +50,7 @@ variable "parcel_migration_command" {
   type        = string
   default     = "migrate"
   validation {
-    condition     = contains(["prepare-auth-schema", "migrate", "seed", "import-existing", "rotate-accounts"], var.parcel_migration_command)
+    condition     = contains(["prepare-auth-schema", "prepare-receipt-schema", "prepare-quality-schema", "migrate-business", "seed-global", "migrate", "seed", "import-existing", "rotate-accounts"], var.parcel_migration_command)
     error_message = "Unsupported data job command."
   }
 }
@@ -147,6 +147,14 @@ resource "azurerm_role_assignment" "migrator_maps" {
   count                = var.parcel_enabled ? 1 : 0
   scope                = azurerm_maps_account.this.id
   role_definition_name = "Azure Maps Data Reader"
+  principal_id         = azurerm_user_assigned_identity.parcel["migrator"].principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "migrator_proofs" {
+  count                = var.parcel_enabled && var.parcel_migration_command == "seed-global" ? 1 : 0
+  scope                = azurerm_storage_container.proofs.id
+  role_definition_name = "Storage Blob Data Contributor"
   principal_id         = azurerm_user_assigned_identity.parcel["migrator"].principal_id
   principal_type       = "ServicePrincipal"
 }
@@ -311,6 +319,7 @@ resource "azurerm_container_app_job" "migrator" {
           AZURE_MAPS_CLIENT_ID            = azurerm_maps_account.this.x_ms_client_id
           R4T_DEMO_BINDINGS               = jsonencode(var.parcel_demo_bindings)
           R4T_PASSWORD_MIRRORING_EXCLUDED = tostring(var.parcel_password_mirroring_excluded)
+          PROOFS_BLOB_ENDPOINT            = azurerm_storage_account.proofs.primary_blob_endpoint
           R4T_SQL_CLIENT_IDS = jsonencode(merge(
             { for key, identity in azurerm_user_assigned_identity.parcel : key => identity.client_id },
             { for key in ["simulator", "collector"] : key => azurerm_user_assigned_identity.workload[key].client_id },
@@ -324,7 +333,11 @@ resource "azurerm_container_app_job" "migrator" {
       }
     }
   }
-  depends_on = [azurerm_role_assignment.parcel_acr, azurerm_role_assignment.password_reader]
+  depends_on = [
+    azurerm_role_assignment.parcel_acr,
+    azurerm_role_assignment.password_reader,
+    azurerm_role_assignment.migrator_proofs,
+  ]
 }
 
 output "parcel_urls" {

@@ -1,11 +1,12 @@
 from datetime import timedelta
 
 from fastapi import Request
-from sqlalchemy import select
+from sqlalchemy import select, true
 
 from parcel_core.access import get_parcel, visible_parcels
 from parcel_core.app import Caller, Database, create_app
 from parcel_core.database import (
+    Access,
     ClaimInstruction,
     Constraint,
     ExceptionCase,
@@ -17,12 +18,12 @@ from parcel_core.database import (
     Transfer,
     now,
 )
-from parcel_core.journey import STAGE_INDEX, STAGES, delay_basis, progress
+from parcel_core.journey import STAGE_INDEX, STAGES, delay_basis, progress, receipt_destination
 
 
 def describe(session, parcel):
     constraints = session.scalars(
-        select(Constraint).where(Constraint.parcel_id == parcel.id, Constraint.active.is_(True))
+        select(Constraint).where(Constraint.parcel_id == parcel.id, Constraint.active == true())
     ).all()
     position = (
         session.scalar(
@@ -94,7 +95,9 @@ def build_app(settings=None, engine=None):
     def parcels(principal: Caller, session: Database):
         return [
             describe(session, p)
-            for p in session.scalars(visible_parcels(session, principal).order_by("id").limit(200))
+            for p in session.scalars(visible_parcels(session, principal).order_by(
+                (Parcel.stage == "À réconcilier").asc(), Parcel.id,
+            ).limit(200))
         ]
 
     @app.get("/tracking/parcels/{parcel_id}")
@@ -175,6 +178,16 @@ def build_app(settings=None, engine=None):
                 "trace": [[point.longitude, point.latitude] for point in reversed(points)],
             }
         if not public:
+            pending = session.scalars(select(Transfer).where(
+                Transfer.parcel_id == parcel_id, Transfer.received_at.is_(None),
+            )).all()
+            destination = receipt_destination(entity, pending)
+            result["can_receive"] = bool(
+                destination and principal.roles.intersection({"Workshop", "Tour"})
+                and ("Tour" in principal.roles or session.get(
+                    Access, (principal.subject, "warehouse", destination),
+                ))
+            )
             result.update(
                 holder=entity.holder,
                 warehouse=entity.warehouse,
@@ -196,7 +209,7 @@ def build_app(settings=None, engine=None):
     def network(principal: Caller, session: Database):
         principal.require("Tour", "Support")
         entities = session.scalars(select(Parcel).order_by(Parcel.id)).all()
-        blocked = set(session.scalars(select(Constraint.parcel_id).where(Constraint.active.is_(True))))
+        blocked = set(session.scalars(select(Constraint.parcel_id).where(Constraint.active == true())))
         delayed = set(session.scalars(select(ExceptionCase.parcel_id).where(
             ExceptionCase.kind == "Retard", ExceptionCase.status != "Résolu",
         )))

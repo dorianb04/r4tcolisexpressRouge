@@ -979,7 +979,7 @@ function actions(target, parcel) {
     });
     message("Opération enregistrée."); await refresh();
   }
-  const primary = parcel.blocked ? null : parcel.stage === "Prise en charge" ? "receive"
+  const primary = parcel.can_receive ? "receive" : parcel.blocked ? null
     : parcel.stage === "Préparation" ? openTransfer ? "load" : parcel.condition === "Conforme" ? "release" : "inspect"
     : parcel.stage === "Acheminement" ? "deliver" : null;
   if (!inspection && ["receive", "release", "load"].includes(primary))
@@ -988,6 +988,10 @@ function actions(target, parcel) {
   const otherActions = node("div", undefined, "other-actions"); other.append(otherActions);
   function operation(title, action, condition = "Conforme") {
     const control = button(title, () => command(action, condition));
+    if (action === "receive" && !parcel.can_receive) {
+      control.disabled = true;
+      control.title = "Réception indisponible : étape, remise attendue et atelier destinataire requis.";
+    }
     if (action === primary && condition === "Conforme") {
       control.className = "primary-action";
       if (["receive", "release", "load"].includes(action)) form.insertBefore(control,
