@@ -27,18 +27,18 @@
     {
       "key": "fr_automated",
       "label": "Exigences FR reliées à au moins un critère automatisé",
-      "covered": 17,
+      "covered": 18,
       "total": 28,
-      "pct": 60.7,
+      "pct": 64.3,
       "target_pct": 80.0,
       "met": false
     },
     {
       "key": "fr_must_automated",
       "label": "dont exigences MUST reliées à un critère automatisé",
-      "covered": 12,
+      "covered": 13,
       "total": 20,
-      "pct": 60.0,
+      "pct": 65.0,
       "target_pct": null,
       "met": null
     },
@@ -81,9 +81,9 @@
     {
       "key": "ac_automated",
       "label": "Critères d'acceptation automatisés (au moins un test relié)",
-      "covered": 21,
+      "covered": 22,
       "total": 35,
-      "pct": 60.0,
+      "pct": 62.9,
       "target_pct": null,
       "met": null
     }
@@ -154,7 +154,8 @@
         "FR-012",
         "FR-013",
         "FR-016",
-        "FR-027"
+        "FR-027",
+        "FR-028"
       ]
     },
     {
@@ -949,7 +950,9 @@
       "criteria": [
         "AC-033"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-033"
+      ],
       "direct_tests": []
     }
   ],
@@ -1633,9 +1636,17 @@
         "FR-028"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_ac033_replayed_tour_is_identical_and_marked_simulated",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-034",
@@ -3074,6 +3085,22 @@
           "id": "FR-008",
           "sources": [
             "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_scenario_lea.py::test_ac033_replayed_tour_is_identical_and_marked_simulated",
+      "path": "tests/unit/test_scenario_lea.py",
+      "name": "test_ac033_replayed_tour_is_identical_and_marked_simulated",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-033",
+          "sources": [
+            "nom"
           ],
           "known": true
         }
