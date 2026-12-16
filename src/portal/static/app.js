@@ -524,6 +524,10 @@ function advisoryPanel(target, caseId, context) {
     });
     if (!panel.isConnected) return;
     output.replaceChildren(advisoryResult(result, context));
+    context.history = [result, ...context.history.filter(item => item.id !== result.id)]
+      .sort((left, right) => right.recorded_at.localeCompare(left.recorded_at) || right.id.localeCompare(left.id))
+      .slice(0, context.history_limit);
+    renderHistory();
     panel.dataset.dirty = "true";
     if (result.stale) {
       freshness.textContent = result.freshness; form.inert = true;
@@ -534,12 +538,17 @@ function advisoryPanel(target, caseId, context) {
   policy.append(node("p", context.policy.rounding), node("p", context.policy.price_basis));
   const policyText = node("pre", JSON.stringify(context.policy, null, 2)); policy.append(policyText); panel.append(policy);
   const history = node("details");
-  history.append(node("summary", `Avis privés enregistrés — ${context.history.length} plus récents (maximum ${context.history_limit})`));
-  for (const item of context.history) history.append(advisoryResult(item, context));
+  history.dataset.advisoryHistory = "true";
+  function renderHistory() {
+    history.replaceChildren(node("summary", `Avis privés enregistrés — ${context.history.length} plus récents (maximum ${context.history_limit})`));
+    for (const item of context.history) history.append(advisoryResult(item, context));
+  }
+  renderHistory();
   panel.append(history); target.append(panel);
 }
 function advisoryResult(item, context) {
   const box = node("article", undefined, "claim-card");
+  box.dataset.advisoryId = item.id;
   box.dataset.resultSnapshot = item.snapshot.fingerprint;
   const record = item.indemnity, outcome = record?.outcome;
   const freshness = node("p", item.stale ? "PÉRIMÉ — relire et recalculer, ne pas utiliser cet avis."
