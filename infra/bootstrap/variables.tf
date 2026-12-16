@@ -94,6 +94,7 @@ variable "environments" {
     fabric_registry_publishable_key       = optional(string, "")
     parcel_enabled                        = optional(bool, false)
     parcel_password_auth                  = optional(bool, false)
+    parcel_password_mirroring_excluded    = optional(bool, false)
     parcel_auth_audience                  = optional(string, "")
     parcel_portal_client_id               = optional(string, "")
     parcel_delay_minutes                  = optional(number, 15)

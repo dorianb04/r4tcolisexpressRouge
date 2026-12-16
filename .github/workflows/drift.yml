@@ -57,6 +57,7 @@ jobs:
           fabric-registry-publishable-key: ${{ vars.FABRIC_REGISTRY_PUBLISHABLE_KEY }}
           parcel-enabled: ${{ vars.PARCEL_ENABLED }}
           parcel-password-auth: ${{ vars.PARCEL_PASSWORD_AUTH }}
+          parcel-password-mirroring-excluded: ${{ vars.PARCEL_PASSWORD_MIRRORING_EXCLUDED }}
           parcel-auth-audience: ${{ vars.PARCEL_AUTH_AUDIENCE }}
           parcel-portal-client-id: ${{ vars.PARCEL_PORTAL_CLIENT_ID }}
           parcel-delay-minutes: ${{ vars.PARCEL_DELAY_MINUTES }}

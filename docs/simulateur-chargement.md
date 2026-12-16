@@ -268,7 +268,12 @@ Si le mode `entra` est choisi ultérieurement, la composition Terraform doit inj
 
 Un administrateur de la base applique `src/api/schema.sql` dans la base SQL Fabric existante. Le script ne modifie aucune table métier.
 
-Créer l'utilisateur SQL associé à l'identité managée dédiée de l'atelier (`id-loading-api-…`, sortie `loading_workshop.sql_principal_id`) si nécessaire, avec le schéma par défaut `dbo`, puis lui accorder uniquement :
+Le migrateur partagé peut créer l'utilisateur `r4t-loading`, associé au **client ID**
+de l'identité managée dédiée de l'atelier, et appliquer ces droits de façon
+rejouable. Terraform transmet cet identifiant dans `R4T_SQL_CLIENT_IDS` uniquement
+si `loading_enabled=true` ; aucun rôle workspace n'est ajouté pour l'atelier.
+Une identité SQL déjà présente avec un autre SID provoque un refus explicite.
+La préparation manuelle équivalente, sous un administrateur autorisé, accorde uniquement :
 
 ```sql
 GRANT SELECT, INSERT, UPDATE
@@ -281,7 +286,9 @@ GRANT SELECT
     ON OBJECT::dbo.TransportSimulationLots TO [nom-de-l-identite-api];
 ```
 
-Remplacer le nom par l'identité réellement créée par Terraform ; ce n'est pas le nom de l'inscription SPA. Ne pas attribuer `db_owner` à l'application pour faire disparaître un problème d'accès.
+Remplacer le nom par l'utilisateur SQL réellement associé à l'identité créée
+par Terraform ; ce n'est pas le nom de l'inscription SPA. Ne pas attribuer
+`db_owner` à l'application pour faire disparaître un problème d'accès.
 
 `python -m app.init_store` peut créer les tables sous une identité de déploiement autorisée, mais ne prépare ni vues SQL ni lot : utiliser le script T-SQL pour ceux-ci. Ce n'est pas exécuté automatiquement par l'API en Azure. La préparation SQL administrative doit précéder son démarrage.
 
@@ -298,7 +305,7 @@ docker build -f src\terrain\Dockerfile.loading -t r4t-loading-web:local src
 
 Les images s'exécutent avec des utilisateurs non-root. `terrain` écoute sur 8080 et relaie les appels vers `R4T_API_URL`, fournie par Terraform ; le navigateur n'appelle pas arbitrairement une URL d'API configurable par l'utilisateur.
 
-**Composition dédiée, inactive par défaut :** `infra/loading.tf` n'ajoute rien tant que `loading_enabled=false`. Son activation prévoit **deux Container Apps supplémentaires**, à signaler avant création : `ca-loading-api-…`, interne à l'environnement existant, et `ca-loading-web-…`, seul point d'entrée public HTTPS. Aucun remplacement de `ca-api` IA, du portail colis `terrain`, de Fabric, d'APIM, de Maps ou de l'ACR. Une identité managée dédiée à l'API reçoit uniquement `AcrPull` sur le registre et `Azure Maps Data Reader` sur le compte existant ; le frontend réutilise l'identité web existante. Aucun rôle workspace large ni droit SQL n'est accordé automatiquement.
+**Composition dédiée, inactive par défaut :** `infra/loading.tf` n'ajoute rien tant que `loading_enabled=false`. Son activation prévoit **deux Container Apps supplémentaires**, à signaler avant création : `ca-loading-api-…`, interne à l'environnement existant, et `ca-loading-web-…`, seul point d'entrée public HTTPS. Aucun remplacement de `ca-api` IA, du portail colis `terrain`, de Fabric, d'APIM, de Maps ou de l'ACR. Une identité managée dédiée à l'API reçoit uniquement `AcrPull` sur le registre et `Azure Maps Data Reader` sur le compte existant ; le frontend réutilise l'identité web existante. 
 
 Paramètres de la release, sans nouvel identifiant ou mot de passe :
 

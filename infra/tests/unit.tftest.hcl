@@ -132,6 +132,14 @@ mock_provider "fabric" {
   mock_resource "fabric_kql_database" {
     defaults = { id = "00000000-0000-0000-0000-00000000000d" }
   }
+  mock_resource "fabric_sql_database" {
+    defaults = {
+      properties = {
+        server_fqdn   = "sql-test.database.fabric.microsoft.com,1433"
+        database_name = "existing-parcels"
+      }
+    }
+  }
 }
 
 override_resource {
@@ -623,6 +631,10 @@ run "loading_reuses_shared_services_and_keeps_the_api_internal" {
   assert {
     condition     = azurerm_container_app.loading_api[0].template[0].container[0].readiness_probe[0].path == "/readyz" && azurerm_role_assignment.loading_maps[0].role_definition_name == "Azure Maps Data Reader"
     error_message = "The API must check SQL readiness and use a read-only Maps role."
+  }
+  assert {
+    condition     = strcontains(local.loading_sql_url, urlencode("Server=tcp:sql-test.database.fabric.microsoft.com,1433;Database=existing-parcels;"))
+    error_message = "The provider already returns the SQL port; the connection must not append it again."
   }
 }
 

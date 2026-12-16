@@ -50,7 +50,7 @@ variable "parcel_migration_command" {
   type        = string
   default     = "migrate"
   validation {
-    condition     = contains(["migrate", "seed", "import-existing", "rotate-accounts"], var.parcel_migration_command)
+    condition     = contains(["prepare-auth-schema", "migrate", "seed", "import-existing", "rotate-accounts"], var.parcel_migration_command)
     error_message = "Unsupported data job command."
   }
 }
@@ -308,11 +308,13 @@ resource "azurerm_container_app_job" "migrator" {
       }
       dynamic "env" {
         for_each = merge(local.parcel_env, {
-          AZURE_MAPS_CLIENT_ID = azurerm_maps_account.this.x_ms_client_id
-          R4T_DEMO_BINDINGS    = jsonencode(var.parcel_demo_bindings)
+          AZURE_MAPS_CLIENT_ID            = azurerm_maps_account.this.x_ms_client_id
+          R4T_DEMO_BINDINGS               = jsonencode(var.parcel_demo_bindings)
+          R4T_PASSWORD_MIRRORING_EXCLUDED = tostring(var.parcel_password_mirroring_excluded)
           R4T_SQL_CLIENT_IDS = jsonencode(merge(
             { for key, identity in azurerm_user_assigned_identity.parcel : key => identity.client_id },
-            { for key in ["simulator", "collector"] : key => azurerm_user_assigned_identity.workload[key].client_id }
+            { for key in ["simulator", "collector"] : key => azurerm_user_assigned_identity.workload[key].client_id },
+            var.loading_enabled ? { loading = azurerm_user_assigned_identity.loading[0].client_id } : {}
           ))
         })
         content {

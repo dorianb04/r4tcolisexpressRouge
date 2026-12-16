@@ -278,11 +278,12 @@ Les valeurs de souscription, tenant et configuration d'environnement restent
 obligatoires ; il ne faut pas leur substituer l'inscription API métier.
 
 Réutiliser le backend canonique et vérifier `terraform state list` avant tout
-apply. Au contrôle initial du 16 décembre, `dev.tfstate` ne contenait que la passerelle
-APIM et deux data sources : les autres ressources Azure existantes ne sont pas
-encore adoptées. Une reconstruction contrôlée de cet état est coordonnée séparément :
-relire son contenu à jour avant toute mutation. Conserver `apim_enabled = true`, identifier leur état propriétaire
-et examiner les imports et le plan avant de déployer le reste. Le CAE existant est
+apply. La reprise contrôlée a adopté 57 ressources dans `dev.tfstate` avant la
+release métier. Ne pas remplacer cet état par l'ancien état local et ne pas
+réinitialiser son backend à partir d'un exemple. Relire son contenu à jour avant
+toute mutation. Conserver `apim_enabled = true`, les identifiants adoptés et la
+garde ARM de capacité active avec `fabric_skip_capacity_state_validation = true`.
+Examiner le plan avant de déployer le reste. Le CAE existant est
 en France Central et Azure Maps en North Europe malgré leurs noms `swc` :
 ne pas les remplacer implicitement par des ressources en Sweden Central.
 
@@ -337,6 +338,24 @@ ne prouve pas l'absence de copie dans OneLake ou dans son endpoint analytique.
 Identity n'obtient aucun rôle workspace Fabric et
 ne reçoit que les droits SQL sur ses trois tables.
 
+**Verrou de déploiement :** `migrate` et `rotate-accounts` refusent désormais
+d'initialiser des comptes dans MSSQL tant que
+`parcel_password_mirroring_excluded` reste à `false` (défaut).
+Ce paramètre est une attestation d'opérateur, pas une configuration de Fabric.
+La réplication automatique peut exposer les tables malgré les refus SQL OLTP.
+La procédure publiée par Microsoft passe par l'éditeur Fabric :
+[configurer les tables répliquées](https://learn.microsoft.com/en-us/fabric/database/sql/configure-mirroring).
+Le fournisseur Terraform utilisé ne réalise pas cette exclusion.
+
+Pour préparer cette revue sans copier de secrets dans OneLake, exécuter le job
+avec `parcel_migration_command = "prepare-auth-schema"` : seules les trois
+tables d'authentification vides sont créées, sans compte, empreinte ou session.
+L'administrateur doit alors exclure **les trois** tables `r4t_login_*` de la
+réplication, appliquer puis vérifier la configuration et l'absence de copies
+analytiques. Seulement après cette vérification, attester
+`parcel_password_mirroring_excluded = true`, remettre la commande sur `migrate`
+et exécuter le job. Ne jamais positionner l'attestation pour contourner ce verrou.
+
 `infra\parcel_password.tf` déclare un coffre **séparé** de celui du collecteur,
 les mots de passe générés, leurs lecteurs limités au secret nécessaire et la
 référence APIM. Le simulateur n'accède qu'au mot de passe Worker ; seul le
@@ -348,7 +367,8 @@ Un opérateur autorisé peut récupérer ce document dans un fichier privé via 
 Vault, pas dans Git. Aucun mot de passe n'est livré dans cette documentation.
 
 Après publication des images immuables (dont `identity`) et la reprise de l'état
-historique, le job `migrator` crée les tables, les comptes hachés et leurs droits.
+historique et la revue de réplication ci-dessus, le job `migrator` crée les tables,
+les comptes hachés et leurs droits.
 Exécuter ensuite explicitement `seed` pour les colis et périmètres fictifs.
 Une migration ne remplace jamais silencieusement les mots de passe existants.
 Pour une prolongation après les 72 heures : examiner un plan remplaçant seulement

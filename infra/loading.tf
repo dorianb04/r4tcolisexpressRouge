@@ -22,7 +22,7 @@ locals {
   loading_api_name = format("ca-loading-api-%s", local.resource_suffix_short)
   loading_web_name = format("ca-loading-web-%s", local.resource_suffix_short)
   loading_sql_url = format("mssql+pyodbc:///?odbc_connect=%s", urlencode(format(
-    "Driver={ODBC Driver 18 for SQL Server};Server=tcp:%s,1433;Database=%s;Encrypt=yes;TrustServerCertificate=no;Connection Timeout=10;",
+    "Driver={ODBC Driver 18 for SQL Server};Server=tcp:%s;Database=%s;Encrypt=yes;TrustServerCertificate=no;Connection Timeout=10;",
     fabric_sql_database.this.properties.server_fqdn,
     fabric_sql_database.this.properties.database_name
   )))
