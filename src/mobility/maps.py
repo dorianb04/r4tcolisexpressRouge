@@ -1,8 +1,11 @@
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from itertools import pairwise
+from math import ceil, isfinite
+
 import httpx
 from azure.core.exceptions import AzureError
 from fastapi import HTTPException
-from dataclasses import dataclass
-from datetime import datetime, timezone
 
 
 @dataclass(frozen=True)
@@ -19,7 +22,7 @@ class RoadMatrix:
         if not order or 0 in order or len(set(order)) != len(order):
             raise ValueError("Ordre de tournee invalide.")
         segments = []
-        for origin, destination in zip(visits, visits[1:]):
+        for origin, destination in pairwise(visits):
             i, j = indices[origin], indices[destination]
             segments.append({
                 "origin_stop": origin, "destination_stop": destination,
@@ -43,15 +46,17 @@ def parse_matrix(body: dict, stops: tuple[int, ...]) -> RoadMatrix:
         duration = cell["durationInSeconds"]
         if (cell["statusCode"] != 200 or type(origin) is not int
                 or type(destination) is not int or not 0 <= origin < size
-                or not 0 <= destination < size or type(distance) is not int
-                or type(duration) is not int or distance < 0 or duration < 0
+                or not 0 <= destination < size
+                or any(type(value) not in (int, float) or not isfinite(value) or value < 0
+                       for value in (distance, duration))
                 or (origin, destination) in cells):
             raise ValueError("Matrice routiere incomplete ou invalide.")
-        cells[origin, destination] = (distance, duration)
+        # OR-Tools requires integers; do not understate the provider's costs.
+        cells[origin, destination] = (ceil(distance), ceil(duration))
     if len(cells) != size * size:
         raise ValueError("Matrice routiere incomplete.")
     return RoadMatrix(
-        stops=stops, fetched_at=datetime.now(timezone.utc).isoformat(),
+        stops=stops, fetched_at=datetime.now(UTC).isoformat(),
         distance_m=tuple(tuple(cells[i, j][0] for j in range(size)) for i in range(size)),
         duration_s=tuple(tuple(cells[i, j][1] for j in range(size)) for i in range(size)),
     )

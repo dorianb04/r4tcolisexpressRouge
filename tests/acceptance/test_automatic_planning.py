@@ -3,14 +3,14 @@ from datetime import date
 
 import httpx
 import pytest
-from fastapi import HTTPException
-from fastapi.testclient import TestClient
-from sqlalchemy import insert, select, update
-
 from app.automatic_planner import solve_order
 from app.main import create_app
 from app.models import DailyBudgetRequest
 from app.store import Store, lots, planning_catalogs, return_declarations
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+from sqlalchemy import insert, select, update
+
 from mobility.maps import RoadMatrix, parse_matrix
 
 
@@ -320,3 +320,30 @@ def test_matrix_contract_and_rejection_of_partial_or_ambiguous_provider_cells(mo
                     [{**cell, "distanceInMeters": -1} for cell in cells]):
         with pytest.raises(ValueError):
             parse_matrix({"properties": {"matrix": invalid}}, (0, 8))
+
+
+def test_matrix_accepts_provider_decimals_and_rounds_up_for_integer_routing():
+    cells = [
+        {"originIndex": i, "destinationIndex": j, "statusCode": 200,
+         "distanceInMeters": 0.0 if i == j else 150.25,
+         "durationInSeconds": 0.0 if i == j else 30.75}
+        for i in range(2) for j in range(2)
+    ]
+    result = parse_matrix({"properties": {"matrix": cells}}, (0, 8))
+    assert result.distance_m == ((0, 151), (151, 0))
+    assert result.duration_s == ((0, 31), (31, 0))
+    assert result.tour([8])["duration_seconds"] == 62
+
+
+@pytest.mark.parametrize("field", ["distanceInMeters", "durationInSeconds"])
+@pytest.mark.parametrize("value", [True, "150", float("nan"), float("inf"), -0.1])
+def test_matrix_decimal_support_still_rejects_invalid_costs(field, value):
+    cells = [
+        {"originIndex": i, "destinationIndex": j, "statusCode": 200,
+         "distanceInMeters": 0.0 if i == j else 150.25,
+         "durationInSeconds": 0.0 if i == j else 30.75}
+        for i in range(2) for j in range(2)
+    ]
+    cells[1][field] = value
+    with pytest.raises(ValueError):
+        parse_matrix({"properties": {"matrix": cells}}, (0, 8))
