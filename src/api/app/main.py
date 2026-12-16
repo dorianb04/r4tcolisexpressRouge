@@ -74,7 +74,7 @@ def create_app(store: Store | None = None) -> FastAPI:
             client_context({**data, "parcels": checked.model_dump(mode="json")["parcels"]})
         except (ValueError, KeyError) as exc:
             logger.error("simulation_source_invalid error_type=%s", type(exc).__name__)
-            raise HTTPException(503, "Lot fictif Fabric absent ou invalide ; "
+            raise HTTPException(503, "Lot Fabric absent ou invalide ; "
                                 "aucun repli invente.") from exc
         return {**data, **checked.model_dump(mode="json", include=set(fields))}
 

@@ -382,7 +382,7 @@ export function RouteMap({ plan, config, onPickupPlan }: {
     {config.maps_client_id && mappable && <div className="route-map-frame">
       {!mapView && !mapError && <p role="status" className="route-map-loading">Chargement de la carte Azure Maps…</p>}
       <div ref={container} className="route-canvas" aria-label="Carte Azure Maps des colis retenus et écartés du plan" />
-      <span className="route-map-legend"><i /> Parcours routier {route ? "tracé" : "à calculer"} · coordonnées fictives</span>
+      <span className="route-map-legend"><i /> Parcours routier {route ? "tracé" : "à calculer"} · coordonnées simulées</span>
     </div>}
     <p className="route-decision-legend" aria-label="Légende des décisions">
       <span className="route-decision-badge route-decision-retained">Retenus</span>
@@ -393,7 +393,7 @@ export function RouteMap({ plan, config, onPickupPlan }: {
     {mapView?.markers.map(({ stop, host }) => createPortal(
       <button className={`route-pin route-status-${stopStatus(plan, stop.stop).kind}${stopStatus(plan, stop.stop).otherTruck ? " route-other-truck" : ""}${activeStop === stop.stop ? " selected" : ""}`}
         data-traced-stop={stop.stop === 0 || included.has(stop.stop)}
-        aria-label={`${stop.stop === 0 ? "Dépôt" : `Arrêt ${stop.stop}`} · ${stop.name} · ${stopStatus(plan, stop.stop, returns).text} · voir les colis et retours`}
+        aria-label={`${stop.stop === 0 ? "Retour de client" : `Arrêt ${stop.stop}`} · ${stop.name} · ${stopStatus(plan, stop.stop, returns).text} · voir les colis et retours`}
         aria-expanded={activeStop === stop.stop}
         onClick={() => setActiveStop(activeStop === stop.stop ? undefined : stop.stop)}>
         <span className="route-pin-number">{stop.stop === 0 ? "D" : stop.stop}</span>

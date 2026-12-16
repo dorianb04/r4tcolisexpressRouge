@@ -79,8 +79,8 @@ export function CarbonPanel({ plan, busy, onEstimate }: {
         : "Distance indicative entre arrêts, pas un itinéraire routier vérifié"}</caption>
         <thead><tr><th>Départ</th><th>Arrivée</th><th>km estimés</th><th>Colis à bord</th></tr></thead>
         <tbody>{estimate.segments.map((segment, index) => <tr key={index}>
-          <td>{segment.origin_stop === 0 ? "Dépôt" : `Arrêt ${segment.origin_stop}`}</td>
-          <td>{segment.destination_stop === 0 ? "Dépôt" : `Arrêt ${segment.destination_stop}`}</td>
+          <td>{segment.origin_stop === 0 ? "Retour de client" : `Arrêt ${segment.origin_stop}`}</td>
+          <td>{segment.destination_stop === 0 ? "Retour de client" : `Arrêt ${segment.destination_stop}`}</td>
           <td>{carbonNumber(segment.km)}</td><td>{segment.empty ? "Retour à vide — compté"
             : `${segment.parcel_count} livraison(s)${segment.return_count ? ` + ${segment.return_count} retour(s)` : ""}`}</td>
         </tr>)}</tbody></table></div>

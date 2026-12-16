@@ -44,10 +44,10 @@ def simulation_lot(service_date: date, distinct: bool = False) -> dict:
         "service_date": str(service_date), "parcels": parcels, "simulation": True,
         "next_presentation_date": str(next_date), "planning_source": "fictitious-calendar",
         "data_source": "generated",
-        "planning_note": "Calendrier fictif : lundi, mercredi, vendredi ; "
+        "planning_note": "Calendrier : lundi, mercredi, vendredi ; "
                          "fermeture les 25/12 et 01/01. Aucun routage calcule.",
         "route_stops": [
-            {"stop": i, "name": "Depot fictif" if i == 0 else f"Client fictif {i}",
+            {"stop": i, "name": "Retour de client" if i == 0 else f"Client {i}",
              "longitude": lon, "latitude": lat}
             for i, (lon, lat) in enumerate(coordinates)
         ],

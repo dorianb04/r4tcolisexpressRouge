@@ -113,7 +113,7 @@ def decision_records(request: PlanRequest, result: dict, evaluations: list[dict]
                 {"label": "Valeur en jeu (simulation declaree, pas risque predit)",
                  "value": (f"{customer_context['values_cents'][parcel.id] / 100:.2f} EUR"
                            if customer_context else None)},
-                {"label": "Client fictif explicitement rattache",
+                {"label": "Client explicitement rattache",
                  "value": f"{client['id']} / {client['name']}" if client else None},
                 {"label": "Taux SLA fourni (exposition conditionnelle, pas risque predit)", "value": rate},
                 {"label": "Disponibilite / avarie", "value":

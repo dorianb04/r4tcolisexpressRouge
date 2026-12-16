@@ -95,7 +95,7 @@ function ReturnForm({ disabled, onDeclared }: { disabled: boolean; onDeclared: (
     <p>Demandez un enlèvement à un point connu ou à une adresse dont vous fournissez les coordonnées,
       pendant une période autorisée.
       Les dimensions et le poids sont nécessaires pour réserver une zone séparée.
-      Aucun retour fictif n’est ajouté automatiquement.</p>
+      Aucun retour n’est ajouté automatiquement.</p>
     <button className="secondary" disabled={disabled || busy}
       onClick={() => void loadSource()}>{busy ? "Lecture…" : source
         ? "Relire les retours enregistrés" : "Lire les arrêts du lot source"}</button>

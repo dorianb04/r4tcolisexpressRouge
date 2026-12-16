@@ -14,8 +14,8 @@ export function ParcelBusinessDetails({ plan }: { plan: SimulationPlan }) {
   return <details className="panel" aria-label="Critères et contrats par colis">
     <summary>{scores ? "Clients de démonstration et scores" : "Critères métier et contrats"}
       {" · "}{clients.length} arrêt(s)</summary>
-    {scores ? <section aria-label="Scores des clients fictifs">
-      <p>Jeu fictif explicitement déclaré · {scores.version}. Score monétaire de valeur en jeu,
+    {scores ? <section aria-label="Scores des clients">
+      <p>Jeu de clients explicitement déclaré · {scores.version}. Score monétaire de valeur en jeu,
         pas une probabilité de churn ni une perte attendue.</p>
       <div className="client-score-list">{scores.clients.map(client => <details key={client.id}>
         <summary>{client.name} · score {money(client.score_cents)}</summary>
@@ -23,7 +23,7 @@ export function ParcelBusinessDetails({ plan }: { plan: SimulationPlan }) {
           /{client.parcel_ids.length} colis affectés.</p>
         <dl><dt>Montants contractuels conditionnels</dt><dd>{money(client.contract_amount_cents)}</dd>
           <dt>Contribution de rétention simulée</dt><dd>{money(client.retention_value_cents)}</dd>
-          <dt>Signal de rétention déclaré dans le jeu fictif</dt>
+          <dt>Signal de rétention déclaré dans le jeu de clients</dt>
           <dd>{client.at_risk ? "Compte signalé à risque" : "Aucun signal déclaré"}</dd>
           <dt>Chiffre d’affaires annuel synthétique</dt><dd>{money(client.annual_revenue_cents)}</dd>
           <dt>Coût d’acquisition de la politique</dt><dd>{money(client.acquisition_cost_cents)}</dd></dl>
@@ -59,7 +59,7 @@ export function ParcelBusinessDetails({ plan }: { plan: SimulationPlan }) {
           {unknownContracts > 0 && ` ${unknownContracts} contrat(s) à renseigner : pas un total complet.`}
           {" "}Prix × taux déclaré ; ni exposition prédite ni remboursement automatiquement dû.</p>
         <p>Churn prédit, satisfaction mesurée, météo et coût complet : données non qualifiées,
-          sans contribution chiffrée. {scores ? "La rétention affichée provient uniquement du jeu fictif déclaré." :
+          sans contribution chiffrée. {scores ? "La rétention affichée provient uniquement du jeu de clients déclaré." :
           "La rétention client n’est pas chiffrée."}</p>
         {parcels.map(parcel => {
           const decision = decisions.get(parcel.id);
