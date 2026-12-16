@@ -16,6 +16,12 @@ un état. Une indisponibilité ou une distribution invalide renvoie une erreur e
 sans inventer de résultat. Même avec un score élevé, le modèle ne valide ni une sortie,
 ni une livraison, ni le contenu du colis ; les blocages métier restent appliqués.
 
+L'identité Operations utilise le droit de données
+`Microsoft.CognitiveServices/accounts/AIServices/providers/action`, attribué sur
+le seul compte Foundry de l'application par un rôle personnalisé Terraform.
+Cet ajout, approuvé séparément, ne permet ni lecture des clés ni administration.
+Le rôle OpenAI historique ne suffit pas pour appeler Microsoft-Decision-1.1.
+
 ## Préparation en dev
 
 1. Installer l’extra opérateur : `python -m pip install -e ".[damage-pilot]"`. Se connecter au tenant du hackathon avec Azure CLI et vérifier que le pilote cible bien Box Radar dev. Le pilote ne reçoit aucun secret ni jeton en argument.
