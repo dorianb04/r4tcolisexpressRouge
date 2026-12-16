@@ -1,0 +1,2 @@
+-r ../parcel_core/requirements.txt
+-r ../r4t_rules/requirements.txt

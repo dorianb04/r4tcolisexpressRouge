@@ -1,0 +1,288 @@
+# Moteur de règles contractuelles
+
+> Paquet Python `src/r4t_rules/` · politique `contract-rules-2026-12-15.v1` · SLA v1.0 et barème
+> v1.1 du 26/11/2026 · décisions DEC-001, DEC-002 et DEC-008 (partie structurée).
+
+## Objet
+
+Le moteur applique **à l'identique** les règles des deux documents du client, conservés en copie
+datée dans [`docs/client/`](client/README.md) :
+
+- la **date limite contractuelle** de chaque colis (DEC-001, FR-002, FR-003) ;
+- l'**indemnité de retard** d'une réclamation (DEC-002, FR-020), avec les exclusions structurées de
+  l'article 6 du SLA (DEC-008) ;
+- les **alertes** : colis non enlevés au-delà de 24 heures (FR-004) et risque de dépassement après
+  un imprévu (FR-013) ;
+- le **taux de respect du SLA** par catégorie et par mois, et les totaux d'indemnités (FR-023),
+  pour le futur tableau de bord.
+
+Quatre principes guident le moteur :
+
+1. **Fonctions pures.** Pas de base de données, de réseau, d'horloge ni de secret : mêmes entrées,
+   même résultat.
+2. **Paramètres versionnés** (NFR-009). Seuils, délais, taux, grille tarifaire et calendrier sont
+   dans `src/r4t_rules/policy-v1.json`, jamais dans le code.
+3. **Ne jamais deviner.** Une donnée manquante, une année absente du calendrier ou une grille non
+   configurée donnent « non calculable » ou « à examiner », jamais une valeur supposée.
+4. **Ne jamais refuser seul dans le doute** (NFR-013). La règle ne refuse une indemnité que si le
+   délai est tenu ; tout cas incertain part chez un humain avec son explication.
+
+Chaque résultat est un objet immuable dont `to_record()` produit l'entrée du journal des décisions
+(NFR-008), avec une explication en français qui cite les articles appliqués.
+
+### Calcul ne signifie pas autorisation financière
+
+Les statuts historiques `due`, `not_due`, `to_validate` et le seuil de 20 €
+décrivent le **résultat du moteur sur ses entrées**, pas les droits de l'appelant,
+un accord opposable, une délégation financière ou une confirmation de paiement.
+De même, `requires_human: false` ne dispense pas des autorisations et validations
+du processus qui consomme le calcul. La bibliothèque n'exécute aucun versement.
+
+L'adaptateur P16 d'aide à l'instruction, **intégré et exercé localement à
+04 h 37, non publié ni déployé**, conserve cette frontière : données incomplètes
+bloquent le calcul ; une grille fictive n'est jamais assimilée au prix facturé ;
+les compléments saisis restent des hypothèses explicitement simulées, avec
+provenance et instantané. Le résultat est consultatif et la décision financière
+humaine reste requise, y compris si le moteur renvoie `due`, `not_due` ou un
+montant inférieur ou égal à 20 €. Aucun des six profils de démonstration
+n'acquiert un pouvoir financier. Voir le [suivi de réalisation](exploitation.md#7-orchestration-locale-après-le-bilan)
+pour distinguer cet objectif de ce qui a réellement été intégré et exercé.
+
+## Correspondance des règles
+
+| Règle | Article | Paramètre de la politique | Exigences et critères |
+|---|---|---|---|
+| Petit colis si L + l + h ≤ 100 cm (100 cm exactement : petit) | SLA art. 2 | `sla.small_parcel_max_cumulative_cm` | DEC-001, FR-002 |
+| Les dimensions mesurées priment sur les déclarées | SLA art. 4 | — | FR-002, AC-021 |
+| International dès que les pays diffèrent, quelle que soit la distance | SLA art. 2 et 4 | — | DEC-001 |
+| Délais : 2, 3, 12 ou 15 jours ouvrés ; 200 km exactement : 3 jours | SLA art. 3 | `sla.deadline_working_days`, `sla.long_distance_min_km` | FR-003, AC-001, AC-003, AC-005 |
+| Délai compté à partir du lendemain de la prise en charge | SLA art. 5 | — | AC-001 à AC-005 |
+| Remise strictement après 17 h 00 : jour ouvré suivant | SLA art. 5 | `sla.pickup_cutoff_local_time` | AC-002, AC-004 |
+| Délai tenu si le colis est présenté au plus tard le dernier jour, même destinataire absent | SLA art. 5 | — | AC-017 |
+| Jours ouvrés : lundi à vendredi hors jours fériés | SLA art. 2 et 5 | `calendar` | DEC-001 |
+| Suspensions de durée connue | SLA art. 6 | — | DEC-001, DEC-008 |
+| Taux : particulier 25 %, entreprise 50 %, grand compte 75 %, fort volume 100 % | Barème art. 2 et 3 | `indemnity.rates_percent`, `indemnity.flow_profiles` | AC-014, AC-016 |
+| Pas de cumul, le taux le plus élevé s'applique | Barème art. 4 | — | AC-015 |
+| Fort volume : plus de 1 000 colis sur les 12 mois précédant la prise en charge | Barème art. 2 et 4 | `indemnity.high_volume_more_than_parcels`, `indemnity.high_volume_lookback_months` | AC-015 |
+| Indemnité forfaitaire, plafonnée à 100 % du prix HT | Barème art. 3 et 5 | `indemnity.cap_percent_of_price` | DEC-002 |
+| Réclamation dans les 30 jours suivant la livraison effective | Barème art. 6 | `indemnity.claim_window_days` | AC-018 |
+| Versement dans les 60 jours suivant la réclamation ; C2C : à la personne qui a payé | Barème art. 6 | `indemnity.payment_delay_days` | FR-020 |
+| Pas d'indemnité si le dépassement résulte d'une exclusion | Barème art. 7 | — | DEC-008 |
+| Validation humaine au-delà de 20 € | Spécification, paramètres versionnés | `indemnity.human_validation_above_cents` | DEC-002 |
+| Prix du transport issu de la grille fictive | Spécification, HYP-002 | `tariff_grid` | AC-014 |
+| Alerte « colis non enlevé » au-delà de 24 heures | Spécification, paramètres versionnés | `alerts.unpicked_after_hours` | FR-004, AC-006 |
+| Risque de dépassement : écart en jours ouvrés, décision proposée | Spécification | — | FR-013, AC-024 |
+| Taux de respect mensuel par catégorie, engagement d'au moins 95 % | SLA art. 7 | `sla.compliance_target_percent` | FR-023, AC-027 |
+
+## Entrées, sorties et statuts
+
+| Fonction | Entrées principales | Sortie |
+|---|---|---|
+| `compute_deadline(DeadlineRequest)` | heure de prise en charge (UTC ou heure de Paris), dimensions mesurées et/ou déclarées (cm), distance routière (km), pays d'enlèvement et de livraison (ISO), suspensions | `DeadlineResult` : catégorie, code tarifaire, prise en charge réputée, date limite, champs manquants |
+| `sla_met`, `sla_status` | date limite, date de première présentation | respecté, dépassé, en attente, inconnu |
+| `evaluate_indemnity(IndemnityRequest)` | date limite (et date sans suspension), première présentation et son résultat structuré, livraison effective, réclamation, nature de l'expéditeur et du destinataire, grand compte, colis sur 12 mois, payeur, exclusions, commentaire libre, prix ou code tarifaire | `IndemnityResult` : statut, profil, taux, montant en centimes, échéance, bénéficiaire |
+| `resolve_profile`, `estimate_exposure`, `indemnity_amount` | profil et prix | taux unique retenu, indemnité exposée |
+| `high_volume_window(date de prise en charge)` | date de prise en charge | période `[début, prise en charge)` sur laquelle l'appelant compte les colis du client |
+| `unpicked_parcels(RegisteredParcel..., as_of)` | enregistrement, prise en charge, annulation | `UnpickedReport`, du plus ancien au plus récent |
+| `assess_deadline_risk(s)(RiskRequest)` | date limite, date prévisionnelle, faits d'exposition | `RiskResult` : statut, écart, décision proposée |
+| `monthly_compliance(ComplianceParcel..., month, as_of, indemnities)` | catégorie, prise en charge réputée, date limite, première présentation prouvée (livré, absent, refus, endommagé), exclusion confirmée | `ComplianceReport` par catégorie et totaux d'indemnités |
+
+Les montants sont des **centimes entiers**, arrondis au centime le plus proche (demi-centime vers le
+haut), comme dans `src/api/app/sla.py`. Les aides `IndemnityRequest.from_deadline`,
+`RiskRequest.from_deadline` et `ComplianceParcel.from_deadline` reprennent le résultat de DEC-001.
+
+| Statut | Domaine | Signification | Humain |
+|---|---|---|---|
+| `computed` / `not_computable` | date limite | date calculée ; sinon champs manquants ou calendrier non couvert, listés | si non calculable |
+| `due` | indemnité | dépassement établi sans exclusion, montant ≤ 20 €, versement automatique possible | non |
+| `to_validate` | indemnité | indemnité due mais supérieure à 20 € (DEC-002) | oui |
+| `not_due` | indemnité | délai respecté (présentation au plus tard le dernier jour) | non |
+| `out_of_window` | indemnité | réclamation plus de 30 jours après la livraison effective (AC-018) | oui |
+| `to_review` | indemnité | doute : C2B, donnée manquante, exclusion, texte libre, présentation non prouvée, colis non livré, délai tenu seulement grâce à une suspension | oui |
+| `on_time` / `at_limit` / `at_risk` / `unknown` | risque | prévision avant, le jour même ou après la date limite ; inconnu si une date manque | `at_risk`, `unknown` |
+
+Décisions proposées pour un risque : `replan_priority_and_notify` (replanification prioritaire
+validée par la tour de contrôle, DEC-005, et information des parties, DEC-011),
+`keep_priority_and_monitor`, `no_action`, `complete_data`.
+
+## Journal des décisions
+
+`to_record()` renvoie un JSON prêt à journaliser : `decision_id` (DEC-001 ou DEC-002),
+`related_decisions` (DEC-008, DEC-005, DEC-011), `requirements`, `decider: "rule"`,
+`policy_version`, `registry` (provenance du registre, le cas échéant), `inputs` normalisés (heures en
+UTC et en heure de Paris), `thresholds` appliqués, `outcome`, `requires_human`, `confidence: null`
+(règle déterministe), `human_validation: null` (rempli par le validateur), `contract_refs`,
+`hypotheses` et `explanation`. Un commentaire libre n'est jamais recopié : seuls son empreinte et sa
+longueur sont journalisées. L'entrée se verse dans le journal existant :
+
+```python
+record = result.to_record()
+journal.record(
+    record["rule"], record["inputs"], record["outcome"],
+    policy_version=record["policy_version"], deployment="r4t-rules",
+    summary={"requires_human": record["requires_human"]},
+    metadata={"decision_id": record["decision_id"], "thresholds": record["thresholds"]},
+)
+```
+
+## Hypothèses et questions ouvertes
+
+Chaque résultat liste les hypothèses qu'il a mobilisées. Les identifiants `HYP-0xx` viennent de la
+spécification ; les `HYP-Rxx` sont propres au moteur et restent **à confirmer par les coachs**.
+
+| ID | Hypothèse ou question | Choix du moteur |
+|---|---|---|
+| HYP-002 | Le prix du transport vient de la grille fictive (8, 12, 24, 20 et 40 € HT) | `tariff_grid` ; un prix facturé fourni est prioritaire |
+| HYP-003 | Envoi d'une entreprise vers un particulier (B2C) | taux entreprise de 50 % (`flow_profiles.B2C`) |
+| HYP-004 | Les grands comptes forment une liste explicite | indicateur `key_account` fourni par l'appelant |
+| HYP-006 | Fuseau horaire | stockage en UTC, calcul en heure de Paris ; une heure sans fuseau du jeu initial est lue comme heure de Paris (pour les heures ambiguës du changement d'heure, la première occurrence) |
+| HYP-007 (AC-004) | « Après 17 h 00 » | strictement après 17:00:00 ; 17:00:00 précises restent le jour même |
+| HYP-008 | Unité des dimensions | centimètres |
+| HYP-R01 | Prise en charge un samedi, un dimanche ou un jour férié avant 17 h 00 | datée de ce jour (lecture littérale de l'article 5) : le premier jour ouvré suivant compte déjà ; c'est la lecture la plus favorable au client |
+| HYP-R02 | Suspensions de l'article 6 | chaque jour ouvré touché, même en partie, est neutralisé ; un dépassement couvert seulement par la suspension part chez un humain |
+| HYP-R03 | Exclusion enregistrée alors que la présentation est déjà tardive | le SLA (art. 6, « ne s'appliquent pas ») et le barème (art. 7, « résulte de ») divergent : décision humaine |
+| HYP-R04 | Délais de 30 et 60 jours | jours calendaires, dates en heure de Paris ; le 30e jour est dans le délai, le 31e hors délai |
+| HYP-R05 | Envoi d'un particulier vers une entreprise (C2B) | absent du barème : décision humaine, jamais de taux supposé |
+| HYP-R06 | Taux de respect de l'article 7 | colis rattachés au mois de leur prise en charge réputée ; « livrés dans le délai » lu comme « présentés dans le délai » (art. 2 et 5) ; colis exclus neutralisés (retirés du numérateur et du dénominateur, comptés à part) ; colis en attente ou non calculables encadrés par une borne basse et une borne haute |
+| HYP-R07 | Arrondi | centime le plus proche, demi-centime vers le haut ; plafond tronqué au centime inférieur |
+| HYP-R08 | Tentative dans le délai avec le résultat « Accès impossible », « Adresse incorrecte » ou « Autre » | la présentation à l'adresse n'est pas prouvée et l'empêchement peut venir du Client ou non : décision humaine, jamais un refus automatique |
+
+Questions ouvertes, sans valeur inventée :
+
+- **Article 8 du SLA absent.** Le SLA v1.0 passe de l'article 7 à l'article 9, alors que le barème
+  « complète l'article du SLA consacré aux pénalités ». Le moteur applique le barème seul ; faut-il
+  attendre un article sur les pénalités ?
+- **Lundi de Pentecôte.** Jour férié légal (Code du travail, art. L3133-1), souvent travaillé
+  (journée de solidarité). Il figure dans le calendrier : à confirmer pour R4T.
+- **Calendrier régional.** Seuls les jours fériés de métropole sont listés, sans le Vendredi saint ni
+  le 26 décembre d'Alsace-Moselle ; un dépôt dans ces départements changerait les dates.
+- **Heure limite à l'étranger.** Pour un enlèvement hors de France, la règle des 17 h 00 est
+  appliquée en heure de Paris (HYP-006).
+- **Fort volume.** Le barème dit « plus de 1 000 colis par an » (art. 3) et « au cours des douze mois
+  précédents » (art. 2 et 4) : le moteur retient le second ; l'appelant compte les colis sur la
+  période donnée par `high_volume_window`.
+- **Conditions de forme.** Réclamation écrite et numéro de suivi (barème art. 6) : vérifiées en amont
+  (DEC-006, DEC-012), pas par le moteur.
+- **Réclamation sans livraison.** Un colis présenté en retard mais pas encore livré ne fait pas
+  courir le délai de 30 jours : la réclamation part chez un humain.
+- **Plafond.** Avec un taux maximal de 100 %, le plafond de 100 % ne peut pas s'appliquer ; il reste
+  appliqué pour une future version du barème.
+
+## Changer un paramètre
+
+Jamais par le code (NFR-009, « Paramètres versionnés ») :
+
+1. Créer `src/r4t_rules/policy-vN.json` avec un nouveau `policy_version`
+   (par exemple `contract-rules-2027-01-05.v2`), sans modifier la version précédente.
+2. Si un document du client change, ajouter sa copie datée dans `docs/client/` et référencer son
+   SHA-256 dans `source.documents`.
+3. Consigner le changement au journal des décisions et mettre à jour « Paramètres versionnés » dans
+   la spécification.
+4. Charger la nouvelle version dans l'application hôte (`load_policy(chemin)`, puis
+   `policy=` dans les fonctions ou `build_router(policy=...)`), et rejouer tous les tests.
+
+`load_policy` refuse tout document ambigu : propriété inconnue ou manquante, clé dupliquée, nombre
+non fini, booléen à la place d'un entier, montant plus précis que le centime, date invalide.
+
+## Alignement avec le registre des paramètres
+
+Les blocs `tariff_grid` et `calendar` de la politique ont **exactement** le schéma du registre Rayfin
+de Nora (`docs/registre-parametres.md`, `apps/parameter-registry/rayfin/functions/src/policy.ts`) :
+
+```text
+tariff_grid: { status, currency: "EUR", entries: [{ code, price_eur }] }
+calendar:    { status, timezone, working_weekdays: [1..7], holidays: ["AAAA-MM-JJ"] }
+```
+
+Ils peuvent être recopiés tels quels dans un brouillon du registre (33 jours fériés pour
+2026 à 2028, sous les limites de 80 dates et de 4 000 caractères). Les codes tarifaires sont ceux de
+DEC-001 : `small_national_lt_200km`, `small_national_ge_200km`, `small_international`,
+`big_national`, `big_international`.
+
+```python
+from r4t_rules import apply_registry, default_policy
+
+policy = apply_registry(default_policy(), active.document, provenance=active.provenance)
+```
+
+`apply_registry` remplace la grille et le calendrier par ceux de la politique active du registre
+(`ActiveFabricPolicy` de `r4t_ai.fabricpolicy`). Un composant `unconfigured`, comme dans la
+proposition initiale du registre, lève `RegistryUnconfigured` : **aucune valeur n'est substituée**.
+La provenance (version, révision, empreinte) est recopiée dans chaque entrée du journal. Une année
+est couverte dès que le calendrier liste ses jours fériés ; hors couverture, la date limite est
+« non calculable ».
+
+## Contrat d'API
+
+`r4t_rules.api.build_router(dependencies=(), *, policy=None, prefix="")` renvoie un `APIRouter`
+FastAPI sans stockage ni secret, monté par l'API propriétaire derrière son authentification :
+
+```python
+app.include_router(build_router([Depends(auth.principal)]), prefix="/rules")
+```
+
+| Méthode | Chemin | Corps | Réponse |
+|---|---|---|---|
+| GET | `/policy` | — | version, provenance du registre, années couvertes, document |
+| POST | `/deadline` | faits du colis | entrée de journal DEC-001 |
+| POST | `/indemnity` | faits de la réclamation, avec `parcel` (date limite recalculée) ou `deadline` et `service_code` | `{deadline, indemnity}` |
+| POST | `/risk` | `{parcels: [...]}` | `{results: [...]}`, du plus urgent au moins urgent |
+| POST | `/unpicked` | `{as_of, parcels: [...]}` | rapport FR-004 |
+| POST | `/compliance` | `{month, as_of, parcels, indemnities}` | rapport FR-023 |
+
+Les dates suivent l'ISO 8601 ; une heure sans fuseau est lue comme heure de Paris. Une prise en
+charge sans heure, un champ inconnu, un booléen à la place d'un nombre ou une combinaison ambiguë
+donnent une erreur 422 avec un message en français.
+
+Exemple (AC-001) :
+
+```http
+POST /rules/deadline
+Content-Type: application/json
+
+{"parcel_id": "COLIS-AC001", "pickup_at": "2026-12-14T10:00:00+01:00",
+ "measured": {"length_cm": 30, "width_cm": 20, "height_cm": 10},
+ "distance_km": 150, "pickup_country": "FR", "delivery_country": "FR"}
+```
+
+Réponse 200, abrégée :
+
+```json
+{
+  "rule": "r4t_rules.deadline",
+  "decision_id": "DEC-001",
+  "decider": "rule",
+  "policy_version": "contract-rules-2026-12-15.v1",
+  "inputs": {"pickup_at_utc": "2026-12-14T09:00:00+00:00", "distance_km": 150.0},
+  "thresholds": {"small_parcel_max_cumulative_cm": 100, "long_distance_min_km": 200,
+                 "pickup_cutoff_local_time": "17:00:00", "working_days": 2},
+  "outcome": {"status": "computed", "category": "small", "route": "national",
+              "service_code": "small_national_lt_200km", "deemed_pickup_date": "2026-12-14",
+              "deadline": "2026-12-16", "missing": []},
+  "requires_human": false,
+  "hypotheses": ["HYP-008"],
+  "explanation": "Petit colis : dimension cumulée mesurée de 60 cm, au plus 100 cm (SLA v1.0, art. 2 et 4). Envoi national de 150 km (distance routière), moins de 200 km : délai maximal de 2 jours ouvrés (art. 3). Prise en charge le lundi 14/12/2026 à 10:00 (heure de Paris), au plus tard à 17 h 00 : datée du jour même (art. 5). Le délai court à compter du jour suivant la prise en charge, en jours ouvrés (du lundi au vendredi, hors jours fériés) : date limite de présentation le mercredi 16/12/2026, même si le destinataire est absent (art. 5)."
+}
+```
+
+## Lancer les tests
+
+Depuis la racine du dépôt, comme la CI (Python 3.12) :
+
+```powershell
+python -m venv ..\venv-regles
+..\venv-regles\Scripts\python -m pip install -r tests/requirements.txt -r src/r4t_rules/requirements.txt
+..\venv-regles\Scripts\python -m ruff check src tests tools
+..\venv-regles\Scripts\python -m pytest tests/unit tests/acceptance -q
+```
+
+- `tests/acceptance/test_contract_rules.py` : un test par critère (AC-001 à AC-006, AC-014 à
+  AC-018, AC-021, AC-024, AC-027), nommé d'après lui.
+- `tests/unit/test_rules_*.py` : cas limites (100 cm, 200 km, 17:00:00 et 17:00:01, changements
+  d'heure, samedi et jour férié, heure sans fuseau, données manquantes, année non couverte, 30e et
+  31e jour, 20,00 € et 20,01 €, plafond, C2B, registre `unconfigured`, jours fériés recalculés par
+  la date de Pâques, empreintes des copies datées, routeur FastAPI).
+
+`zoneinfo` a besoin du paquet `tzdata` sous Windows et dans les images minimales :
+`src/r4t_rules/requirements.txt` l'installe, comme la CI le fait pour chaque
+`src/*/requirements.txt`.

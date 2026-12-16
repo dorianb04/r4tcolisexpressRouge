@@ -8,7 +8,8 @@ skip-path:
   - infra/.terraform
 skip-check:
   # Réseau privé (points de terminaison privés, accès public désactivé) : reporté.
-  # dev n'expose que des points de terminaison authentifiés par Entra ID, sans clé.
+  # dev expose des endpoints authentifiés : Entra par défaut, ou comptes SQL
+  # fictifs temporaires explicitement activés ; secrets dans un coffre séparé.
   - CKV2_AZURE_32  # Key Vault : point de terminaison privé
   - CKV_AZURE_109  # Key Vault : refus par défaut au niveau réseau
   - CKV_AZURE_189  # Key Vault : accès public désactivé
