@@ -53,6 +53,7 @@ def with_custody(**values):
 
 
 def test_open_handover_alerts_strictly_after_the_acknowledgement_window():
+    """FR-004 (extension) : remise non confirmée strictement au-delà de 4 h."""
     assert patterns(released(age=timedelta(hours=4))) == []
     report = custody_gaps([released(age=timedelta(hours=4) + SECOND)], NOW)
     [alert] = report.alerts
@@ -77,6 +78,7 @@ def test_an_open_handover_is_judged_on_its_own_window_not_on_silence():
 
 
 def test_parcel_left_on_a_truck_after_the_grace_period_of_its_finished_tour():
+    """FR-004 (extension) : colis resté dans le camion au-delà de 30 min après la tournée."""
     assert patterns(on_truck(ended=timedelta(minutes=30))) == []
     [alert] = custody_gaps([on_truck(ended=timedelta(minutes=30) + SECOND)], NOW).alerts
     assert (alert.pattern, alert.severity) == ("left_on_truck", "high")
@@ -96,6 +98,7 @@ def test_recorded_attempt_or_unfinished_tour_is_not_left_on_truck():
 
 
 def test_silent_transit_alerts_strictly_after_its_threshold():
+    """FR-004 (extension) : transit muet strictement au-delà de 6 h."""
     assert patterns(at_depot(hours=6)) == []
     exact = at_depot(hours=6)
     [alert] = custody_gaps([exact], NOW + SECOND).alerts
@@ -107,6 +110,8 @@ def test_silent_transit_alerts_strictly_after_its_threshold():
         "(FR-004, extension)."
     )
     assert "manifeste de réception du dépôt DEPOT-TOURS" in alert.actions[1]
+    later = custody_gaps([exact], NOW + timedelta(hours=1, microseconds=250))
+    assert "rupture de garde le mercredi 16/12/2026 à 12:00 : 1 transit muet." in later.explanation
 
 
 def test_silent_transit_is_measured_on_utc_instants_across_the_autumn_clock_change():

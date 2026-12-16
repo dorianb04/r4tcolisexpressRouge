@@ -285,7 +285,7 @@ def _assess(parcel: CustodyParcel, now: datetime, utc, policy: ContractPolicy):
     if now - last <= limit:
         return None
     age = int((now - last).total_seconds())
-    local = last.astimezone(policy.calendar.tz)
+    local = last.astimezone(policy.calendar.tz).replace(microsecond=0)
     what = parcel.last_event or "dernier événement"
     holder = parcel.holder or "un détenteur inconnu"
     explanation = (
@@ -317,6 +317,7 @@ def _alert(parcel, pattern, last, since, age, limit, check, explanation, details
 
 
 def _summary(alerts, examined, now_local, policy) -> str:
+    now_local = now_local.replace(microsecond=0)
     moment = f"le {fmt.day(now_local.date())} à {fmt.clock(now_local)}"
     if not alerts:
         return (
