@@ -1,7 +1,7 @@
 {
-  "snapshot": "2026-12-16T04:58:00+01:00",
+  "snapshot": "2026-12-16T05:26:00+01:00",
   "reviewed_main": "9d4f520e1f460653c33f55c6402dad0fa3559d67",
-  "reviewed_local": "2c4b040273ac99b985fb6825a5c7334d587d69d4",
+  "reviewed_local": "17add798b003bb211915e75aa9306ba54f87d4e1",
   "specifications": "specifications-metier/README.md",
   "targeted_updates": [
     {
@@ -53,6 +53,11 @@
       "source": "R5",
       "at": "2026-12-16T04:58:00+01:00",
       "processes": [6]
+    },
+    {
+      "source": "R6",
+      "at": "2026-12-16T05:26:00+01:00",
+      "processes": [22]
     }
   ],
   "semantics": {
@@ -68,7 +73,7 @@
     "recommendation": "Indépendante de la maturité ; contour violet ; P1 prochain candidat à valider ou consolider, P2 préparer ; aucun lancement automatique"
   },
   "view_notes": [
-    "06 : rapprochement exercé ≠ contrôle physique exhaustif. 15 : volet factuel ≠ décision financière. 22 : audit IA ≠ qualité métier.",
+    "06 : rapprochement ≠ contrôle physique exhaustif. 15 : volet factuel ≠ décision financière. 22 : cycle qualité ≠ conformité légale.",
     "23 : tout gain réseau / CO2 reste une simulation à périmètre et facteurs explicites, jamais un bilan certifié.",
     "Le fond indique la preuve du parcours ; le contour une recommandation. Bleu reste partiel, souvent local.",
     "Impact et effort sont qualitatifs, sans durée ni gain mesuré. Aucun ordre quantitatif à l'intérieur d'un quadrant.",
@@ -289,11 +294,11 @@
       "id": 22,
       "name": "Qualité et conformité",
       "quadrant": "D",
-      "status": "N",
+      "status": "V",
       "priority": "",
       "reason": "",
-      "evidence": "Pas de parcours écart/confinement/cause/action corrective/efficacité/clôture démontré dans les modules examinés, confirmé par la session IA. Garde et audit IA sont des primitives adjacentes, pas le processus qualité. Fiche P22 rédigée comme proposition à valider, sans conformité juridique revendiquée.",
-      "sources": "S3/S4/R1"
+      "evidence": "R6 local b7a78bb + contrat 8103bf1 + test 17add79 : dossier privé sourcé, hypothèse, action/critère prédéfinis, exécution et vérification distincte, résultats inconnu/échoué/réussi, clôture par contrôleur et réouverture auditée. 25 tests dédiés ; 852 tests complets repassés ici puis ciblés après ajout test de sortie refusée malgré clôture. Enfant : 9 contrôles Edge réels avec API FastAPI interceptée et seed standard ; captures desktop/360 inspectées ici. Parent : création, clôture prématurée refusée, purge DOM et API refusée client via lanceur standard HTTP local. Aucun confinement, levée Constraint, mutation réclamation, assurance ou conformité légale ; migrations/grants préparés non exécutés cloud.",
+      "sources": "S3/S4/R1/R6"
     },
     {
       "id": 23,

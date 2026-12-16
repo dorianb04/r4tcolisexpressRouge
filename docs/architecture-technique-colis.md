@@ -146,6 +146,7 @@ Pré-requis : Python 3.12. Depuis la racine du dépôt, sous PowerShell :
 
 ```powershell
 python -m pip install -r src\parcel_core\requirements.txt
+python -m pip install -r src\r4t_rules\requirements.txt
 python tools\run_parcel_demo.py --port 8080
 ```
 
@@ -174,10 +175,37 @@ Protéger ce fichier ; ne pas le joindre à une issue ou à un message public.
 Les clients/expéditeurs ne voient que `DEMO-001`, l'atelier le
 dépôt de test, le chauffeur sa tournée et ses transferts attendus. Les profils
 Tour et Support ont une vue globale ; Support n'a pas les actions de décision.
+Cette vue historique ne confère pas d'accès global aux nouvelles files privées :
+réclamations, avis d'indemnité et qualité exigent des habilitations explicites.
+Le seed local par défaut accorde aux seuls profils fictifs Tour/Support le dépôt
+`DEMO-TOURS` ; aucun grant supplémentaire en environnement non local ou lorsque
+des bindings, même vides, sont fournis. Le client reste limité à `DEMO-001`.
 L'ancien fournisseur JWT fictif reste accessible avec `--auth-mode demo`.
 Les raccourcis du mode SQL n'émettent pas ces JWT : ils créent des sessions opaques
 avec les mêmes comptes que le formulaire normal. Tous les raccourcis sont
 réservés au lanceur loopback ; les portails déployés ne les montent jamais.
+
+### Incréments locaux réception, support, indemnité et qualité
+
+Sur la branche d'intégration nocturne, pas encore publiée/déployée, les sections
+suivantes complètent le portail existant. Ce sont des sous-parcours partiels ;
+les [preuves datées et limites](matrice-processus-ia.md) et le
+[statut unique d'exploitation](exploitation.md#7-orchestration-locale-après-le-bilan)
+précisent la révision réellement vérifiée.
+
+| Profil / section | Parcours et limite |
+|---|---|
+| Atelier ou Tour — Réception dépôt | Ouvrir la section repliée, figer dépôt/fenêtre/attendus, réceptionner par les commandes colis habituelles, puis clôturer après fin de fenêtre. Une réception tardive reste possible et rend l'instantané périmé sans le réécrire. Poids/contrôles restent inconnus. |
+| Client — Réclamation de retard, puis Support/Tour — Instruction | Une réclamation exige les conditions de retard du dossier, pas un dossier artificiellement ouvert par le support. Attribution, faits, revue distincte, communication simulée, confirmation du seul demandeur et clôture factuelle ne valent jamais indemnisation. Une base fraîche standard contient des échéances futures : une file vide est normale. |
+| Support/Tour — Avis d'indemnité dans la réclamation | Les données manquantes restent explicites. Les hypothèses sont simulées, l'avis privé est audité et devient périmé si les faits changent. Prix, profil ou exclusions absents ne sont pas remplacés par des valeurs financières par défaut. Aucun paiement. |
+| Support/Tour — Qualité | Ouvrir la section et déclarer un écart sourcé ; définir action et critère avant exécution. Action et vérification exigent une référence événement/preuve serveur du même colis, non une pièce déclarative inventée. Le contrôleur distinct vérifie puis peut clore ; échec et récurrence permettent réévaluation. Aucun confinement ni levée de blocage. |
+| Tous — Réseau / CO₂ | Lien local `/network`, demande et facteurs fictifs versionnés, trois scénarios. Comparatifs bloqués si référence ou alternative non admissible ; aucune économie réelle ou certification annoncée. |
+
+Une réception autorisée crée une référence événement utilisable dans le contrôle
+qualité. Un constat d'action terminé ne prouve pas automatiquement l'efficacité :
+celle-ci reste une déclaration humaine distincte, sourcée et auditée. Changer de
+profil efface les détails privés du DOM ; masquer un panneau seul ne serait pas
+un contrôle d'accès. Les droits et transitions sont aussi vérifiés par le serveur.
 
 Sur mobile, la navigation distingue « Mes colis », « Dossier » et, pour Tour ou
 Support, « Tournées ». Le dossier met en avant la prochaine opération et replie

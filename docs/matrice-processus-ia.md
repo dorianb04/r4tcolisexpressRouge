@@ -1,8 +1,8 @@
 # R4T — Matrice des processus : impact, effort et réalisation
 
-> Revue du 16 décembre 2026 à 04 h 58 +01:00 (R5). Base `main` : `9d4f520e1f460653c33f55c6402dad0fa3559d67` ; incréments intégrés **localement** jusqu'à `2c4b040`. Les constats cloud restent attribués au bilan de reprise, sans nouvelle lecture Azure ici. Photographie, pas suivi en temps réel ; ces incréments ne sont pas publiés sur GitHub.
+> Revue du 16 décembre 2026 à 05 h 26 +01:00 (R6). Base `main` : `9d4f520e1f460653c33f55c6402dad0fa3559d67` ; incréments intégrés **localement** jusqu'à `17add79`. Les constats cloud restent attribués au bilan de reprise, sans nouvelle lecture Azure ici. Photographie, pas suivi en temps réel ; ces incréments ne sont pas publiés sur GitHub.
 >
-> **06, 15, 16 et 23 sont bleus après implémentation et recette locale bornées.** Pour 06, le rapprochement ne remplace ni mesure ni contrôle physique. Pour 15, la clôture factuelle ne solde jamais l'indemnisation. Pour 16, un avis calculé n'est ni un accord financier ni un paiement. Pour 23, le comparateur reste fictif et local. **22 reste non démontré.**
+> **06, 15, 16, 22 et 23 sont bleus après implémentation et recette locale bornées.** Pour 06, le rapprochement ne remplace ni mesure ni contrôle physique. Pour 15, la clôture factuelle ne solde jamais l'indemnisation. Pour 16, un avis calculé n'est ni un accord financier ni un paiement. Pour 22, le cycle qualité ne démontre ni conformité légale ni levée d'un blocage colis. Pour 23, le comparateur reste fictif et local.
 >
 > Les **24 processus disposent désormais d'une spécification cible en brouillon**, avec règles et recette. Rédigé ne signifie ni approuvé ni implémenté.
 
@@ -30,7 +30,7 @@ Les quatre quadrants adaptent le principe d'une matrice marketing sans reprendre
 | **C** | Ambre | Code partiel ou gestes adjacents présents, mais processus métier à construire/recetter. Ne prouve pas qu'une session y travaille actuellement. |
 | **N** | Gris | Parcours métier augmenté non démontré dans le périmètre examiné. Peut être spécifié, exister en legacy ou bénéficier de primitives techniques adjacentes. Pas une preuve d'absence universelle. |
 
-**Bilan R5 : 0 parcours complet vérifié, 11 sous-parcours exercés, 0 partiel à recetter, 13 parcours non démontrés.** Ces nombres décrivent la preuve disponible, pas un pourcentage d'avancement. Les 24 fiches de spécification restent des brouillons à valider ; elles n'améliorent pas automatiquement la couleur de réalisation.
+**Bilan R6 : 0 parcours complet vérifié, 12 sous-parcours exercés, 0 partiel à recetter, 12 parcours non démontrés.** Ces nombres décrivent la preuve disponible, pas un pourcentage d'avancement. Les 24 fiches de spécification restent des brouillons à valider ; elles n'améliorent pas automatiquement la couleur de réalisation.
 
 Le niveau V ne signifie jamais « conformité obtenue », « prêt pour la production » ou « résultat économique démontré ». Les vérifications locales de tests rapportées par les autres sessions sont attribuées à ces sessions ; elles n'ont pas toutes été rejouées ici.
 
@@ -81,11 +81,24 @@ Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motif
 | 19 | Achats et sous-traitance | N | Pas de mobilisation automatique de capacités partenaires démontrée. |
 | 20 | Planning RH et formation | N | Pas de processus RH augmenté identifié ; pas de profilage de chauffeurs à introduire. |
 | 21 | Facturation et finance | N | Budgets cloud/simulation ne prouvent ni facturation ni marge métier réelle. |
-| 22 | Qualité et conformité | **N** | Audit IA ≠ processus qualité. Pas de chaîne écart/action corrective/efficacité/clôture démontrée. |
+| 22 | Qualité et conformité | **V** | Cycle privé écart/cause/action/efficacité distincte/clôture/réouverture exercé. Conformité, obligations, assurance et confinement restent à instruire ; aucune levée colis. |
 | 23 | Stratégie réseau et environnement | **V · P1** | Comparateur local synthétique : même demande, trois scénarios, contraintes, retours vides, coût et CO₂ versionnés. Comparatifs non admissibles bloqués ; pas de réseau réel ni de packaging cloud. |
 | 24 | SI, données et gouvernance | V | Socle partiel ; publication API IA rapportée par le bilan, readiness 503 historique. API métier non déployées, ARM/ACR 403, CD désactivée. Restauration non exercée. |
 
 ## Sources et niveau de preuve
+
+### R6 — Cycle qualité intégré à 05 h 26
+
+- Commit enfant `7edbabd9` intégré en `b7a78bb`, contrat Operations en `8103bf1` ; **852 tests complets passent**, contrat compris et Ruff ciblé passe. Complément de test `dd8d8b33` intégré en `17add79`, puis **25 tests P22 repassés** : après clôture qualité, une vraie commande de sortie du colis encore bloqué est refusée 409.
+- Quatre routes `/operations/quality/cases` : création/liste, détail et commandes. Source serveur du même colis (`parcel`, `event` ou `proof`), propriétaire/périmètre et prochaine action ; investigation d'une hypothèse, action et critère fixés avant exécution, preuve événement/photo, contrôle distinct de l'exécutant. Un contrôle inconnu ne réussit pas ; un échec appelle réévaluation. La clôture est réservée au contrôleur passé et la réouverture conserve l'historique.
+- L'enfant a exercé le vrai JavaScript sous Edge avec les vrais endpoints FastAPI via interception HTTP TestClient et SQLite fichier temporaire, seed standard sans grants ad hoc : neuf contrôles, aucun défaut JavaScript rapporté, captures desktop et 360 px **réelles, inspectées ici**. Ce n'est pas une validation réseau APIM/TLS, SQL Server ou cloud.
+- Ici, le lanceur standard HTTP loopback a été démarré avec une base isolée et `--auth-mode demo` : profil Support, création d'un écart privé sur `DEMO-001`, refus explicite d'une clôture prématurée. Changement Client : panneau masqué, détail interne effacé, API qualité refusée ; seul `DEMO-001` visible. `/network` répond 200 et le lien est conservé.
+- Correction d'intégration : le seed **local par défaut uniquement** attribue aux deux personas fictives Support/Tour un grant explicite sur `DEMO-TOURS`. Sans lui, leurs nouvelles files strictes restaient vides dans le lanceur standard malgré les fixtures de recette. Aucun droit global, principal réel, client ou environnement non local ajouté ; les bindings fournis, même vides, sont conservés. Une requête ne recrée pas un droit révoqué ; relancer explicitement le seed reprovisionne les fixtures.
+- Tables privées `r4t_quality_case` (SELECT/INSERT/UPDATE Operations) et `r4t_quality_command` (SELECT/INSERT Operations), audit atomique append-only, versions/idempotence, readiness Operations seulement. `prepare-quality-schema` préparé sans table de connexion ni compte. **Aucune migration, permission ou route cloud appliquée.**
+- Le dossier qualité ne modifie ni colis, contrainte, garde, P15/P16 ni outbox. Conformité et assurance restent « À instruire » ; critères/échéances humains ne sont pas des obligations légales. Liste et journal bornés : ce n'est pas une solution QMS complète.
+- Un dernier outil de scénario synthétique reproductible est délégué ; aucune nouvelle fonctionnalité métier ou maturité ne lui est attribuée avant livraison.
+
+**R6 prévaut pour P22 ; les autres preuves restent datées par incrément.**
 
 ### R5 — Rapprochement réception intégré à 04 h 58
 

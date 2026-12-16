@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1440" viewBox="0 0 1400 1440" role="img" aria-labelledby="title description">
 <title id="title">R4T — Impact, effort et preuves métier</title>
-<desc id="description">24 processus spécifiés en brouillon. 0 parcours complet vérifié, 11 sous-parcours exercés, 0 partiels à recetter, 13 parcours non démontrés. 8 contours violets indiquent des recommandations indépendantes.</desc>
+<desc id="description">24 processus spécifiés en brouillon. 0 parcours complet vérifié, 12 sous-parcours exercés, 0 partiels à recetter, 12 parcours non démontrés. 8 contours violets indiquent des recommandations indépendantes.</desc>
 <rect width="1400" height="1440" fill="#FFFFFF"/>
 <text x="50" y="59.5" font-family="Arial,sans-serif" font-size="30" fill="#0F172A" font-weight="700" text-anchor="start">R4T · Où réinventer le métier avec l&#x27;IA ?</text>
 <text x="50" y="97.0" font-family="Arial,sans-serif" font-size="19" fill="#475569" font-weight="400" text-anchor="start">24 processus · spécifications MOA/MOE rédigées, non approuvées</text>
-<text x="50" y="129.0" font-family="Arial,sans-serif" font-size="16" fill="#64748B" font-weight="400" text-anchor="start">Revue du 16/12/2026 · 04:58 +0100 · code local et preuves datées des sessions</text>
+<text x="50" y="129.0" font-family="Arial,sans-serif" font-size="16" fill="#64748B" font-weight="400" text-anchor="start">Revue du 16/12/2026 · 05:26 +0100 · code local et preuves datées des sessions</text>
 <rect x="50" y="150" width="1300" height="40" rx="12" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
-<text x="70" y="176.5" font-family="Arial,sans-serif" font-size="18" fill="#1E40AF" font-weight="700" text-anchor="start">0 complet vérifié   /   11 partiels exercés   /   0 partiels à recetter   /   13 parcours non démontrés</text>
+<text x="70" y="176.5" font-family="Arial,sans-serif" font-size="18" fill="#1E40AF" font-weight="700" text-anchor="start">0 complet vérifié   /   12 partiels exercés   /   0 partiels à recetter   /   12 parcours non démontrés</text>
 <rect x="90" y="210" width="600" height="480" rx="12" fill="#FAFBFE" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="6 4"/>
 <text x="110" y="243.0" font-family="Arial,sans-serif" font-size="19" fill="#0F172A" font-weight="700" text-anchor="start">LEVIERS IMMÉDIATS</text>
 <text x="110" y="271.0" font-family="Arial,sans-serif" font-size="15" fill="#64748B" font-weight="400" text-anchor="start">Impact fort · effort limité</text>
@@ -118,10 +118,10 @@
 <text x="738" y="1011" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">21  Facturation et</text>
 <text x="738" y="1030" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">finance</text>
 <text x="738" y="1051" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
-<g><title>Pas de parcours écart/confinement/cause/action corrective/efficacité/clôture démontré dans les modules examinés, confirmé par la session IA. Garde et audit IA sont des primitives adjacentes, pas le processus qualité. Fiche P22 rédigée comme proposition à valider, sans conformité juridique revendiquée.</title><rect x="918" y="990" width="180" height="86" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/></g>
+<g><title>R6 local b7a78bb + contrat 8103bf1 + test 17add79 : dossier privé sourcé, hypothèse, action/critère prédéfinis, exécution et vérification distincte, résultats inconnu/échoué/réussi, clôture par contrôleur et réouverture auditée. 25 tests dédiés ; 852 tests complets repassés ici puis ciblés après ajout test de sortie refusée malgré clôture. Enfant : 9 contrôles Edge réels avec API FastAPI interceptée et seed standard ; captures desktop/360 inspectées ici. Parent : création, clôture prématurée refusée, purge DOM et API refusée client via lanceur standard HTTP local. Aucun confinement, levée Constraint, mutation réclamation, assurance ou conformité légale ; migrations/grants préparés non exécutés cloud.</title><rect x="918" y="990" width="180" height="86" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/></g>
 <text x="928" y="1011" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">22  Qualité et</text>
 <text x="928" y="1030" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#0F172A">conformité</text>
-<text x="928" y="1051" font-family="Arial,sans-serif" font-size="12" fill="#475569">N · non démontré</text>
+<text x="928" y="1051" font-family="Arial,sans-serif" font-size="12" fill="#1E40AF">V · partiel exercé</text>
 <text x="46.5" y="417.5" font-family="Arial,sans-serif" font-size="14" fill="#334155" font-weight="700" text-anchor="middle">IMPACT</text>
 <text x="46.5" y="436.5" font-family="Arial,sans-serif" font-size="14" fill="#334155" font-weight="700" text-anchor="middle">FORT ↑</text>
 <text x="46.5" y="867.5" font-family="Arial,sans-serif" font-size="13" fill="#64748B" font-weight="700" text-anchor="middle">IMPACT</text>
@@ -137,7 +137,7 @@
 <text x="1092" y="1176.5" font-family="Arial,sans-serif" font-size="14" fill="#475569" font-weight="700" text-anchor="start">N · Parcours non démontré</text>
 <rect x="70" y="1204" width="23" height="23" rx="4" fill="#FFFFFF" stroke="#7C3AED" stroke-width="3"/>
 <text x="102" y="1220.5" font-family="Arial,sans-serif" font-size="16" fill="#7C3AED" font-weight="700" text-anchor="start">Violet = recommandé · P1 : prochain candidat / consolidation · P2 : préparer · décision encore requise</text>
-<text x="70" y="1275.0" font-family="Arial,sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">06 : rapprochement exercé ≠ contrôle physique exhaustif. 15 : volet factuel ≠ décision financière. 22 : audit IA ≠ qualité métier.</text>
+<text x="70" y="1275.0" font-family="Arial,sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">06 : rapprochement ≠ contrôle physique exhaustif. 15 : volet factuel ≠ décision financière. 22 : cycle qualité ≠ conformité légale.</text>
 <text x="70" y="1295.0" font-family="Arial,sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">23 : tout gain réseau / CO2 reste une simulation à périmètre et facteurs explicites, jamais un bilan certifié.</text>
 <text x="70" y="1315.0" font-family="Arial,sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">Le fond indique la preuve du parcours ; le contour une recommandation. Bleu reste partiel, souvent local.</text>
 <text x="70" y="1335.0" font-family="Arial,sans-serif" font-size="15" fill="#475569" font-weight="400" text-anchor="start">Impact et effort sont qualitatifs, sans durée ni gain mesuré. Aucun ordre quantitatif à l&#x27;intérieur d&#x27;un quadrant.</text>
