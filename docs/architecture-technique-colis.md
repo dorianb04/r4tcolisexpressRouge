@@ -207,6 +207,18 @@ celle-ci reste une déclaration humaine distincte, sourcée et auditée. Changer
 profil efface les détails privés du DOM ; masquer un panneau seul ne serait pas
 un contrôle d'accès. Les droits et transitions sont aussi vérifiés par le serveur.
 
+### Navigation commune vers l'Atelier
+
+Le portail commun propose aussi une entrée **Atelier de chargement et CO₂** aux
+profils Atelier, Chauffeur et Superviseur connectés si `R4T_LOADING_WORKSHOP_URL`
+est configurée. Terraform la renseigne avec l'URL de `loading-web` lorsque
+l'Atelier existant est activé ; aucune nouvelle application n'est créée pour ce
+lien. URL HTTPS obligatoire (HTTP loopback permis en local seulement), sans
+identifiant, requête ni fragment. L'ouverture dans une nouvelle fenêtre ne
+transfère aucun jeton ; l'Atelier conserve sa propre vérification de connexion
+et d'habilitation. Sans URL, ou après déconnexion/changement vers un autre
+profil, l'entrée et sa destination sont retirées. Ce lien ne déploie pas l'Atelier.
+
 ### Scénario hackathon reproductible, strictement local
 
 L'option suivante prépare quatre colis **entièrement fictifs** et des preuves

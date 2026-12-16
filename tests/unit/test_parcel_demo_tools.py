@@ -12,11 +12,50 @@ from parcel_core.database import engine_for
 from parcel_core.manage import migrate, seed
 from parcel_core.passwords import ACCOUNTS, bootstrap_accounts
 from parcel_core.settings import Settings
-from portal.main import mount_portal
+from portal.main import factory, mount_portal
 from r4t_ai.damage_fixtures import fixture_image
 from tracking.main import build_app as tracking_app
 
 mount_tools = runpy.run_path(str(Path("tools/run_parcel_demo.py")))["mount_local_demo_tools"]
+
+
+@pytest.mark.parametrize(("environment", "url"), [
+    ("dev", "https://loading.example.test"),
+    ("local", "http://127.0.0.1:8081"),
+    ("local", "http://[::1]:8081"),
+])
+def test_workshop_destination_uses_only_explicit_configuration(monkeypatch, environment, url):
+    monkeypatch.setenv("R4T_ENVIRONMENT", environment)
+    monkeypatch.delenv("R4T_LOADING_WORKSHOP_URL", raising=False)
+    with TestClient(factory()) as client:
+        assert client.get("/config").json()["loading_workshop_url"] == ""
+    monkeypatch.setenv("R4T_LOADING_WORKSHOP_URL", url)
+    with TestClient(factory()) as client:
+        assert client.get("/config").json()["loading_workshop_url"] == url
+        assert client.get("/").status_code == 200
+
+
+@pytest.mark.parametrize("url", [
+    "http://loading.example.test", "http://127.0.0.1:8081",
+    "//loading.example.test", "javascript:alert(1)",
+    "https://user:secret@loading.example.test",
+    "https://loading.example.test?access_token=secret",
+    "https://loading.example.test#secret",
+    "https://loading.example.test:0",
+    "https://loading.example.test/\nunsafe",
+])
+def test_invalid_workshop_destination_fails_before_serving_the_portal(monkeypatch, url):
+    monkeypatch.setenv("R4T_ENVIRONMENT", "dev")
+    monkeypatch.setenv("R4T_LOADING_WORKSHOP_URL", url)
+    with pytest.raises(ValueError, match="R4T_LOADING_WORKSHOP_URL"):
+        factory()
+
+
+def test_local_workshop_http_exception_never_accepts_a_remote_host(monkeypatch):
+    monkeypatch.setenv("R4T_ENVIRONMENT", "local")
+    monkeypatch.setenv("R4T_LOADING_WORKSHOP_URL", "http://loading.example.test")
+    with pytest.raises(ValueError, match="R4T_LOADING_WORKSHOP_URL"):
+        factory()
 
 
 @pytest.fixture

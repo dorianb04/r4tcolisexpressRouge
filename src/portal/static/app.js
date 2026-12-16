@@ -49,6 +49,14 @@ function setView(view) {
     if (item.dataset.view === view) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
 }
+function updateWorkshopNavigation() {
+  const allowed = identity?.roles.some(role => ["Workshop", "Driver", "Tour"].includes(role));
+  const visible = Boolean(config.loading_workshop_url && allowed);
+  el("loading-workshop").hidden = !visible;
+  const link = el("loading-workshop-link");
+  if (visible) link.href = config.loading_workshop_url;
+  else link.removeAttribute("href");
+}
 function resetSession() {
   sessionGeneration++; detailRequest++;
   claimRequest++; selectedClaim = undefined;
@@ -59,6 +67,7 @@ function resetSession() {
   disposeClientMap();
   document.querySelectorAll("dialog[data-proof-dialog]").forEach(dialog => dialog.close());
   token = identity = selected = undefined;
+  updateWorkshopNavigation();
   el("parcels").replaceChildren(); delete el("parcels").dataset.snapshot;
   el("detail").replaceChildren(node("h2", "Dossier du colis"), node("p", "Ouvrez un colis pour commencer."));
   delete el("detail").dataset.snapshot; delete el("detail").dataset.version;
@@ -162,6 +171,7 @@ function button(text, fn) {
 }
 async function connected() {
   identity = await request("tracking", "/tracking/whoami");
+  updateWorkshopNavigation();
   el("login").hidden = true; el("workspace").hidden = false; el("logout").hidden = false;
   const profile = profiles.find(p => identity.roles.includes(p[3]));
   el("identity").textContent = profile ? `ESPACE ${profile[1].toUpperCase()}` : "MON ESPACE";

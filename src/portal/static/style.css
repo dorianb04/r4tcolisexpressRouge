@@ -57,6 +57,8 @@ header .secondary { background: transparent; color: white; border-color: #708d7e
 #message:not(:empty) { padding: .8rem 1rem; background: #fff0d6; border-left: 4px solid #9a5000; border-radius: 8px; }
 .heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin: .5rem 0 1.5rem; }
+#loading-workshop { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 1rem; margin-bottom: 1.2rem; }
+#loading-workshop-link { display: inline-block; color: var(--green); font-weight: 650; padding: .6rem 0; min-height: 46px; }
 .metric { background: white; border: 1px solid var(--border); padding: .8rem 1rem; border-radius: 12px; }
 .metric strong { display: block; font-size: 1.65rem; line-height: 1.2; }
 .metric span { font-size: .8rem; color: var(--muted); }
