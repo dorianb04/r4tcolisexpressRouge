@@ -265,7 +265,7 @@ function App() {
   return <div className="app-shell"><div className="main-shell workshop">
     <header className="topbar"><span><Package size={20} /><strong>Box Radar</strong></span><div className="session-tools">
       {fromPortal && <button className="text-button" disabled={busy} onClick={returnToPortal}>← Retour au portail</button>}
-      <span className="demo-pill">SIMULATION • DONNÉES FICTIVES</span>
+      <span className="demo-pill">SIMULATION</span>
       {config?.auth_mode === "password" && signedIn() && <button className="text-button" disabled={busy} onClick={() => action(async () => {
         try { await passwordSignOut(); } finally { clearWorkshop(); }
       })}>Se déconnecter</button>}</div></header>
