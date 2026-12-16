@@ -117,13 +117,18 @@ def test_relay_is_a_two_step_custody_transfer_and_every_load_is_unloaded(solver)
 
 
 def test_same_region_pickup_goes_direct_without_depot(solver):
-    parcels = [parcel("D1", "Enregistre", "69100|Villeurbanne", "69200|Venissieux")]
+    parcels = [parcel("D1", "Enregistre", "69100|Villeurbanne", "69200|Venissieux"),
+               parcel("D2", "Enregistre", "69500|Bron", "69500|Bron")]
     plan = solver.plan(parcels, [Van("LYO-01", "Lyon")], AS_OF, computed_at=AS_OF)
     mission = plan["missions"][0]
-    kinds = [(s["kind"], s["place"]) for s in mission["stops"] if "D1" in
-             s["parcels_in"] + s["parcels_out"]]
-    assert kinds == [("pickup", "69100|Villeurbanne"), ("delivery", "69200|Venissieux")]
-    assert plan["kpis"]["same_region_direct"] == 1
+
+    def visits(pid):
+        return [(s["kind"], s["place"]) for s in mission["stops"]
+                if pid in s["parcels_in"] + s["parcels_out"]]
+
+    assert visits("D1") == [("pickup", "69100|Villeurbanne"), ("delivery", "69200|Venissieux")]
+    assert visits("D2") == [("pickup", "69500|Bron"), ("delivery", "69500|Bron")]
+    assert plan["kpis"]["same_region_direct"] == 2
 
 
 def test_lateness_cost_uses_the_bareme_key_account_before_c2c(solver):
