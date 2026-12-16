@@ -2,7 +2,7 @@
 
 > Version 0.1 du 15/12/2026. Responsable : Dorian (voir `docs/raci.md`, activités 2.2 à 2.5 et 4.3).
 
-Toute l'infrastructure est décrite en Terraform et déployée par GitHub Actions : l'environnement est reproductible dans n'importe quelle souscription, et personne ne modifie rien à la main dans le portail.
+L'infrastructure cible est décrite en Terraform et déployée par GitHub Actions. Le bootstrap IA anticipé décrit ci-dessous constitue une exception temporaire : ses ressources doivent être importées dans l'état Terraform avant le premier déploiement global.
 
 ## Vue d'ensemble
 
@@ -48,12 +48,12 @@ flowchart LR
 
 | Brique | Ressource | Remarque |
 |---|---|---|
-| Applications par persona | 4 Container Apps : `api`, `suivi`, `tour`, `terrain` | Une image par application (`src/<app>/Dockerfile`) |
+| Applications par persona | 4 Container Apps : `api`, `suivi`, `tour`, `terrain` (France Central) | Une image par application (`src/<app>/Dockerfile`) ; Sweden Central était saturé le 15/12 |
 | Tâches | 2 Container Apps Jobs : `collector` (toutes les 2 min), `simulator` (manuel) | FR-010, FR-028 |
 | Données de référence | Base SQL Fabric `R4TColisExpress` | Adoptée, jamais recréée (CON-007) |
 | Temps réel | Eventstream `r4t-positions` → Eventhouse `r4t-temps-reel`, table `Positions` | Point de terminaison Entra ID, conservation 1 jour (NFR-015) |
 | Carte de la tour de contrôle | Fabric Maps `r4t-tour-de-controle` | Couches configurées dans le portail Fabric |
-| Itinéraires et heures d'arrivée | Azure Maps (West Europe) | DEC-013, Entra ID uniquement |
+| Itinéraires et heures d'arrivée | Azure Maps (North Europe) | DEC-013, Entra ID uniquement ; West Europe refuse les nouveaux comptes |
 | IA | Foundry (projet, déploiements de modèles), AI Search | Modèles à déclarer dans `environments/dev.tfvars` |
 | Preuves de passage | Stockage blob `preuves` | Entra ID uniquement, versions |
 | Secrets | Key Vault (RBAC) | Clé de l'API d'imprévus |
@@ -122,7 +122,53 @@ terraform -chdir=infra apply adoption.tfplan
 
 Les machines virtuelles, le réseau et Bastion présents dans le groupe de ressources ne sont pas gérés par ce Terraform : ils restent intacts.
 
-### 4. Secret de l'API d'imprévus (le jour J)
+### 4. Adoption du bootstrap IA anticipé (15/12/2026)
+
+À la demande de l'équipe, le socle IA a été provisionné sans attendre le bootstrap GitHub, alors bloqué par l'absence de `AZURE_CLIENT_ID`. Le déploiement ARM est **incrémental** : ni Fabric, ni la base, ni les machines virtuelles n'ont été modifiés. Les fournisseurs `Microsoft.CognitiveServices` et `Microsoft.Search` sont inscrits.
+
+| Ressource | Nom |
+|---|---|
+| Foundry, S0, identité système | `ais-dev-swc-r4t-clxp-0f36` |
+| Projet, identité système | `proj-dev-swc-r4t-clxp-0f36` |
+| AI Search Basic, 1 partition, 1 réplique | `srch-dev-swc-r4t-clxp-0f36` |
+| Connexion du projet à AI Search | `ai-search`, authentification Entra ID, identité du projet |
+
+Les trois déploiements `GlobalStandard` sont versionnés dans `infra/environments/dev.tfvars` : `llm` (GPT-6 Luna, `2026-09-22`, capacité 50), `decision` (Microsoft-Decision-1.1, `1`, capacité 10), `embeddings` (text-embedding-3-small, `1`, capacité 10). Decision avait été amorcé à capacité 1 (1 requête/min et 1000 jetons/min), insuffisante pour la garde avec preuves documentaires ; le quota disponible permet son passage à 10. Le modèle de `llm` a été remplacé par une autre intervention de l'équipe, puis explicitement conservé. Ne pas le rétablir à GPT-4.1 mini.
+
+Les clés locales sont désactivées sur Foundry et AI Search. Le rôle d'exécution s'appelle désormais **Foundry User** dans ce tenant ; `Azure AI Developer` seul ne couvre pas `Microsoft.CognitiveServices/accounts/AIServices/providers/action`, nécessaire à Decision-1.1. Le compte de développement et l'identité du projet reçoivent Foundry User **sur le seul compte Foundry**. L'identité du projet reçoit Search Service Contributor et Search Index Data Contributor sur AI Search ; celle de Search reçoit Cognitive Services OpenAI User sur Foundry. Le compte de développement dispose aussi de Search Index Data Contributor. Aucun agent métier, index documentaire ou connecteur Work IQ n'est créé par ce bootstrap.
+
+**Audiences Entra ID vérifiées sur cet environnement :** `https://ai.azure.com` pour Agent Service et l'API Decision (`/providers/microsoft/v1/systemone`), `https://cognitiveservices.azure.com` pour les appels OpenAI (LLM, embeddings), `https://search.azure.com` pour AI Search. Le jeton Cognitive Services renvoie un refus 403 sur Decision malgré le rôle Foundry User ; utiliser l'audience Foundry pour cette route.
+
+**Avant tout `terraform apply` global**, initialiser le backend prévu et renseigner les mêmes variables d'adoption que dans la section précédente, puis importer les ressources suivantes. Exemple PowerShell :
+
+```powershell
+$rg = "/subscriptions/51398503-2173-4ae0-a22c-70ba3e7ba2c8/resourceGroups/rg-dev-swc-r4t-clxp-0f36"
+$ai = "$rg/providers/Microsoft.CognitiveServices/accounts/ais-dev-swc-r4t-clxp-0f36"
+$search = "$rg/providers/Microsoft.Search/searchServices/srch-dev-swc-r4t-clxp-0f36"
+terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_cognitive_account.foundry' $ai
+terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_cognitive_account_project.this' "$ai/projects/proj-dev-swc-r4t-clxp-0f36"
+terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_search_service.this[0]' $search
+terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_cognitive_deployment.this["llm"]' "$ai/deployments/llm"
+terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_cognitive_deployment.this["decision"]' "$ai/deployments/decision"
+terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_cognitive_deployment.this["embeddings"]' "$ai/deployments/embeddings"
+terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_role_assignment.this["project-foundry-user"]' "$ai/providers/Microsoft.Authorization/roleAssignments/62b648f9-918f-5f05-b74a-56bf4aa35f3f"
+terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_role_assignment.this["project-search-index-contributor"]' "$search/providers/Microsoft.Authorization/roleAssignments/cf00a5c9-8794-5ca4-b146-9f65f4b23b58"
+terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_role_assignment.this["project-search-service-contributor"]' "$search/providers/Microsoft.Authorization/roleAssignments/087a6580-43d7-5d5d-a03b-84a2766ea0b4"
+terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_role_assignment.this["search-foundry-openai-user"]' "$ai/providers/Microsoft.Authorization/roleAssignments/a35f5aae-889e-5f92-9969-8d9983d1d7c7"
+```
+
+Les accès directs du compte de développement et la connexion `ai-search` restent administrés hors de Terraform à ce stade. Le passage au groupe d'équipe doit préserver les accès nécessaires. Relire le plan : aucune suppression ni recréation de ces services ou des données Fabric n'est attendue ; le remplacement de l'étiquette `TypeOfDeployment=arm-bootstrap` par `terraform` est normal. AI Search Basic a un coût fixe tant qu'il existe.
+
+### 5. État au 16/12/2026 : dev déployé depuis un poste
+
+L'environnement dev a été déployé et adopté le 16/12 à 1 h par `admin@diax15157562` (Owner de la souscription, administrateur de la capacité), avant le bootstrap GitHub. Résultat : 51 ressources gérées, second plan sans changement.
+
+- **Importés, rien recréé :** capacité F4, espace de travail et base SQL `R4TColisExpress`, Foundry, son projet et ses trois modèles (`llm` gpt-6-luna en DataZoneStandard, `decision` Microsoft-Decision-1.1 capacité 10, `embeddings`), AI Search. Les rôles du projet et de Search, créés avec une portée en minuscules, ont été recréés à l'identique.
+- **Créés :** Key Vault, stockage des preuves, registre, Log Analytics, Application Insights, Azure Maps, identités managées et rôles, environnement Container Apps, 4 applications et 2 tâches (image provisoire), Eventhouse `r4t-temps-reel`, base KQL `r4t-positions`, Eventstream `r4t-positions`, carte `r4t-tour-de-controle`.
+- **Non gérés par Terraform, intacts :** machine virtuelle, réseau et Bastion de la jumpbox ; éléments `r4t-parameter-registry` de l'espace de travail.
+- **État Terraform local** : `.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian (ignoré par git). À migrer dans le compte de stockage du bootstrap (`terraform init -migrate-state`) avant le premier déploiement par la CD.
+
+### 6. Secret de l'API d'imprévus (le jour J)
 
 ```bash
 gh secret set EVENTS_API_KEY --env dev
@@ -133,7 +179,7 @@ gh variable set EVENTS_API_URL --env dev --body "https://…"
 
 - **Changer l'infrastructure :** modifier `infra/`, ouvrir une pull request, lire le résumé du plan en commentaire, fusionner.
 - **Ajouter une application :** créer `src/<app>/Dockerfile` avec un point `/healthz`. Si c'est une nouvelle application, l'ajouter aussi à `local.apps` (`infra/locals.tf`) et à la matrice de `cd.yml`.
-- **Modèles Foundry :** décommenter `model_deployments` dans `infra/environments/dev.tfvars` après avoir vérifié le catalogue et le quota de la région.
+- **Modèles Foundry :** modifier `model_deployments` dans `infra/environments/dev.tfvars` après avoir vérifié le catalogue et le quota de la région. Pour l'environnement déjà provisionné, effectuer d'abord les imports du bootstrap IA.
 - **Fin de journée :** workflow *Fabric capacity* → `suspend`. Le matin → `resume`. Les workflows Terraform refusent de s'exécuter quand la capacité est suspendue.
 - **Tester l'infrastructure localement :** `terraform -chdir=infra test` (aucun accès au cloud).
 

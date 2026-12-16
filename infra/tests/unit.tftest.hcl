@@ -18,6 +18,27 @@ mock_provider "azurerm" {
   mock_resource "azurerm_log_analytics_workspace" {
     defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.OperationalInsights/workspaces/log" }
   }
+  mock_resource "azurerm_application_insights" {
+    defaults = {
+      id                = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Insights/components/appi"
+      connection_string = "InstrumentationKey=00000000-0000-0000-0000-00000000000e;IngestionEndpoint=https://swedencentral-0.in.applicationinsights.azure.com/"
+    }
+  }
+  mock_resource "azurerm_api_management" {
+    defaults = {
+      id          = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.ApiManagement/service/apim-test"
+      gateway_url = "https://apim-test.azure-api.net"
+      identity = {
+        principal_id = "00000000-0000-0000-0000-00000000000f"
+        tenant_id    = "00000000-0000-0000-0000-000000000002"
+      }
+    }
+  }
+  mock_resource "azurerm_api_management_logger" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.ApiManagement/service/apim-test/loggers/r4t-application-insights"
+    }
+  }
   mock_resource "azurerm_storage_account" {
     defaults = {
       id                    = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.Storage/storageAccounts/st"
@@ -106,6 +127,154 @@ variables {
   fabric_capacity_admins = ["00000000-0000-0000-0000-000000000003"]
 }
 
+run "parcel_services_are_isolated_behind_the_existing_gateway" {
+  command = apply
+  variables {
+    apim_enabled            = true
+    apim_publisher_email    = "platform@example.test"
+    api_auth_audience       = "00000000-0000-0000-0000-000000000010"
+    parcel_enabled          = true
+    parcel_auth_audience    = "00000000-0000-0000-0000-000000000011"
+    parcel_portal_client_id = "00000000-0000-0000-0000-000000000012"
+    parcel_delay_minutes    = 22
+    container_apps_location = "francecentral"
+    component_images = {
+      tracking = "cr.azurecr.io/r4t-tracking@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  }
+  assert {
+    condition     = length(azurerm_container_app.parcel) == 3 && length(azurerm_api_management.gateway) == 1
+    error_message = "The three business backends must not create another APIM or replace the AI backend."
+  }
+  assert {
+    condition = alltrue([
+      for key, api in azurerm_api_management_api.parcel :
+      api.service_url == "${local.parcel_urls[key]}/${key}" &&
+      api.path == key && api.api_management_name == azurerm_api_management.gateway[0].name
+    ])
+    error_message = "Each bounded API must route once to its own backend through the existing gateway."
+  }
+  assert {
+    condition     = local.web_env.suivi.R4T_BUSINESS_GATEWAY_URL == "https://apim-test.azure-api.net" && local.web_env.suivi.R4T_PARCEL_AUTH_MODE == "entra"
+    error_message = "Cloud portals require Entra and cannot expose local profile switching."
+  }
+  assert {
+    condition     = local.parcel_env.R4T_DELAY_MINUTES == "22" && local.parcel_env.R4T_APIM_PRINCIPAL_ID == "00000000-0000-0000-0000-00000000000f"
+    error_message = "Threshold and gateway principal must be configured by Terraform."
+  }
+  assert {
+    condition     = azurerm_container_app.parcel["tracking"].template[0].container[0].image == var.component_images.tracking
+    error_message = "Terraform must own the immutable release image rather than ignore application drift."
+  }
+  assert {
+    condition     = fabric_workspace_role_assignment.parcel["tracking"].role == "Viewer" && fabric_workspace_role_assignment.parcel["operations"].role == "Viewer"
+    error_message = "Business APIs must not inherit workspace Contributor permissions."
+  }
+  assert {
+    condition     = join(" ", azurerm_container_app_job.migrator[0].template[0].container[0].command) == "python -m parcel_core.manage migrate"
+    error_message = "Schema creation must be a separate explicit job, not a web startup side effect."
+  }
+  assert {
+    condition = (
+      azurerm_container_app_job.migrator[0].location == azurerm_container_app_environment.this.location &&
+      azurerm_container_app_job.parcel_retention[0].location == azurerm_container_app_environment.this.location
+    )
+    error_message = "Parcel jobs must follow the actual Container Apps environment region, not the resource group region."
+  }
+}
+
+run "governed_ai_gateway_preserves_backend_boundary" {
+  command = apply
+
+  variables {
+    apim_enabled                    = true
+    apim_publisher_email            = "platform@example.test"
+    api_auth_audience               = "00000000-0000-0000-0000-000000000010"
+    fabric_registry_backend_url     = "https://swedencentral.pbidedicated.windows.net/v1/tenants/registry/BaaSService/"
+    fabric_registry_publishable_key = "public-test-routing-key"
+  }
+
+  assert {
+    condition     = azurerm_api_management_api.ai[0].service_url == "${local.api_backend_url}/ai" && azurerm_api_management_api.ai[0].path == "ai"
+    error_message = "The AI prefix must be applied once, without routing the gateway back to itself."
+  }
+  assert {
+    condition     = local.api_url == local.api_backend_url && output.api_gateway_url == "https://apim-test.azure-api.net"
+    error_message = "Publishing Nora's AI routes must not reroute the other teams' business/tracking API."
+  }
+  assert {
+    condition = alltrue([
+      for expected in [
+        { name = "R4T_REQUIRE_APIM", value = "true" },
+        { name = "R4T_APIM_PRINCIPAL_ID", value = "00000000-0000-0000-0000-00000000000f" },
+        { name = "R4T_OBO_CLIENT_ID", value = "00000000-0000-0000-0000-000000000010" },
+        { name = "R4T_FABRIC_PUBLISHABLE_KEY", value = "public-test-routing-key" },
+      ] : anytrue([for env in azurerm_container_app.this["api"].template[0].container[0].env : env.name == expected.name && env.value == expected.value])
+    ])
+    error_message = "ACA must receive the gateway trust anchor and delegated Fabric configuration."
+  }
+  assert {
+    condition     = azurerm_role_assignment.this["apim-metrics-publisher"].scope == azurerm_application_insights.this.id && azurerm_api_management_logger.ai[0].application_insights[0].identity_client_id == "SystemAssigned"
+    error_message = "Gateway telemetry must use its identity and a resource-scoped ingestion role."
+  }
+}
+
+run "rejects_unconfigured_gateway" {
+  command = plan
+
+  variables {
+    apim_enabled      = true
+    api_auth_audience = "00000000-0000-0000-0000-000000000010"
+  }
+
+  expect_failures = [azurerm_api_management.gateway]
+}
+
+run "gateway_platform_precedes_api_registration" {
+  command = plan
+
+  plan_options {
+    target = [azurerm_api_management.gateway]
+  }
+
+  variables {
+    apim_enabled         = true
+    apim_publisher_email = "platform@example.test"
+    api_auth_audience    = ""
+  }
+
+  assert {
+    condition     = azurerm_api_management.gateway[0].sku_name == "BasicV2_1"
+    error_message = "The gateway platform must be deployable before publishing authenticated APIs."
+  }
+}
+
+run "rejects_unconfigured_ai_api" {
+  command = plan
+
+  variables {
+    apim_enabled         = true
+    apim_publisher_email = "platform@example.test"
+    api_auth_audience    = ""
+  }
+
+  expect_failures = [azurerm_api_management_api.ai]
+}
+
+run "rejects_inconsistent_gateway_limits" {
+  command = plan
+
+  variables {
+    apim_enabled                      = true
+    apim_publisher_email              = "platform@example.test"
+    api_auth_audience                 = "00000000-0000-0000-0000-000000000010"
+    apim_requests_per_minute          = 5
+    apim_per_user_requests_per_minute = 6
+  }
+
+  expect_failures = [azurerm_api_management.gateway]
+}
+
 run "naming_follows_caf_and_azure_limits" {
   command = apply
 
@@ -186,6 +355,11 @@ run "security_baseline_without_keys" {
   }
 
   assert {
+    condition     = azurerm_role_assignment.this["project-foundry-user"].principal_id == azurerm_cognitive_account_project.this.identity[0].principal_id && azurerm_role_assignment.this["project-foundry-user"].scope == azurerm_cognitive_account.foundry.id
+    error_message = "The project identity must be authorized on its parent Foundry account to call its models."
+  }
+
+  assert {
     condition     = alltrue([for app in azurerm_container_app.this : app.ingress[0].allow_insecure_connections == false])
     error_message = "Every application is served over HTTPS only."
   }
@@ -195,15 +369,6 @@ run "security_baseline_without_keys" {
     error_message = "Each technical role (api, web, collector, simulator) has its own managed identity."
   }
 
-  assert {
-    condition     = anytrue([for env in azurerm_container_app.this["api"].template[0].container[0].env : env.name == "R4T_AUTH_MODE" && env.value == "entra"])
-    error_message = "The deployed simulation must never use local authentication."
-  }
-
-  assert {
-    condition     = anytrue([for env in azurerm_container_app.this["api"].template[0].container[0].env : env.name == "R4T_SIMULATION_DB_URL" && startswith(env.value, "mssql+pyodbc://")])
-    error_message = "Deployed simulations require shared SQL persistence, not ephemeral SQLite."
-  }
 }
 
 run "specification_requirements" {

@@ -1,14 +1,8 @@
-FROM node:22-bookworm-slim AS build
-WORKDIR /build
-COPY terrain/package*.json ./
-RUN npm ci --ignore-scripts
-COPY terrain/index.html terrain/tsconfig.json terrain/vite.config.ts ./
-COPY terrain/src ./src
-RUN npm run build
-
-FROM nginxinc/nginx-unprivileged:1.28-alpine
-COPY --from=build /build/dist /usr/share/nginx/html
-COPY terrain/nginx.conf.template /etc/nginx/templates/default.conf.template
-ENV NGINX_ENVSUBST_FILTER=R4T_API_URL
-USER 101
+FROM python:3.12-slim-bookworm
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app R4T_APP=terrain
+WORKDIR /app
+RUN pip install --no-cache-dir "fastapi>=0.115.12,<1" "uvicorn>=0.34,<1" && useradd --uid 10001 --create-home app
+COPY portal /app/portal
+USER 10001
 EXPOSE 8080
+CMD ["uvicorn", "portal.main:factory", "--factory", "--host", "0.0.0.0", "--port", "8080"]

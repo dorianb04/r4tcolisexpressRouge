@@ -20,23 +20,39 @@ log_daily_quota_gb                 = 2
 
 ai_search_enabled = true
 
-# Modèles à déployer dans Foundry. Nom, version, format et quota sont à confirmer
-# pendant la première heure (catalogue Foundry de la région) avant de décommenter.
+# Déploiements présents dans Foundry en Sweden Central (15/12/2026).
+# GPT-6 Luna conservé après confirmation de l'équipe lors du bootstrap IA.
 model_deployments = {
-  # "llm" = {
-  #   model_name    = "gpt-4.1-mini"
-  #   model_version = "2025-04-14"
-  #   model_format  = "OpenAI"
-  #   sku_name      = "GlobalStandard"
-  #   capacity      = 50
-  # }
-  # "decision" = {
-  #   model_name    = "Microsoft-Decision-1.1"
-  #   model_version = "<à confirmer>"
-  #   model_format  = "<à confirmer>"
-  #   sku_name      = "GlobalStandard"
-  #   capacity      = 1
-  # }
+  "llm" = {
+    model_name    = "gpt-6-luna"
+    model_version = "2026-09-22"
+    model_format  = "OpenAI"
+    sku_name      = "DataZoneStandard"
+    capacity      = 50
+  }
+  "decision" = {
+    model_name    = "Microsoft-Decision-1.1"
+    model_version = "1"
+    model_format  = "Microsoft"
+    sku_name      = "GlobalStandard"
+    capacity      = 10
+  }
+  "embeddings" = {
+    model_name    = "text-embedding-3-small"
+    model_version = "1"
+    model_format  = "OpenAI"
+    sku_name      = "GlobalStandard"
+    capacity      = 10
+  }
 }
 
 budget_amount = 300
+
+# --- Déploiement local du 15/12/2026 (adoption de l'existant) ----------------
+
+# Sweden Central n'acceptait plus de nouvel environnement Container Apps.
+container_apps_location = "francecentral"
+
+# Foundry, son projet, ses modèles et AI Search existaient avant le code : importés.
+# Les rôles du bootstrap IA ont été recréés à l'identique le 16/12 (portée en minuscules).
+import_existing_ai_resources = true

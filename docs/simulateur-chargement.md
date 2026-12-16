@@ -21,6 +21,10 @@ La connexion au robot est une sélection de profil, **pas une connexion réseau 
 
 ## Architecture
 
+**Intégration du 16 décembre :** le module de chargement reste indépendant du démonstrateur colis et de l'API IA présents sur `main`. Les Dockerfiles par défaut `src/api/Dockerfile` et `src/terrain/Dockerfile` conservent leurs hôtes existants. Les images autonomes de cet atelier se construisent avec `Dockerfile.loading` dans ces deux répertoires ; elles ne sont pas activées par la CD générale. Les commandes locales ci-dessous continuent de fonctionner.
+
+Le compte Azure Maps, l'APIM partagée et l'environnement Container Apps existent déjà. Avant activation cloud de l'atelier : décider de son hébergement sans remplacer `ca-api` (réservé à l'IA), déclarer son exposition APIM/Entra dans Terraform et raccorder l'état canonique de l'infrastructure. Ne pas appliquer une racine dont l'état ne contient qu'une partie des ressources existantes. Une proposition de chargement simulée ne valide jamais le mouvement physique des colis des API Operations.
+
 ```mermaid
 flowchart LR
     U[Mobile ou ordinateur] --> W[terrain : React / nginx]

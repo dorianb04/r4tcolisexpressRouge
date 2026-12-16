@@ -39,7 +39,7 @@ jobs:
 
       - name: Validate
         run: |
-          for dir in infra infra/bootstrap; do
+          for dir in infra infra/bootstrap infra/parcel-access; do
             terraform -chdir="${dir}" init -backend=false -input=false -no-color
             terraform -chdir="${dir}" validate -no-color
           done
@@ -57,7 +57,9 @@ jobs:
           tflint --chdir=infra/bootstrap --config=../.tflint.hcl --format=compact
 
       - name: Unit tests (mocked providers)
-        run: terraform -chdir=infra test -no-color
+        run: |
+          terraform -chdir=infra test -no-color
+          terraform -chdir=infra/parcel-access test -no-color
 
   iac-security:
     name: iac-security
@@ -74,8 +76,11 @@ jobs:
           directory: infra
           framework: terraform
           config_file: .checkov.yaml
-          output_format: cli,sarif
-          output_file_path: console,results.sarif
+          output_format: sarif
+
+      - name: Validate scanner SARIF
+        if: ${{ !cancelled() && hashFiles('results.sarif') != '' }}
+        run: jq -e '.version == "2.1.0" and (.runs | type == "array")' results.sarif > /dev/null
 
       - name: Publish to code scanning
         if: ${{ !cancelled() && hashFiles('results.sarif') != '' }}
@@ -119,18 +124,24 @@ jobs:
 
       - name: Lint
         if: steps.detect.outputs.present == 'true'
-        run: python -m ruff check src tests
+        run: python -m ruff check src tests tools
 
       - name: Unit and acceptance tests
         if: steps.detect.outputs.present == 'true'
         run: python -m pytest tests/unit tests/acceptance -q --junitxml=test-results.xml
 
+      - name: Check APIM routing contract
+        run: PYTHONPATH=src python tools/export_ai_openapi.py --check
+
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        if: steps.detect.outputs.present == 'true'
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
-          cache-dependency-path: src/terrain/package-lock.json
+          cache-dependency-path: |
+            src/terrain/package-lock.json
+            apps/parameter-registry/package-lock.json
+            apps/parameter-registry/rayfin/functions/package-lock.json
+            src/api/fabric-client/package-lock.json
 
       - name: Mobile frontend and browser tests
         if: steps.detect.outputs.present == 'true'
@@ -155,6 +166,26 @@ jobs:
           curl --fail --silent http://127.0.0.1:8000/readyz
           cd src/terrain
           npm run test:e2e
+      - name: Check parcel portal JavaScript
+        run: node --check src/portal/static/app.js
+
+      - name: Fabric SDK bridge dependencies and tests
+        run: |
+          npm --prefix src/api/fabric-client ci --ignore-scripts
+          npm --prefix src/api/fabric-client test
+
+      - name: Install registry dependencies
+        working-directory: apps/parameter-registry
+        run: |
+          npm ci
+          npm --prefix rayfin/functions ci
+
+      - name: Registry tests, build and lint
+        working-directory: apps/parameter-registry
+        run: |
+          npm test
+          npm run build
+          npm run lint
 
       - name: Container builds
         run: |
@@ -162,6 +193,19 @@ jobs:
             [ -f "${dockerfile}" ] || continue
             component=$(basename "$(dirname "${dockerfile}")")
             docker build --pull -t "r4t-${component}:ci" -f "${dockerfile}" src
+            if [ "${component}" = "api" ]; then
+              docker run --rm --entrypoint node "r4t-${component}:ci" --version
+              docker run --rm --entrypoint python "r4t-${component}:ci" -c 'import api.main; import r4t_ai.fabricpolicy'
+            fi
+            case "${component}" in
+              operations|tracking|mobility) module="${component}.main";;
+              suivi|terrain|tour) module="portal.main";;
+              collector|simulator) module="parcel_core.worker";;
+              migrator) module="parcel_core.manage";;
+              *) continue;;
+            esac
+            docker run --rm --entrypoint python "r4t-${component}:ci" \
+              -c 'import importlib,sys; importlib.import_module(sys.argv[1])' "${module}"
           done
   plan-dev:
     name: plan-dev

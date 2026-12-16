@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>R4T · La prochaine remise, maîtrisée</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.css">
+  <script defer src="https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.js"></script>
+  <script defer src="https://alcdn.msauth.net/browser/3.28.1/js/msal-browser.min.js"></script>
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+<header><a class="brand" href="/">R4T <span>COLIS EXPRESS</span></a><span id="space"></span>
+  <button id="logout" hidden>Se déconnecter</button></header>
+<main>
+  <section id="login">
+    <p class="eyebrow">LE COLIS, LES FAITS, LA PROCHAINE ACTION</p>
+    <h1>Une remise réussie<br>commence par une vision partagée.</h1>
+    <p>Un dossier unique. Des contrôles tracés. Des exceptions prises en charge.</p>
+    <button id="entra">Se connecter avec Microsoft</button>
+    <fieldset id="profiles" hidden><legend>Démonstration locale uniquement · identités fictives</legend></fieldset>
+  </section>
+  <p id="message" role="status" aria-live="polite"></p>
+  <section id="workspace" hidden>
+    <div class="heading"><div><p class="eyebrow" id="identity"></p><h1>Les engagements en mouvement</h1></div>
+      <button id="refresh">Actualiser</button></div>
+    <div class="metrics" id="metrics"></div>
+    <section id="fleet" hidden><div class="heading"><h2>Tour de contrôle</h2>
+      <span class="badge">Télémétrie simulée · cadence 30 s</span></div>
+      <div id="map" aria-label="Carte opérationnelle Azure Maps"></div>
+      <p id="map-status"></p><div id="routes"></div></section>
+    <div class="columns"><section><h2>Colis de mon périmètre</h2><div id="parcels"></div></section>
+      <section id="detail"><h2>Dossier du colis</h2><p>Sélectionnez un colis pour consulter les faits et les actions autorisées.</p></section></div>
+  </section>
+</main>
+<footer>Simulation annoncée. Aucune notification envoyée à une personne réelle. Les estimations ne modifient pas l'engagement initial.</footer>
+</body>
+</html>

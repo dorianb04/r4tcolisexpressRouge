@@ -86,6 +86,17 @@ variable "environments" {
     existing_fabric_capacity_id     = optional(string, "")
     existing_fabric_workspace_id    = optional(string, "")
     existing_fabric_sql_database_id = optional(string, "")
+    api_auth_audience               = optional(string, "")
+    apim_enabled                    = optional(bool, false)
+    apim_publisher_email            = optional(string, "")
+    fabric_registry_backend_url     = optional(string, "")
+    fabric_registry_publishable_key = optional(string, "")
+    parcel_enabled                  = optional(bool, false)
+    parcel_auth_audience            = optional(string, "")
+    parcel_portal_client_id         = optional(string, "")
+    parcel_delay_minutes            = optional(number, 15)
+    parcel_eventhub_namespace       = optional(string, "")
+    parcel_eventhub_name            = optional(string, "")
   }))
   default = {
     dev = {}

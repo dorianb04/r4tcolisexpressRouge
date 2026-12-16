@@ -17,16 +17,23 @@ crash.*.log
 apm_modules/
 
 # Application build outputs and local simulation state
-node_modules/
-dist/
-__pycache__/
-.pytest_cache/
-.ruff_cache/
-.venv/
-*.db
-*.db-shm
-*.db-wal
-.env
 test-results/
 playwright-report/
 *.tsbuildinfo
+# Python build/test output and local AI operational data (never customer records).
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+build/
+dist/
+.ai-work/
+node_modules/
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+.local/
