@@ -238,6 +238,15 @@ function App() {
       resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
+  function acceptPickupPlan(value: SimulationPlan) {
+    savePlan(value); setParcels(value.request.parcels); setFocus(undefined);
+    setRobotId(value.request.robot_id); setVehicleId(value.request.vehicle_id);
+    setMode(value.request.mode); setServiceDate(value.request.service_date);
+    setNextPresentation(value.request.next_presentation_date ?? "");
+    setPlanningSource(value.request.planning_source ?? "provided");
+    setRouteStops(value.request.route_stops ?? null); setExtra("0"); setConnected(true);
+    setTab("route");
+  }
   async function viewMode(chosenMode: "normal" | "sensitive") {
     if (!plan || locked || legacy || busy) return;
     await action(async () => {
@@ -343,7 +352,7 @@ function App() {
               {plan && <ParcelContracts plan={plan} />}
               {isFleetPlan(plan) ? <FleetResults key={plan.id} plan={plan} config={config} busy={busy}
                 canApprove={canApprove} onAction={action} onSave={savePlan}
-                onBudget={showBudget} onNew={invalidate} /> : <>
+                onBudget={showBudget} onNew={invalidate} onPickupPlan={acceptPickupPlan} /> : <>
               <div className="result-heading"><h2>Le plan proposé</h2>{plan && <span className="tag connected">{statuses[plan.status]}</span>}</div>
               {plan && <p className="field-note planning-note">{planningSource === "fictitious-calendar" ? "Calendrier fictif fourni" : "Planning fourni"} · départ {serviceDate} · prochain passage {nextPresentation || "inconnu"} · {plan.result.automatic ? "ordre routier proposé par OR-Tools, vérifié en 3D" : "trajet non optimisé"}.</p>}
               {plan && <PlanningDecision plan={plan} busy={busy}
@@ -369,7 +378,7 @@ function App() {
                   version: plan.version, total_distance_km: distance,
                 }));
               })} /> : <div className="empty"><p>Calculez un chargement pour estimer l’impact du véhicule choisi.</p></div>
-                : tab === "route" ? plan ? <RouteMap key={plan.id} plan={plan} config={config} /> : <div className="empty"><p>Calculez un chargement pour retrouver ses clients sur la carte.</p></div>
+                : tab === "route" ? plan ? <RouteMap key={plan.id} plan={plan} config={config} onPickupPlan={acceptPickupPlan} /> : <div className="empty"><p>Calculez un chargement pour retrouver ses clients sur la carte.</p></div>
                 : tab === "orders" ? <div className="panel table-wrap"><table><caption>Lot fictif à préparer</caption><thead><tr><th>Colis</th><th>Gabarit (cm)</th><th>Poids</th><th>Échéance</th><th>Charge au-dessus</th><th>Vigilance</th></tr></thead><tbody>{parcels.map(p => <tr key={p.id}><td>{p.id}</td><td>{p.length_cm} × {p.width_cm} × {p.height_cm}</td><td>{p.weight_kg} kg</td><td>{p.due}</td><td>{p.stackable ? `${p.max_supported_load_kg} kg max.` : "Interdite"}</td><td>{p.damage_hold ? "Contrôle avarie" : !p.available ? "Indisponible" : p.reports ? `${p.reports} reports` : p.fragile ? "Fragile" : "Standard"}</td></tr>)}</tbody></table></div>
                 : !plan ? <div className="empty result-empty"><Truck size={44} /><h3>Votre tournée et son chargement apparaîtront ici.</h3><p>Choisissez « Proposer une tournée ». Le choix robot/véhicule est automatique ; le mode manuel reste disponible.</p></div>
                   : <>

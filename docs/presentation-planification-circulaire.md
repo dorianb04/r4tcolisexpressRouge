@@ -43,7 +43,7 @@ permanent. Les onglets chargement, trajet, CO₂ et commandes sont conservés.
 | SLA contractuel | Montant par colis : prix du transport × taux déclaré, conditions séparées. Contrat absent : « Contrat à renseigner », pas un plafond affiché comme montant exact. |
 | Circuit | Matrice routière Azure Maps, puis recherche OR-Tools ; aucun remplacement silencieux par des distances à vol d'oiseau. |
 | Chargement | Placement 3D, poids, préhension, fragilité, empilage et accessibilité au déchargement. Pas une certification physique du camion ou du bras. |
-| Retours | Déclarations persistantes, propriétaires isolés, propositions sur les arrêts déjà livrés, réserve de place et de charge. Pas de rendez-vous horaire garanti. |
+| Retours | Déclarations persistantes, points fixes fournis, insertion à détour mesuré dans une tournée connue et alternative du calendrier archivé à confirmer. Réserve de place et de charge ; aucun horaire ni véhicule physique promis. |
 | Électricité et vélo cargo | Types référencés, mais aucune disponibilité, capacité, consommation ou autonomie inventée. Ils ne constituent pas des véhicules sélectionnables sans profil compatible. |
 | Économie | Contribution indicative avant SLA, fondée sur le forfait véhicule de simulation existant. Pas un prix de revient complet. |
 | Carbone | Calcul déterministe avec distances routières archivées et hypothèses carburant versionnées. Pas un bilan certifié ni une économie mesurée. |
@@ -284,8 +284,43 @@ ne réserve rien. Aucun clic ne confirme une collecte réelle.
 Le produit cible peut proposer un créneau gratuit compatible avec le réseau,
 à accepter par le client, plutôt qu'un horaire libre générateur d'un trajet dédié.
 L'incrément ne garantit pas encore un horaire : il manque départ, service et disponibilités.
-Les points de collecte sans livraison, tournées multiples et fenêtres horaires
-relèvent d'une extension pickup-and-delivery/VRP, pas d'une capacité déjà livrée.
+### Enlèvement à domicile et détour accepté
+
+Le parcours ciblé est désormais : déclarer le colis, choisir un point existant ou
+fournir le nom et les coordonnées fixes du domicile, puis demander une recherche
+depuis la carte avec un **détour maximal en mètres saisi par l'opérateur**.
+Ce seuil est un paramètre de la demande, pas une constante métier supposée validée.
+Aucun géocodage, déplacement arbitraire d'adresse ou point synthétique de secours.
+
+`POST /api/plans/{id}/pickup-proposal` reçoit `version`, `return_id` et
+`max_detour_m`. Il examine les tournées du plan autorisé, pas une flotte GPS en
+temps réel. Pour chacune, il conserve toutes ses livraisons, ajoute les collectes
+déjà proposées et le point demandé, utilise la matrice Azure Maps, optimise l'ordre
+par OR-Tools et refait le placement 3D avec compartiment et charge retour réservés.
+Les opérations livrer puis collecter et la charge avant/après chaque arrêt sont
+archivées. Une perte de livraison ou une insertion non chargeable est refusée.
+La recherche est bornée, sans preuve d'optimum ou d'infaisabilité globale.
+
+Le détour est `max(0, distance avec insertion − distance du circuit de référence)`,
+les deux distances étant évaluées sur **la même matrice fournisseur**. Parmi les
+candidats sous le seuil, celui au plus faible détour est proposé. Une collecte
+au même point qu'une livraison peut conserver la géométrie : l'opération au même
+arrêt est alors explicitée. Un nouveau point retenu appartient effectivement au
+tracé, y compris sans livraison à cet arrêt.
+
+Une insertion acceptée crée un **nouveau brouillon limité à la tournée retenue**,
+trace son parcours et indique le camion déclaré, le détour et les opérations.
+Le plan source et les autres tournées ne sont jamais réécrits ou annulés ;
+l'approbation humaine et les réservations atomiques restent nécessaires.
+Un plan ayant commencé son chargement nécessite une révision humaine, hors de
+ce parcours de replanification.
+
+Au-delà du seuil ou sans candidat trouvé, aucune proposition n'est persistée.
+La prochaine présentation **déjà archivée dans le calendrier** peut être affichée
+comme date alternative à confirmer, en signalant si elle est hors de la période
+déclarée. Ce n'est pas une disponibilité camion. Sans date connue, aucune date
+n'est inventée. Horaires, temps de service, pauses et disponibilité physique
+restent non confirmés ; aucun créneau gratuit ou départ réel n'est promis.
 
 Les droits de rétractation, délais, garanties et gratuités contractuellement promises
 ne sont pas modifiés. Les exceptions et services payants éventuels exigent une validation
@@ -345,7 +380,8 @@ comparer des chargements incomplets ne démontre pas une réduction à service �
 | Même route avec `trucks: [{id, vehicle_profile_id}, …]` | Proposition multi-camions déclarés, sans prix ni capacités fournis par le navigateur |
 | `POST /api/plans/{id}/route?truck_id=…` | Tracé de la seule tournée sélectionnée, appartenant au plan autorisé |
 | `GET /api/returns` | Lire les retours du propriétaire pour le lot courant |
-| `POST /api/returns` | Déclarer un retour valide sur un arrêt du lot source |
+| `POST /api/returns` | Déclarer un retour sur un arrêt connu ou un nouveau point fixe explicitement géolocalisé |
+| `POST /api/plans/{id}/pickup-proposal` | Mesurer le détour, créer une nouvelle proposition d'insertion sous le seuil demandé, ou afficher une date du calendrier connu à confirmer |
 | `POST /api/plans/{id}/explanation` avec version | Demander une explication générative, sans rejouer une écriture métier |
 | API de plans manuels et transitions existantes | Compatibilité, budgets, approbation, chargement simulé et annulation |
 

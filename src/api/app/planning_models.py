@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
-from .models import ROBOTS, VEHICLES, Identifier, Model, Parcel, Positive
+from .models import ROBOTS, VEHICLES, Identifier, Model, Parcel, Positive, RouteStop
 
 
 class RobotProfile(Model):
@@ -106,11 +106,14 @@ class ReturnDeclaration(Model):
     fragile: bool
     transport_authorized: Literal[True]
     can_rotate: bool = False
+    pickup_point: RouteStop | None = None
 
     @model_validator(mode="after")
     def valid_dates(self):
         if self.latest_date < self.ready_date:
             raise ValueError("La date limite du retour precede sa disponibilite.")
+        if self.pickup_point is not None and self.pickup_point.stop != self.stop:
+            raise ValueError("Identifiant du point de collecte incoherent.")
         return self
 
     def parcel(self, identifier: str, rank: int) -> Parcel:
@@ -121,6 +124,12 @@ class ReturnDeclaration(Model):
             weight_kg=self.weight_kg, fragile=self.fragile, can_rotate=self.can_rotate,
             revenue_cents=0, due=self.latest_date,
         )
+
+
+class PickupProposalRequest(Model):
+    version: Annotated[int, Field(ge=0)]
+    return_id: Identifier
+    max_detour_m: Annotated[int, Field(ge=0, le=2_000_000)]
 
 
 PREDICTIVE_MODELS = [

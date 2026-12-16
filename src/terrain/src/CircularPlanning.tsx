@@ -71,6 +71,10 @@ function ReturnForm({ disabled, onDeclared }: { disabled: boolean; onDeclared: (
   const [declared, setDeclared] = useState<DeclaredReturn[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [customPickup, setCustomPickup] = useState(false);
+  const usedStops = new Set([...(source?.route_stops.map(item => item.stop) ?? []),
+    ...declared.map(item => item.declaration.stop)]);
+  const pickupStop = Array.from({ length: 100 }, (_, i) => i + 1).find(id => !usedStops.has(id));
 
   async function loadSource() {
     setBusy(true); setError(""); setNotice("");
@@ -88,7 +92,8 @@ function ReturnForm({ disabled, onDeclared }: { disabled: boolean; onDeclared: (
     finally { setBusy(false); }
   }
   return <>
-    <p>Proposez une collecte aux arrêts déjà desservis, pendant une période autorisée.
+    <p>Demandez un enlèvement à un point connu ou à une adresse dont vous fournissez les coordonnées,
+      pendant une période autorisée.
       Les dimensions et le poids sont nécessaires pour réserver une zone séparée.
       Aucun retour fictif n’est ajouté automatiquement.</p>
     <button className="secondary" disabled={disabled || busy}
@@ -108,7 +113,11 @@ function ReturnForm({ disabled, onDeclared }: { disabled: boolean; onDeclared: (
         setBusy(true); setError(""); setNotice("");
         void request<DeclaredReturn>("/api/returns", {
           lot_id: source.lot_id, reference: fields.get("reference"),
-          stop: Number(fields.get("stop")),
+          stop: customPickup ? pickupStop : Number(fields.get("stop")),
+          ...(customPickup ? { pickup_point: {
+            stop: pickupStop, name: String(fields.get("pickupName")),
+            longitude: Number(fields.get("longitude")), latitude: Number(fields.get("latitude")),
+          } } : {}),
           length_cm: Number(fields.get("length")), width_cm: Number(fields.get("width")),
           height_cm: Number(fields.get("height")), weight_kg: Number(fields.get("weight")),
           ready_date: fields.get("ready"), latest_date: fields.get("latest"),
@@ -116,8 +125,8 @@ function ReturnForm({ disabled, onDeclared }: { disabled: boolean; onDeclared: (
           can_rotate: fields.get("rotate") === "on",
         }).then(saved => {
           setDeclared(items => [...items, saved]);
-          form.reset(); onDeclared();
-          setNotice("Retour enregistré. Recalculez la proposition automatique pour étudier sa collecte.");
+          form.reset(); setCustomPickup(false); onDeclared();
+          setNotice("Retour enregistré. Ouvrez la carte, relisez les demandes et choisissez un détour maximal pour chercher une tournée. Le plan actuel reste inchangé.");
         }).catch(e => setError(e instanceof Error ? e.message : "Déclaration non confirmée."))
           .finally(() => setBusy(false));
       }}>
@@ -126,8 +135,18 @@ function ReturnForm({ disabled, onDeclared }: { disabled: boolean; onDeclared: (
           <label>Référence sans donnée personnelle
             <input name="reference" required pattern="[a-zA-Z0-9_-]{1,64}" maxLength={64} /></label>
           <label>Point de collecte
-            <select name="stop">{source.route_stops.filter(stop => stop.stop !== 0)
-              .map(stop => <option key={stop.stop} value={stop.stop}>{stop.name}</option>)}</select></label>
+            <select name="stop" aria-label="Point de collecte"
+              onChange={event => setCustomPickup(event.target.value === "custom")}>
+              {source.route_stops.filter(stop => stop.stop !== 0)
+                .map(stop => <option key={stop.stop} value={stop.stop}>{stop.name}</option>)}
+              {pickupStop !== undefined && <option value="custom">Autre adresse : coordonnées à fournir</option>}
+            </select></label>
+          {customPickup && <>
+            <label>Adresse ou nom du point<input name="pickupName" maxLength={100} required /></label>
+            <label>Longitude de collecte<input name="longitude" type="number" step="any" min="-180" max="180" required /></label>
+            <label>Latitude de collecte<input name="latitude" type="number" step="any" min="-90" max="90" required /></label>
+            <p className="field-note">Position fixe fournie par le demandeur : aucun géocodage ni déplacement d’adresse automatique.</p>
+          </>}
           <label>Longueur (cm)<input name="length" type="number" min="1" max="100000" required /></label>
           <label>Largeur (cm)<input name="width" type="number" min="1" max="100000" required /></label>
           <label>Hauteur (cm)<input name="height" type="number" min="1" max="100000" required /></label>

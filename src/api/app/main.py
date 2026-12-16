@@ -27,7 +27,7 @@ from .models import (
     PlanRequest,
 )
 from .planner import compare_plan
-from .planning_models import AutomaticPlanRequest, PREDICTIVE_MODELS, ReturnDeclaration
+from .planning_models import AutomaticPlanRequest, PREDICTIVE_MODELS, PickupProposalRequest, ReturnDeclaration
 from .store import Conflict, Store
 
 logger = logging.getLogger("r4t.simulation")
@@ -237,10 +237,60 @@ def create_app(store: Store | None = None) -> FastAPI:
     @api.post("/api/returns", status_code=201)
     def declare_return(body: ReturnDeclaration, user: Principal = Depends(auth.principal)):
         source = canonical_lot(user)
-        if body.lot_id != source["lot_id"] or body.stop not in {
-                stop["stop"] for stop in source["route_stops"] if stop["stop"] != 0}:
+        if body.lot_id != source["lot_id"]:
             raise HTTPException(422, "Le retour doit referencer un arret du lot source courant.")
+        known_points = {point["stop"]: point for point in source["route_stops"]}
+        for saved in store.declared_returns(user.owner, source["lot_id"]):
+            point = saved["declaration"].get("pickup_point")
+            if point:
+                known_points[point["stop"]] = point
+        if body.pickup_point:
+            previous = known_points.get(body.stop)
+            if previous and any(previous[key] != getattr(body.pickup_point, key)
+                                for key in ("longitude", "latitude")):
+                raise HTTPException(422, "Cet arret a deja une position ; choisissez un identifiant libre.")
+        elif body.stop not in {point["stop"] for point in source["route_stops"]}:
+            raise HTTPException(422, "Coordonnees de collecte requises ; aucun point invente.")
         return store.declare_return(user.owner, body)
+
+    @api.post("/api/plans/{identifier}/pickup-proposal")
+    def propose_pickup(identifier: UUID, body: PickupProposalRequest,
+                       user: Principal = Depends(auth.principal)):
+        from azure.core.exceptions import AzureError
+        from mobility.maps import matrix
+        from .pickup_planner import match_pickup, pickup_points
+
+        data = store.get(str(identifier), user.owner)
+        if data is None:
+            raise HTTPException(404, "Plan introuvable.")
+        if data["version"] != body.version:
+            raise Conflict("Version obsolete : rechargez le plan avant de demander une insertion.")
+        if data["status"] not in ("proposed", "approved") or data["loaded"]:
+            raise HTTPException(409, "Chargement commence ou plan clos : revision humaine de la tournee requise.")
+        automatic = data["result"].get("automatic")
+        if not automatic:
+            raise HTTPException(422, "Une proposition automatique geolocalisee est requise.")
+        declarations = store.declared_returns(user.owner, automatic["lot_id"])
+        saved = next((item for item in declarations if item["id"] == body.return_id), None)
+        if saved is None:
+            raise HTTPException(404, "Demande d'enlevement introuvable pour ce lot et ce proprietaire.")
+        required = {item["id"] for item in automatic["returns"]} | {saved["id"]}
+        try:
+            points = pickup_points(data, [item for item in declarations if item["id"] in required])
+            catalog = planning_catalog()
+            profiles = {vehicle.id: energy_profile(vehicle.id) for vehicle in catalog.vehicles}
+            result = match_pickup(data, saved, declarations, catalog,
+                                  matrix(maps_client_id, points), profiles, body.max_detour_m)
+        except AzureError as exc:
+            logger.error("simulation_pickup_maps_unavailable error_type=%s", type(exc).__name__)
+            raise HTTPException(503, "Identite Azure Maps indisponible ; aucune insertion confirmee.") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        if result["status"] == "proposed":
+            proposal = store.create(user.owner, result["payload"], result["result"], result["emissions"])
+            logger.info("simulation_pickup_proposed source_plan_id=%s plan_id=%s", identifier, proposal["id"])
+            return {"status": "proposed", "plan": proposal}
+        return result
 
     @api.post("/api/plans/automatic", status_code=201)
     def propose_automatic(body: AutomaticPlanRequest, user: Principal = Depends(auth.principal)):
@@ -322,7 +372,8 @@ def create_app(store: Store | None = None) -> FastAPI:
         elif truck_id is not None:
             raise HTTPException(422, "Ce plan ne comporte pas de flotte declaree.")
         stops = {s["stop"]: s for s in data["request"].get("route_stops") or []}
-        order = sorted({p["stop"] for p in data["result"]["placements"]})
+        order = sorted({p["stop"] for p in data["result"]["placements"]} | {
+            item["stop"] for item in data["result"].get("automatic", {}).get("returns", [])})
         if not order or 0 not in stops or any(stop not in stops for stop in order):
             raise HTTPException(409, "Coordonnees manquantes : importer un nouveau lot geolocalise.")
         visits = [stops[i] for i in [0, *order, 0]]

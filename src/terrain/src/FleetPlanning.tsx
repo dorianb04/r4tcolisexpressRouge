@@ -60,10 +60,11 @@ export function FleetSetup({ trucks, vehicles, disabled, onChange }: {
   </details>;
 }
 
-export function FleetResults({ plan, config, busy, canApprove, onAction, onSave, onBudget, onNew }: {
+export function FleetResults({ plan, config, busy, canApprove, onAction, onSave, onBudget, onNew, onPickupPlan }: {
   plan: FleetPlan; config: Config; busy: boolean; canApprove: boolean;
   onAction: (work: () => Promise<void>) => Promise<void>;
   onSave: (plan: SimulationPlan) => void; onBudget: () => void; onNew: () => void;
+  onPickupPlan: (plan: SimulationPlan) => void;
 }) {
   const [selectedId, setSelectedId] = useState(plan.result.fleet.routes[0].truck_id);
   const [tab, setTab] = useState<"loading" | "route">("loading");
@@ -121,7 +122,7 @@ export function FleetResults({ plan, config, busy, canApprove, onAction, onSave,
         <details><summary>Ordre de chargement · {trip.truck_id}</summary>
           <ol>{trip.result.load_order.map(id => <li key={id}>{id}
             {plan.loaded.includes(id) ? " · chargé" : ""}</li>)}</ol></details>
-      </> : <RouteMap key={`${plan.id}:${trip.truck_id}`} config={config}
+      </> : <RouteMap key={`${plan.id}:${trip.truck_id}`} config={config} onPickupPlan={onPickupPlan}
         plan={{ ...plan, truck_id: trip.truck_id }} />}
     </section>
     <ParcelBusinessDetails plan={plan} />

@@ -25,7 +25,9 @@ function returnSummary(items: MapReturn[], stop: number) {
     [atPoint.filter(item => item.kind === "unevaluated").length, "retour(s) non évalué(s)"],
   ].filter(([count]) => count).map(([count, label]) => `${count} ${label}`).join(" · ");
 }
-function ReturnList({ items, truck }: { items: MapReturn[]; truck?: string }) {
+function ReturnList({ items, truck, onStudy, studyDisabled }: {
+  items: MapReturn[]; truck?: string; onStudy?: (id: string) => void; studyDisabled?: boolean;
+}) {
   return <ul className="route-parcels" aria-label="Demandes de retour">{items.map(item =>
     <li key={item.id}>
       <strong>{item.reference}</strong>
@@ -38,6 +40,8 @@ function ReturnList({ items, truck }: { items: MapReturn[]; truck?: string }) {
       <p>{item.kind === "retained" ? "Collecte proposée dans ce plan, sans horaire confirmé."
         : item.kind === "excluded" ? `Motif archivé : ${item.reason}`
         : "Demande absente du snapshot : non évaluée dans ce plan. Recalcul nécessaire, aucun rejet établi."}</p>
+      {onStudy && item.kind !== "retained" && <button className="secondary" disabled={studyDisabled}
+        onClick={() => onStudy(item.id)}>Chercher une tournée pour {item.reference}</button>}
     </li>)}</ul>;
 }
 function parcelStatus(plan: SimulationPlan, id: string) {
@@ -97,10 +101,14 @@ function ParcelList({ parcels, plan }: { parcels: Parcel[]; plan: SimulationPlan
   })}</ul>;
 }
 
-function StopContents({ stop, plan, returns }: { stop: RouteStop; plan: SimulationPlan; returns: MapReturn[] }) {
+function StopContents({ stop, plan, returns, onStudy, studyDisabled }: {
+  stop: RouteStop; plan: SimulationPlan; returns: MapReturn[];
+  onStudy?: (id: string) => void; studyDisabled?: boolean;
+}) {
   const parcels = atStop(plan, stop.stop);
   const retained = parcels.filter(p => parcelStatus(plan, p.id) === "retained");
   const collections = returns.filter(item => item.source_stop === stop.stop);
+  const operation = plan.result.pickup_insertion?.operations.find(item => item.source_stop === stop.stop);
   return <div className="route-stop-content">
     <span className="route-card-eyebrow">{stop.stop === 0 ? "DÉPART ET RETOUR" : `ARRÊT ${stop.stop}`}</span>
     <h4>{stop.name}</h4>
@@ -113,13 +121,19 @@ function StopContents({ stop, plan, returns }: { stop: RouteStop; plan: Simulati
       <p><strong>{retained.length} colis retenu{retained.length > 1 ? "s" : ""} · {weight(plan, stop.stop)} kg</strong></p>
       <p className={`route-stop-status route-status-${stopStatus(plan, stop.stop).kind}`}>{stopStatus(plan, stop.stop).text}</p>
       <p className="field-note">Colis retenus dans l’ordre de déchargement du plan, puis colis écartés. Un arrêt uniquement écarté ne fait pas partie du parcours.</p>
-      {collections.length > 0 && <ReturnList items={collections} truck={plan.truck_id} />}
+      {operation && <p>Opérations : {operation.delivery_ids.length} livraison(s), puis
+        {" "}{operation.collection_ids.length} collecte(s). Charge : {number.format(operation.load_before_kg)}
+        {" → "}{number.format(operation.load_after_kg)} kg.</p>}
+      {collections.length > 0 && <ReturnList items={collections} truck={plan.truck_id}
+        onStudy={onStudy} studyDisabled={studyDisabled} />}
       <ParcelList parcels={parcels} plan={plan} />
     </>}
   </div>;
 }
 
-export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Config }) {
+export function RouteMap({ plan, config, onPickupPlan }: {
+  plan: SimulationPlan; config: Config; onPickupPlan?: (proposal: SimulationPlan) => void;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const [route, setRoute] = useState<MapRoute>();
   const routeContext = useRef(0);
@@ -136,6 +150,33 @@ export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Confi
   const [declaredReturns, setDeclaredReturns] = useState<DeclaredReturn[]>([]);
   const [returnsError, setReturnsError] = useState("");
   const [returnsRefresh, setReturnsRefresh] = useState(0);
+  const [maxDetour, setMaxDetour] = useState("");
+  const [pickupBusy, setPickupBusy] = useState(false);
+  const [pickupNotice, setPickupNotice] = useState("");
+  const [pickupError, setPickupError] = useState("");
+  const detourValid = maxDetour.trim() !== "" && Number.isSafeInteger(Number(maxDetour))
+    && Number(maxDetour) >= 0 && Number(maxDetour) <= 2_000_000;
+  async function studyPickup(id: string) {
+    if (!detourValid) { setPickupError("Renseignez un seuil de détour entier entre 0 et 2 000 000 mètres."); return; }
+    if (!onPickupPlan) return;
+    setPickupBusy(true); setPickupNotice(""); setPickupError("");
+    try {
+      const result = await request<
+        { status: "proposed"; plan: SimulationPlan } | {
+          status: "alternative-date-to-confirm" | "unavailable"; detail: string; reasons: string[];
+          alternative?: { date: string; detail: string; within_declared_window: boolean } | null;
+        }>(`/api/plans/${plan.id}/pickup-proposal`, {
+          version: plan.version, return_id: id, max_detour_m: Number(maxDetour),
+        });
+      if (result.status === "proposed") onPickupPlan(result.plan);
+      else setPickupNotice([result.detail, ...result.reasons,
+        ...(result.alternative ? [`Date alternative à confirmer : ${result.alternative.date}. ${result.alternative.detail}${
+          result.alternative.within_declared_window ? "" : " Hors période demandée : disponibilité client à confirmer."}`] : [
+          "Aucune autre date de passage connue ; confirmation humaine nécessaire."])].join(" "));
+    } catch (e) { setPickupError(e instanceof Error ? e.message : "Insertion non confirmée."); }
+    finally { setPickupBusy(false); }
+  }
+  const onStudy = onPickupPlan ? (id: string) => { void studyPickup(id); } : undefined;
   const lotId = plan.result.automatic?.lot_id;
   useEffect(() => {
     let active = true;
@@ -170,8 +211,16 @@ export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Confi
   const selectedIds = new Set(tracedIds(plan));
   const included = new Set(plan.request.parcels.filter(p => selectedIds.has(p.id))
     .map(p => sourceStop(plan, p.stop)));
+  for (const item of automatic?.returns ?? []) {
+    if (!plan.truck_id || item.truck_id === plan.truck_id) included.add(item.source_stop);
+  }
   const parcelStops = new Set(plan.request.parcels.map(p => sourceStop(plan, p.stop)));
-  const stops = [...(plan.result.automatic?.source_stops ?? plan.request.route_stops ?? [])]
+  const suppliedPoints = [...(plan.result.automatic?.source_stops ?? plan.request.route_stops ?? [])];
+  for (const saved of declaredReturns) {
+    const point = saved.declaration.pickup_point;
+    if (point && !suppliedPoints.some(existing => existing.stop === point.stop)) suppliedPoints.push(point);
+  }
+  const stops = suppliedPoints
     .filter(s => (s.stop === 0 || parcelStops.has(s.stop) || returns.some(item => item.source_stop === s.stop))
       && Number.isFinite(s.longitude) && Number.isFinite(s.latitude)).sort((a, b) => a.stop - b.stop);
   const unlocated = plan.request.parcels.filter(p => !stops.some(s => s.stop === sourceStop(plan, p.stop)));
@@ -253,6 +302,9 @@ export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Confi
     };
     // Stops are immutable within a saved plan; changing trucks changes the route scope.
   }, [plan.id, plan.truck_id, config.maps_client_id, mapPointsKey]);
+  useEffect(() => {
+    if (plan.result.pickup_insertion && config.maps_client_id && complete) void calculate();
+  }, [plan.id, mapPointsKey]);
 
   useEffect(() => {
     latestRoute.current = route;
@@ -294,11 +346,33 @@ export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Confi
         {" · "}{returns.filter(item => item.kind === "excluded").length} demande(s) non retenue(s)
         {" · "}{returns.filter(item => item.kind === "unevaluated").length} non évaluée(s).</p>
       <button className="secondary" onClick={() => setReturnsRefresh(value => value + 1)}>Relire les demandes de retour</button>
+      {onPickupPlan && <>
+        <label>Détour maximal accepté (m)
+          <input type="number" min="0" max="2000000" step="1" value={maxDetour}
+            onChange={event => setMaxDetour(event.target.value)} />
+        </label>
+        <p className="field-note">Seuil choisi pour cette demande, pas une règle métier validée.
+          La recherche examine les tournées de ce plan, sans disponibilité GPS en temps réel.
+          Elle crée une nouvelle proposition à confirmer, sans modifier l’ancienne.</p>
+      </>}
+      {pickupBusy && <p role="status">Mesure du détour et contrôle du chargement…</p>}
+      {pickupNotice && <p role="status">{pickupNotice}</p>}
+      {pickupError && <p role="alert">{pickupError}</p>}
       <p className="field-note">Les demandes absentes du snapshot nécessitent un recalcul.
         Relire ne modifie ni le plan ni le parcours.</p>
       {returnsError && <p role="alert">{returnsError} Les collectes archivées restent affichées ; la liste courante n’est pas confirmée.</p>}
       {returns.some(item => !stops.some(stop => stop.stop === item.source_stop)) &&
-        <ReturnList items={returns.filter(item => !stops.some(stop => stop.stop === item.source_stop))} truck={plan.truck_id} />}
+        <ReturnList items={returns.filter(item => !stops.some(stop => stop.stop === item.source_stop))}
+          truck={plan.truck_id} onStudy={onStudy} studyDisabled={pickupBusy || !detourValid} />}
+    </div>}
+    {plan.result.pickup_insertion && <div role="status" className="field-note">
+      <strong>Nouvelle proposition d’enlèvement · détour mesuré {number.format(plan.result.pickup_insertion.detour_m)} m</strong>
+      {" / seuil "}{number.format(plan.result.pickup_insertion.max_detour_m)} m.
+      {" "}{plan.result.pickup_insertion.same_delivery_stop
+        ? "Collecte pendant un arrêt de livraison existant : la géométrie peut rester identique."
+        : "Point de collecte ajouté au circuit, avec nouvel ordre de visite et chargement vérifié."}
+      {" "}Disponibilité physique et horaires non confirmés ; approbation humaine nécessaire.
+      {plan.result.pickup_insertion.limitations.map(item => <p key={item}>{item}</p>)}
     </div>}
     {!mappable && <p role="status">Coordonnées absentes sur ce plan archivé. Récupérez un nouveau lot géolocalisé pour afficher ses arrêts.</p>}
     {unlocated.length > 0 && <p role="status">{unlocated.length} colis sans coordonnées exploitables : voir leur fiche ci-dessous. Aucun point n’est inventé.</p>}
@@ -330,7 +404,7 @@ export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Confi
       createPortal(<section className="route-popup" aria-label={`Détail arrêt ${stop.stop}`}>
         <button className="route-popup-close" aria-label="Fermer la fiche de l’arrêt"
           onClick={closeStop}>×</button>
-        <StopContents stop={stop} plan={plan} returns={returns} />
+        <StopContents stop={stop} plan={plan} returns={returns} onStudy={onStudy} studyDisabled={pickupBusy || !detourValid} />
       </section>, mapView.popup, String(stop.stop)))}
     <p className="field-note">{mapView ? "Touchez une fiche sur la carte pour voir les colis à cet arrêt. " : ""}
       Le tracé ne dessert que les arrêts retenus{plan.truck_id ? " pour le camion affiché" : ""} et revient au dépôt, jamais les arrêts uniquement écartés. Aucun itinéraire n’est dessiné avant le calcul Azure Maps.</p>
@@ -346,7 +420,8 @@ export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Confi
     </button></li>}</ol>
     <details className="route-manifest" open={!config.maps_client_id || Boolean(mapError)}>
       <summary>Consulter les colis par arrêt, sans la carte</summary>
-      <div>{stops.map(stop => <article key={stop.stop}><StopContents stop={stop} plan={plan} returns={returns} /></article>)}
+      <div>{stops.map(stop => <article key={stop.stop}><StopContents stop={stop} plan={plan}
+        returns={returns} onStudy={onStudy} studyDisabled={pickupBusy || !detourValid} /></article>)}
         {unlocated.length > 0 && <article className="route-stop-content"><h4>Colis sans arrêt géolocalisé</h4>
           <ParcelList parcels={unlocated} plan={plan} /></article>}</div>
     </details>
