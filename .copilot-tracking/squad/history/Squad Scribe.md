@@ -101,3 +101,27 @@ Each entry records a request this agent handled, the findings or outcome it retu
   "basis": "estimated"
 }
 ```
+
+### 2026-12-16T02:05:23Z Coordinator hand-off, turn 5
+
+* Turn: 5
+* Request: Coordinator hand-off recorded deterministically through scripts/Write-SquadHandoff.ps1.
+* Deliverable: `state.json`, `consumption.md`, `history/Squad Technical Writer.md`
+* Outcome: Recorded 1 dispatch entry and advanced state.
+
+#### Consumption — Orchestration
+
+```json
+{
+  "model": "claude-opus-5.5",
+  "model_source": "session-inherited",
+  "priced_as": "Claude Opus 5.5",
+  "model_tier": "extended",
+  "internal_turns": 4,
+  "input_tokens": 15600,
+  "cached_tokens": 62400,
+  "cache_write_tokens": 24000,
+  "output_tokens": 3200,
+  "basis": "estimated"
+}
+```
