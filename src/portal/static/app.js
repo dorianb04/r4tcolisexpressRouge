@@ -833,18 +833,23 @@ function advisoryResult(item, context) {
     + ". Les hypothèses simulées ne valident pas ces faits, notamment le prix du transport.", "alert"));
   if (outcome) {
     const money = cents => cents == null ? "non calculable" : new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
-    box.append(node("p", `Montant conditionnel HT : ${money(outcome.amount_cents)} · taux ${outcome.rate_percent ?? "inconnu"} % · profil ${context.profile_labels[outcome.profile] || "non déterminé"} · plafond ${money(outcome.cap_cents)}.`),
-      node("p", `Résultat technique brut : ${outcome.status}. Ce résultat n'accorde ni ne refuse une indemnité. Décision financière humaine toujours requise.`, "alert"),
-      node("p", record.explanation), node("p", record.contract_refs.join(" ; ")));
+    box.append(node("p", `Scénario conditionnel simulé : prix hypothétique du transport HT ${money(item.inputs.transport_price_cents)} (aucune facture validée). Montant conditionnel HT : ${money(outcome.amount_cents)} · taux ${outcome.rate_percent ?? "inconnu"} % · profil hypothétique ${context.profile_labels[outcome.profile] || "non déterminé"} · plafond conditionnel ${money(outcome.cap_cents)}.`),
+      node("p", "Ce calcul technique n'accorde ni ne refuse une indemnité et ne constitue jamais une instruction de versement. Dossier financier incomplet ; décision financière humaine toujours requise.", "alert"),
+      node("p", record.contract_refs.join(" ; ")));
   }
-  if (item.deadline) box.append(node("p", `Date SLA simulée : ${item.deadline.outcome.deadline || "non calculable"} — ${item.deadline.explanation}`));
+  if (item.deadline) box.append(node("p", `Date SLA du scénario simulé : ${item.deadline.outcome.deadline || "non calculable"} — calcul technique selon les paramètres et le calendrier versionnés, sans validation contractuelle des hypothèses.`));
   box.append(node("p", `${item.policy.version} · ${item.policy.rounding}`));
   const details = node("details"); details.append(node("summary", "Détail explicable : entrées, provenance, payeur, exclusions, règles et hypothèses"));
   details.append(node("pre", JSON.stringify({
     inputs: item.inputs, provenance: item.provenance, simulation: item.simulation,
-    deadline: item.deadline, indemnity: item.indemnity, snapshot: item.snapshot.fingerprint,
+    snapshot: item.snapshot.fingerprint,
   }, null, 2)));
-  box.append(details); return box;
+  const raw = node("details");
+  raw.dataset.rawEngineOutput = "true";
+  raw.append(node("summary", "Sortie brute moteur non autoritative — audit technique uniquement"),
+    node("p", "Les libellés historiques du moteur peuvent évoquer un prix facturé, une indemnité due ou un versement. Ils décrivent uniquement les hypothèses transmises au calcul : ni facture réelle, ni droit acquis, ni décision ou ordre de paiement. Ne pas utiliser ce texte comme avis au client.", "alert"),
+    node("pre", JSON.stringify({ deadline: item.deadline, indemnity: item.indemnity }, null, 2)));
+  box.append(details, raw); return box;
 }
 function input(form, title, type = "text", value = "") {
   const label = node("label", title), field = node("input");
