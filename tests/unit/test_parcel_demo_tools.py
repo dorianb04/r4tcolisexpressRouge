@@ -24,7 +24,8 @@ def local_portal(tmp_path, monkeypatch):
     monkeypatch.setenv("R4T_ENVIRONMENT", "local")
     monkeypatch.setenv("R4T_PARCEL_AUTH_MODE", "password")
     settings = Settings(
-        auth_mode="password", maps_mode="fixture", database_url="sqlite:///:memory:",
+        auth_mode="password", maps_mode="fixture",
+        database_url="sqlite:///" + str(tmp_path / "portal.db"),
         proof_directory=str(tmp_path),
     )
     engine = engine_for(settings)
