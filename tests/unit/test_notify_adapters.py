@@ -2,6 +2,7 @@ import io
 import json
 import uuid
 from datetime import UTC, date, datetime
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +10,7 @@ from PIL import Image
 from sqlalchemy import select
 
 from r4t_notify import (
+    AttemptResult,
     Outcome,
     Party,
     UnknownOutcome,
@@ -20,7 +22,9 @@ from r4t_notify import (
     plan_attempt,
     plan_eta_change,
     route_outbox_item,
+    working_day_candidates,
 )
+from r4t_rules import CalendarNotCovered, WorkingCalendar
 
 NOW = datetime(2026, 12, 21, 9, 0, tzinfo=UTC)
 LEA = Party("recipient", email="lea@example.invalid")
@@ -142,6 +146,29 @@ def test_legacy_contacts_are_read_without_names():
     assert (sender.role, sender.email, sender.phone) == ("sender", None, "+33000000001")
     assert "Fictive" not in repr((recipient, sender))
     assert parties_from_legacy({"C14": None})[1] is None
+
+
+def test_working_days_of_the_contract_calendar_feed_the_proposed_dates():
+    christmas_week = (date(2026, 12, 24), date(2026, 12, 28), date(2026, 12, 29))
+    assert working_day_candidates(date(2026, 12, 23), 3) == christmas_week
+    attempt = AttemptResult("DEMO-001", "evt-wd", Outcome.ABSENT,
+                            datetime(2026, 12, 23, 15, 0, tzinfo=UTC), "Entrepot Lyon")
+    plan = plan_attempt(attempt, recipient=LEA, now=datetime(2026, 12, 23, 16, 0, tzinfo=UTC),
+                        candidate_dates=working_day_candidates)
+    assert tuple(o.day for o in plan.offer.options if o.kind == "new_date") == christmas_week
+    assert "Option 2 : livraison le lundi 28 décembre 2026." in plan.messages[0].body
+    six_days = SimpleNamespace(calendar=WorkingCalendar(
+        configured=True, timezone_name="Europe/Paris", working_weekdays=frozenset(range(1, 7)),
+        holidays=frozenset({date(2026, 12, 25)}),
+    ))
+    assert working_day_candidates(date(2026, 12, 23), 3, six_days) == (
+        date(2026, 12, 24), date(2026, 12, 26), date(2026, 12, 28),
+    )
+    assert working_day_candidates(date(2026, 12, 23), 0) == ()
+    with pytest.raises(CalendarNotCovered):
+        working_day_candidates(date(2028, 12, 29), 1)
+    with pytest.raises(TypeError):
+        working_day_candidates(datetime(2026, 12, 23, tzinfo=UTC), 3)
 
 
 def test_driver_identity_truck_and_positions_never_reach_a_message():

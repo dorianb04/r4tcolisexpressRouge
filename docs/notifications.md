@@ -8,7 +8,7 @@
 Le module décide **qui prévenir, quand et avec quel message** (DEC-011), et **quelles options proposer** au destinataire après une tentative échouée (DEC-010). Il couvre FR-009, FR-016 et FR-027, ainsi que la partie notification de AC-009, AC-019, AC-023 et AC-030.
 
 - Il calcule et trace, mais **n'envoie rien** : `SimulatedChannel` enregistre les messages en mémoire et, seulement si l'appelant lui donne un chemin, les ajoute à un fichier JSONL. Le paquet ne contient aucun client SMTP, SMS ou HTTP ; un test l'interdit.
-- Python pur (bibliothèque standard). Seul `r4t_notify.api` importe FastAPI, pour un routeur optionnel.
+- Python pur : bibliothèque standard, avec `zoneinfo` pour l'heure de Paris, comme `r4t_rules`. La base des fuseaux horaires vient du système ou du paquet `tzdata`, déclaré dans `src/r4t_notify/requirements.txt` et nécessaire sous Windows. Seul `r4t_notify.api` importe FastAPI, pour un routeur optionnel ; `working_day_candidates` n'importe `r4t_rules` qu'à l'appel.
 - Il ne lit ni n'écrit la base : les services colis lui passent des dictionnaires (section 7).
 - Déterministe : l'heure courante (`now`) est un paramètre explicite ; les identifiants sont des empreintes SHA-256, sans aléa.
 
@@ -39,7 +39,7 @@ Le module décide **qui prévenir, quand et avec quel message** (DEC-011), et **
 
 - **Le destinataire choisit**, le système ne choisit jamais à sa place. Les messages le disent : « Nous ne choisissons pas à votre place ».
 - Au moins **2 options**, sinon aucune proposition partielle : transmission à un humain (`handoff`) et message « Le dépôt va vous contacter ». Si le destinataire n'a aucun contact utilisable, aucune offre n'est créée et un humain prend le relais.
-- **Dates** : fournies par l'appelant, sous forme de liste ou de fonction `(après, nombre) -> dates`, pour brancher plus tard le calendrier des jours ouvrés de `r4t_rules`. Seules les dates strictement postérieures au jour de Paris sont gardées. Trois dates au plus.
+- **Dates** : fournies par l'appelant, sous forme de liste ou de fonction `(après, nombre) -> dates`. `working_day_candidates` donne les jours ouvrés du moteur de règles (section 7). Seules les dates strictement postérieures au jour de Paris sont gardées. Trois dates au plus.
 - **Points relais** : liste versionnée et **fictive**, deux par ville d'entrepôt (Paris, Lyon, Marseille, Tours, Bourges, Issy-les-Moulineaux). Contacts en `@example.invalid` uniquement. La ville se déduit du nom (`Lyon`, `Entrepot Lyon`, `Entrepot test Lyon`) ou d'un alias versionné (`DEMO-TOURS`).
 - **Validation du choix**, refus en français dans tous les cas, refus journalisé :
   - l'option doit appartenir à l'offre, et l'offre ne doit pas avoir été modifiée (empreinte recalculée) ;
@@ -143,19 +143,24 @@ Cette section est **une proposition** pour les propriétaires des fichiers : auc
 | Kathalea | `src/mobility/main.py` | Joindre à `route.approved` l'identifiant de l'imprévu (`incident_id`) et la liste des colis touchés, avec leurs anciennes et nouvelles dates prévisionnelles, ou laisser le recalcul FR-013 les fournir. |
 | Kathalea | `src/tracking/main.py`, `src/portal` | Exposer un booléen `eta_fresh` : l'adaptateur s'appuie aujourd'hui sur le libellé « Estimation actualisée ». Conserver la dernière heure communiquée (`reference_eta` rendu par le plan). Afficher la boîte simulée (`SimulatedChannel.inbox`) et les options sur la page de suivi, pour le jury. |
 | Nicolas (A 2.6) | Données | Fournir des contacts de démonstration en `@example.invalid` dans une table d'enrichissement, sans toucher `dbo.Colis`. Stocker les offres émises et les choix (`Offer.to_dict()`, option retenue). |
-| Propriétaire de `r4t_rules` | Calendrier (branche `feat/regles-contractuelles`) | Brancher les jours ouvrés : `candidate_dates=lambda apres, nombre: jours_ouvres_suivants(apres, nombre)`. |
 | Marion (A 3.7) | Page de suivi | Afficher les options numérotées et envoyer le choix (`handle_choice` ou `POST /notifications/choices`), en WCAG 2.2 AA. |
 | Nora (A 4.6) | Gouvernance | Valider la liste blanche, les plages fictives et les termes interdits ; persister au besoin les décisions dans `AuditJournal` grâce à `audit_kwargs()`. |
+
+**Composition avec le moteur de règles (fait dans ce module).** `working_day_candidates(apres, nombre, policy=None)`, dans `adapters.py`, renvoie les `nombre` jours ouvrés strictement postérieurs à `apres`. Il suit le calendrier de `r4t_rules.default_policy()` : du lundi au vendredi, hors jours fériés français de la liste versionnée du moteur, qui reste la seule source (NFR-009).
+
+- `r4t_rules` n'est importé qu'à l'appel ; `policy` accepte une autre politique du moteur, par exemple celle du registre.
+- La fonction se passe telle quelle : `candidate_dates=working_day_candidates`. Après le mercredi 23/12/2026, les trois dates proposées sont le jeudi 24, le lundi 28 et le mardi 29 décembre.
+- Une année absente du calendrier lève `CalendarNotCovered` : aucune date n'est devinée et l'erreur remonte à l'appelant.
 
 Le routeur `build_router(dependencies=[Depends(authentifier)])` expose les mêmes calculs, sans base ni secret. Il comprend `GET /notifications/policy` et `POST /notifications/forecast-changes`, `/eta-changes`, `/attempts`, `/options` et `/choices`. Les erreurs de validation ne renvoient jamais la valeur reçue. L'hôte authentifie l'appelant et conserve les offres émises : l'empreinte de l'offre détecte une modification accidentelle, pas une falsification.
 
 ```python
 from r4t_notify import (Party, SimulatedChannel, append_jsonl, attempt_from_parcel_event,
-                        evidence_entries, handle_choice, plan_attempt)
+                        evidence_entries, plan_attempt, working_day_candidates)
 
 attempt = attempt_from_parcel_event(ligne_parcel_event, warehouse=colis.warehouse)
 plan = plan_attempt(attempt, recipient=Party("recipient", email=contact_fictif),
-                    now=maintenant, candidate_dates=jours_candidats)
+                    now=maintenant, candidate_dates=working_day_candidates)
 SimulatedChannel(path=".local/notifications.jsonl").deliver_plan(plan)
 append_jsonl(".local/dossiers.jsonl", evidence_entries(plan))
 ```
@@ -196,5 +201,5 @@ append_jsonl(".local/dossiers.jsonl", evidence_entries(plan))
 | `tests/unit/test_notify_options.py` | Dates candidates (liste ou calendrier), offre altérée, choix invalide ou expiré, choix unique, consignes d'accès |
 | `tests/unit/test_notify_templates.py` | Tous les gabarits rendus ; ni chauffeur, ni camion, ni position, ni promesse d'indemnité |
 | `tests/unit/test_notify_channel.py` | Fichier JSONL, reprise idempotente, refus hors liste blanche, dossier de preuve, compatibilité `AuditJournal`, absence de capacité d'envoi |
-| `tests/unit/test_notify_adapters.py` | `ParcelEvent`, Outbox, commentaires historiques, suivi, contacts ; contrat avec la vraie commande `fail` |
+| `tests/unit/test_notify_adapters.py` | `ParcelEvent`, Outbox, commentaires historiques (dont le refus), suivi, contacts, jours ouvrés du moteur de règles ; contrat avec la vraie commande `fail` |
 | `tests/unit/test_notify_api.py` | Routeur FastAPI : calculs, erreurs sans écho, dépendances de l'hôte |

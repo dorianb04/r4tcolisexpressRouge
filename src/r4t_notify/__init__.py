@@ -12,6 +12,7 @@ from .adapters import (
     forecast_changes_from_route_approved,
     parties_from_legacy,
     route_outbox_item,
+    working_day_candidates,
 )
 from .channel import AddressNotAllowed, Delivery, Message, SimulatedChannel
 from .events import (
@@ -47,4 +48,5 @@ __all__ = [
     "mask_email", "mask_phone", "outcome_from_legacy_comment", "parse_outcome",
     "parties_from_legacy", "plan_attempt", "plan_choice", "plan_eta_change",
     "plan_forecast_change", "propose_options", "record_choice", "route_outbox_item",
+    "working_day_candidates",
 ]

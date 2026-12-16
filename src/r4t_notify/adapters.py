@@ -169,3 +169,26 @@ def parties_from_legacy(parcel_row: Mapping,
     if sender_row is not None:
         sender = Party("sender", email=sender_row.get("C06"), phone=sender_row.get("C05"))
     return recipient, sender
+
+
+def working_day_candidates(after: date, count: int, policy=None) -> tuple[date, ...]:
+    """The ``count`` working days strictly after ``after``, to pass as ``candidate_dates``.
+
+    The calendar is the one of the contract rules engine: ``policy`` is an ``r4t_rules``
+    policy, ``r4t_rules.default_policy()`` by default (imported lazily). Its versioned list
+    of French public holidays stays the single source (NFR-009); a year it does not cover
+    raises ``CalendarNotCovered`` instead of guessing a working day.
+    """
+    if isinstance(after, datetime) or not isinstance(after, date):
+        raise TypeError("A calendar date is expected, not a datetime")
+    if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+        raise ValueError("count must be a non-negative integer")
+    if policy is None:
+        from r4t_rules import default_policy as contract_policy
+
+        policy = contract_policy()
+    days, current = [], after
+    for _ in range(count):
+        current = policy.calendar.next_working_day(current)
+        days.append(current)
+    return tuple(days)
