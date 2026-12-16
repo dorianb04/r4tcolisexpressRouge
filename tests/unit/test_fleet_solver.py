@@ -32,7 +32,7 @@ def policy():
 
 @pytest.fixture(scope="module")
 def solver(policy):
-    return FleetSolver(Geography.from_files(policy["depots"]), policy)
+    return FleetSolver(Geography.from_files(policy=policy), policy)
 
 
 def parcel(pid, state, pickup, delivery, *, dims=(30, 30, 30), kg=5.0,
@@ -148,6 +148,30 @@ def test_lateness_cost_uses_the_bareme_key_account_before_c2c(solver):
     entries = {e["parcel_id"]: e for e in plan["parcels"]}
     assert entries["KEY"]["status"] == "planned" and entries["C2C"]["status"] == "deferred"
     assert entries["C2C"]["expected_penalty_eur"] > 0
+
+
+def test_at_risk_account_outranks_a_higher_penalty_and_beats_fifo(solver):
+    """Value at stake = barème penalty + retention share of an at-risk account (HYP-F16/17)."""
+    def job(pid, account, registered_day, indemnity):
+        return Parcel(pid, "EnLivraison", 5.0, (150, 110, 130), "69001|Lyon", "69500|Bron",
+                      date(2026, 12, 17), indemnity, account_id=account,
+                      registered_at=datetime(2026, 12, registered_day, 9, tzinfo=PARIS))
+
+    parcels = [job("OLD-KEY", "77", 10, 6.0), job("RISK", "25", 15, 2.0)]
+    accounts = [{"account_id": "25", "name": "Vertbaudet", "annual_revenue_eur": 2556.39,
+                 "kind": "business"}]
+    plan = solver.plan(parcels, [Van("LYO-01", "Lyon")], AS_OF, computed_at=AS_OF,
+                       accounts_at_risk=accounts)
+    entries = {e["parcel_id"]: e for e in plan["parcels"]}
+    retention = (2556.39 + 500) * 0.10
+    assert entries["RISK"]["status"] == "planned" and entries["OLD-KEY"]["status"] == "deferred"
+    assert entries["RISK"]["value_at_stake_eur"] == round(2.0 + retention, 2)
+    assert entries["RISK"]["account_id"] == "25" and entries["OLD-KEY"]["retention_share_eur"] == 0
+    kpis = plan["kpis"]
+    assert kpis["account_value_protected_eur"] > 0
+    assert kpis["baseline_fifo"]["account_value_protected_eur"] == 0  # FIFO takes the oldest
+    assert kpis["value_gained_vs_fifo_eur"] > 0
+    assert plan["accounts_at_risk"][0]["fifo"]["parcels_planned"] == 0
 
 
 def test_plan_is_deterministic_and_versioned(solver):

@@ -12,7 +12,8 @@ STOP_KINDS = {"pickup", "delivery", "relay_meet", "depot"}
 TOP = {"schema", "computed_at", "as_of", "inputs_sha256", "hypotheses", "missions", "parcels",
        "kpis", "m3_value_by_corridor", "diff", "what_if"}
 KPIS = {"parcels_planned", "parcels_deferred", "flagged_too_big", "same_region_direct",
-        "relays", "expected_penalty_eur", "km", "co2_kg", "fill_rate_m3"}
+        "relays", "expected_penalty_eur", "km", "co2_kg", "fill_rate_m3",
+        "account_value_protected_eur", "baseline_fifo", "value_gained_vs_fifo_eur"}
 
 
 def check_fleet_plan(plan):
@@ -30,8 +31,8 @@ def check_fleet_plan(plan):
             assert (stop["relay_with"] is not None) == (stop["kind"] == "relay_meet")
     for parcel in plan["parcels"]:
         assert parcel["status"] in {"planned", "deferred", "flagged"}
-        assert {"parcel_id", "path", "eta", "deadline", "p_on_time", "expected_penalty_eur",
-                "reason"} <= set(parcel)
+        assert {"parcel_id", "account_id", "path", "eta", "deadline", "p_on_time",
+                "expected_penalty_eur", "value_at_stake_eur", "reason"} <= set(parcel)
         assert parcel["status"] == "planned" or parcel["reason"]
     what_if = plan["what_if"]
     assert {"variable", "if_true", "if_false", "stake_eur", "ask_human"} <= set(what_if)
@@ -44,11 +45,19 @@ def test_demo_fleet_plans_follow_the_contract(name):
     plan = json.loads(path.read_text(encoding="utf-8"))
     check_fleet_plan(plan)
     assert len(plan["missions"]) == 22
-    lea = next(p for p in plan["parcels"] if p["parcel_id"] == "DEMO-LEA-0001")
-    assert lea["deadline"] == "2027-01-06" and lea["eta"] and lea["eta"][:10] <= "2026-12-24"
-    assert lea["status"] == "planned" or "garde du dépôt" in lea["reason"]
+    parcels = {p["parcel_id"]: p for p in plan["parcels"]}
+    assert "DEMO-LEA-0001" not in parcels
+    for parcel_id, account in (("360", "10"), ("1475", "25")):  # ROI.md §4
+        parcel = parcels[parcel_id]
+        assert parcel["account_id"] == account and parcel["status"] == "planned"
+        assert parcel["value_at_stake_eur"] > parcel["retention_share_eur"] > 0
+    assert parcels["1475"]["path"][0].startswith(("VAN-PAR", "VAN-ISY"))
+    kpis = plan["kpis"]
+    assert kpis["account_value_protected_eur"] > kpis["baseline_fifo"]["account_value_protected_eur"]
+    assert kpis["value_gained_vs_fifo_eur"] > 0
+    assert {a["name"] for a in plan["accounts_at_risk"]} == {"Zara", "Vertbaudet"}
     if name != "plan-avant.json":
-        assert plan["what_if"]["variable"] == "corridors[Tours>Lyon].p_affected"
+        assert plan["what_if"]["variable"].startswith(("corridors[", "vehicles["))
         assert plan["what_if"]["ask_human"] is True
 
 
