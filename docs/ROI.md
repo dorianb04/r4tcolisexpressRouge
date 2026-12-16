@@ -421,3 +421,22 @@ Pour Work IQ, mesurer un lot représentatif de tâches et extrapoler la consomma
 - Lecture des messages et permissions Microsoft Graph.
 
 Estimation consolidée à partir des relevés du 16 décembre 2026, sans nouvelle interrogation des ressources déployées au moment de la mise en fichier. Les règles Graph ont été vérifiées dans la documentation officielle lors de l'ajout de l'alternative.
+
+## 7. Conclusion
+
+**Nos premières estimations suggèrent un retour positif dès le premier mois, sous réserve de réaliser les économies envisagées.** Dans le premier scénario technique non optimisé, le sous-total infrastructure démarre à **864,84 € par mois**, hors VM et disque associé, sans Work IQ et avant les consommations exclues. Il peut atteindre **1 115,89 € par mois** selon l'activité des Container Apps.
+
+Les dépenses potentiellement évitées sont évaluées à **1 340 €**, soit environ **1 300 €**, pour le scénario suivant :
+
+| Poste | Hypothèse de dépense évitée |
+| --- | --- |
+| Compensations pour dépassement de SLA | 300 € |
+| Acquisition de clients professionnels en remplacement des deux grands comptes à risque, si leur départ et leur remplacement sont effectivement évités | 2 × 500 € = 1 000 € |
+| Acquisition d'un particulier en remplacement du client à risque, si son départ et son remplacement sont effectivement évités | 40 € |
+| **Total potentiel** | **1 340 €** |
+
+Si ces dépenses sont toutes évitées sur le premier mois, le solde simplifié est de **1 340 € − 864,84 € = 475,16 €** à la borne basse du coût d'infrastructure, ou **224,11 €** à la borne haute, avant les autres coûts exclus.
+
+Les montants de **500 € par entreprise** et **40 € par particulier** sont les hypothèses de CAC de la section 1, et non des standards de marché établis pour les grands comptes et particuliers de R4T. Le montant de **300 € de compensations évitées** reste une hypothèse budgétaire à confirmer.
+
+La fidélisation ne constitue une économie de CAC que si une dépense de remplacement aurait réellement été engagée. Cette économie est ponctuelle pour les trois clients considérés : elle ne doit pas être reconduite chaque mois sans nouveaux cas démontrés. Les coûts de développement, de maintenance et les consommations non chiffrées doivent être intégrés avant de conclure à un **ROI immédiat démontré**.
