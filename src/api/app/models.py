@@ -42,6 +42,13 @@ class Parcel(Model):
         return self
 
 
+class RouteStop(Model):
+    stop: Annotated[int, Field(ge=0, le=100)]
+    name: Annotated[str, Field(min_length=1, max_length=80)]
+    longitude: Annotated[float, Field(ge=-180, le=180)]
+    latitude: Annotated[float, Field(ge=-90, le=90)]
+
+
 class PlanRequest(Model):
     depot_id: Identifier = "DEPOT-SIM"
     robot_id: Identifier
@@ -52,11 +59,14 @@ class PlanRequest(Model):
     additional_cost_cents: Annotated[int, Field(ge=0, le=1_000_000)] = 0
     next_presentation_date: date | None = None
     planning_source: Literal["provided", "fictitious-calendar"] = "provided"
+    route_stops: Annotated[list[RouteStop], Field(min_length=1, max_length=101)] | None = None
 
     @model_validator(mode="after")
     def unique_ids(self):
         if len({p.id for p in self.parcels}) != len(self.parcels):
             raise ValueError("Identifiants colis dupliques.")
+        if self.route_stops and len({s.stop for s in self.route_stops}) != len(self.route_stops):
+            raise ValueError("Identifiants d'arrets dupliques.")
         if self.next_presentation_date and self.next_presentation_date <= self.service_date:
             raise ValueError("La prochaine presentation possible doit etre apres le depart.")
         return self

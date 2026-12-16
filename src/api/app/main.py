@@ -9,20 +9,14 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from .auth import Auth, Principal
+from .fixtures import demo_next_presentation as demo_next_presentation
+from .fixtures import simulation_lot
 from .models import POLICY_VERSION, ROBOTS, VEHICLES, Approval, DailyBudgetRequest
 from .models import Identifier, LoadRequest, PlanRequest
 from .planner import compare_plan
 from .store import Conflict, Store
 
 logger = logging.getLogger("r4t.simulation")
-
-
-def demo_next_presentation(service_date: date) -> date:
-    # Explicit fictitious depot timetable, not a road-time or capacity forecast.
-    # A real adapter must supply dates from the route/resource planner instead.
-    return next(day for offset in range(1, 15)
-                if (day := service_date + timedelta(days=offset)).weekday() in (0, 2, 4)
-                and (day.month, day.day) not in ((1, 1), (12, 25)))
 
 
 def create_app(store: Store | None = None) -> FastAPI:
@@ -33,6 +27,11 @@ def create_app(store: Store | None = None) -> FastAPI:
     logger.setLevel(logging.INFO)
     logger.propagate = False
     auth = Auth()
+    orders_source = os.environ.get("R4T_SIMULATION_ORDERS_SOURCE", "generated")
+    if orders_source not in {"generated", "fabric"}:
+        raise RuntimeError("Source de commandes de simulation inconnue.")
+    lot_id = os.environ.get("R4T_SIMULATION_LOT_ID", "PARIS-20261217-V1")
+    maps_client_id = os.environ.get("AZURE_MAPS_CLIENT_ID", "")
     if store is None:
         url = os.environ.get("R4T_SIMULATION_DB_URL", "")
         if not url:
@@ -42,9 +41,31 @@ def create_app(store: Store | None = None) -> FastAPI:
         store = Store(url, initialize=auth.mode == "local",
                       client_id=os.environ.get("AZURE_CLIENT_ID"))
 
+    def source_lot():
+        try:
+            data = store.read_lot(lot_id)
+            if not isinstance(data, dict) or data.get("simulation") is not True:
+                raise ValueError("Synthetic lot required")
+            fields = ("service_date", "parcels", "next_presentation_date",
+                      "planning_source", "route_stops")
+            checked = PlanRequest(
+                robot_id=ROBOTS[0]["id"], vehicle_id=VEHICLES[0]["id"], mode="sensitive",
+                **{key: data[key] for key in fields})
+        except (ValueError, KeyError) as exc:
+            logger.error("simulation_source_invalid error_type=%s", type(exc).__name__)
+            raise HTTPException(503, "Lot fictif Fabric absent ou invalide ; "
+                                "aucun repli invente.") from exc
+        return {**data, **checked.model_dump(mode="json", include=set(fields))}
+
     @asynccontextmanager
     async def lifespan(app):
         store.check()
+        if orders_source == "fabric":
+            try:
+                source_lot()
+            except HTTPException as exc:
+                raise RuntimeError("Lot de simulation Fabric requis et valide "
+                                   "avant demarrage.") from exc
         yield
 
     api = FastAPI(title="R4T Transport Simulation", docs_url=None,
@@ -85,13 +106,16 @@ def create_app(store: Store | None = None) -> FastAPI:
     @api.get("/readyz")
     def ready():
         store.check()
+        if orders_source == "fabric":
+            source_lot()
         return {"status": "ready"}
 
     @api.get("/api/config")
     def config():
         return {"auth_mode": auth.mode, "tenant_id": auth.tenant,
                 "client_id": auth.client, "scope": auth.scope,
-                "policy_version": POLICY_VERSION, "simulation": True}
+                "policy_version": POLICY_VERSION, "simulation": True,
+                "orders_source": orders_source, "maps_client_id": maps_client_id}
 
     @api.get("/api/catalog")
     def catalog(user: Principal = Depends(auth.principal)):
@@ -99,38 +123,57 @@ def create_app(store: Store | None = None) -> FastAPI:
 
     @api.get("/api/orders/demo")
     def demo(user: Principal = Depends(auth.principal), distinct: bool = False):
-        tomorrow = date.today() + timedelta(days=1)
-        next_date = demo_next_presentation(tomorrow)
-        batch = f"{uuid4().hex}-" if distinct else ""
-        parcels = []
-        # Capacity pressure is deliberate: both modes retain protected promises,
-        # then arbitrate many small parcels versus fewer higher-revenue parcels.
-        for i in range(1, 57):
-            small = 19 <= i <= 54
-            premium = 7 <= i <= 18
-            parcels.append({
-                "id": f"COLIS-{batch}{i:03}", "length_cm": 60 if small else 80,
-                "width_cm": 40 if small else 60,
-                "height_cm": 40 if small else 80 if premium else 60,
-                "weight_kg": 4 if small else 12,
-                "revenue_cents": 800 if small else 4000 if premium else 2000,
-                "sla_refund_percent": 50 if premium else 25,
-                "due": str(tomorrow + timedelta(days=-1 if i == 1 else
-                           0 if i <= 3 else
-                           min(1, (next_date - tomorrow).days - 1) if i == 4 else
-                           (next_date - tomorrow).days + 1)),
-                "occasion": str(tomorrow) if i == 5 else None,
-                "reports": 2 if i == 6 else 0, "available": i != 55,
-                "damage_hold": i == 56, "fragile": i == 5,
-                "can_rotate": True, "can_tilt": False,
-                "stackable": i != 5, "max_supported_load_kg": 100 if i != 5 else 0,
-                "stop": 1 + (i - 1) // 8,
-            })
-        return {"service_date": str(tomorrow), "parcels": parcels, "simulation": True,
-                "next_presentation_date": str(next_date),
-                "planning_source": "fictitious-calendar",
-                "planning_note": "Calendrier fictif fourni : lundi, mercredi, vendredi ; "
-                                 "fermeture du depot les 25/12 et 01/01. Aucun routage calcule."}
+        if orders_source == "generated":
+            return simulation_lot(date.today() + timedelta(days=1), distinct)
+        data = source_lot()
+        if distinct:
+            batch = uuid4().hex
+            data["parcels"] = [
+                {**p, "id": f"COLIS-{batch}-{i:03}"}
+                for i, p in enumerate(data["parcels"], 1)
+            ]
+        return {**data, "data_source": "fabric-simulation", "lot_id": lot_id}
+
+    @api.get("/api/maps-token")
+    def maps_token(user: Principal = Depends(auth.principal)):
+        from azure.core.exceptions import AzureError
+        from mobility.maps import azure_headers
+
+        if not maps_client_id:
+            raise HTTPException(503, "Acces Azure Maps non configure.")
+        try:
+            token = azure_headers(maps_client_id)["Authorization"][7:]
+        except AzureError as exc:
+            logger.error("simulation_maps_identity_unavailable error_type=%s", type(exc).__name__)
+            raise HTTPException(503, "Identite Azure Maps indisponible.") from exc
+        return {"token": token, "client_id": maps_client_id}
+
+    @api.post("/api/plans/{identifier}/route")
+    def calculate_route(identifier: UUID, user: Principal = Depends(auth.principal)):
+        from types import SimpleNamespace
+
+        from azure.core.exceptions import AzureError
+        from mobility.maps import route
+
+        data = store.get(str(identifier), user.owner)
+        if data is None:
+            raise HTTPException(404, "Plan introuvable.")
+        stops = {s["stop"]: s for s in data["request"].get("route_stops") or []}
+        order = sorted({p["stop"] for p in data["result"]["placements"]})
+        if not order or 0 not in stops or any(stop not in stops for stop in order):
+            raise HTTPException(409, "Coordonnees manquantes : importer un nouveau lot geolocalise.")
+        visits = [stops[i] for i in [0, *order, 0]]
+        if len(visits) > 25:
+            raise HTTPException(422, "Ce connecteur Azure Maps accepte au plus 25 points.")
+        settings = SimpleNamespace(maps_mode="azure", maps_client_id=maps_client_id)
+        try:
+            geometry, duration, source = route(
+                settings, [(s["longitude"], s["latitude"]) for s in visits])
+        except AzureError as exc:
+            logger.error("simulation_maps_identity_unavailable error_type=%s", type(exc).__name__)
+            raise HTTPException(503, "Identite Azure Maps indisponible.") from exc
+        return {"geometry": geometry, "duration_seconds": duration, "source": source,
+                "stops": visits, "order_optimized": False, "simulation": True}
 
     @api.get("/api/budgets/{depot_id}/{service_date}")
     def read_budget(depot_id: Identifier, service_date: date,

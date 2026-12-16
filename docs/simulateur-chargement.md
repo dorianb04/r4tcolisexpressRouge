@@ -7,7 +7,7 @@
 
 L'application `terrain` permet de connecter un **profil de robot simulé**, récupérer 56 commandes fictives `COLIS-001` à `COLIS-056`, choisir un véhicule et une politique, optimiser un **chargement en trois dimensions**, comparer les deux périodes, estimer l'exposition conditionnelle SLA, consulter les exclusions, approuver une simulation et confirmer chaque chargement dans l'ordre. Les identifiants des plans archivés, y compris les anciens `DEMO-…`, ne sont pas renommés.
 
-La vue 3D interactive représente les positions réelles `(x, y, z)` et les dimensions des colis. **Glisser à la souris ou au doigt** remplace les curseurs de rotation et d'élévation. La vue reçoit aussi le focus : flèches pour tourner, Échap ou « Vue initiale » pour réinitialiser. Un clic/toucher sans glisser sélectionne un colis ; un glissement ne le sélectionne pas. Le filtre de niveau est conservé. La caméra reste bornée à 10–80° horizontalement et 10–65° verticalement : le rendu des faces et des masques suppose cet octant positif, pas une rotation à 360°. Le geste est limité au camion ; défilement normal de la page en dehors, zoom tactile natif autorisé. Aucun WebGL ni service externe.
+La vue 3D interactive représente les positions réelles `(x, y, z)` et les dimensions des colis. **Glisser à la souris ou au doigt** remplace les curseurs de rotation et d'élévation. La vue reçoit aussi le focus : flèches pour tourner, Échap ou « Vue initiale » pour réinitialiser. Un clic/toucher sans glisser sélectionne un colis ; un glissement ne le sélectionne pas. Le filtre de niveau est conservé. La caméra reste bornée à 10–80° horizontalement et 10–65° verticalement : le rendu des faces et des masques suppose cet octant positif, pas une rotation à 360°. Le geste est limité au camion ; défilement normal de la page en dehors, zoom tactile natif autorisé. Le camion est rendu en SVG, sans WebGL ; le fond cartographique de l'onglet Trajet utilise séparément le SDK Azure Maps.
 
 Le **toggle Courante / Sensible en haut** est l'unique sélecteur de période, toujours visible. Il recalcule le même lot et change réellement le plan 3D ; après approbation il est verrouillé. Les panneaux des quatre contrôles et de comparaison des deux objectifs sont retirés de l'interface, pas les règles côté serveur.
 
@@ -40,8 +40,10 @@ flowchart LR
 - `src/api/app/sla.py` : exposition pédagogique conditionnelle aux remboursements de transport, sans décision d'indemnisation.
 - `src/api/app/store.py` : stockage transactionnel, versions, affectation unique des colis et cumul budgétaire dépôt/journée.
 - `src/api/app/auth.py` : validation des jetons Entra et du rôle superviseur.
-- `src/api/schema.sql` : création additive des trois tables de simulation dans SQL Fabric.
-- Aucun besoin supplémentaire de Foundry, AI Search, IoT Hub, AKS ou Azure Maps pour cette étape.
+- `src/api/schema.sql` : quatre tables de simulation et deux vues de lecture dans SQL Fabric.
+- `src/api/app/fixtures.py` : générateur partagé de commandes et coordonnées explicitement fictives.
+- `tools/seed_loading_simulation.py` : préparation transactionnelle et rejouable du lot SQL, sans exécution implicite.
+- Aucun besoin supplémentaire de Foundry, AI Search, IoT Hub, AKS ou de compte Azure Maps ; le compte Maps existant est réutilisé.
 
 Le registre Rayfin existant reste une cible d'intégration : cette version utilise une politique serveur versionnée, mais ne lit ni ne modifie encore les paramètres dans Rayfin.
 
@@ -113,7 +115,34 @@ Le cumul réserve les suppléments des plans approuvés, chargement commencé ou
 
 Les [choix d'architecture existants](architecture.md) prévoient **OR-Tools en Python pour les tournées** et **Azure Maps pour les itinéraires et temps de trajet** (DEC-003/DEC-013). Pas de nouvelle pile ni deux IA autonomes à introduire. L'optimiseur de tournée doit proposer ordre des arrêts et heures faisables ; le placement 3D doit vérifier contenance et extraction dans cet ordre. Une incompatibilité doit retourner une contrainte au planificateur, qui réessaie dans un temps borné. Aucun résultat n'est approuvable comme tournée réelle sur le seul remplissage 3D.
 
-**Cette version ne branche pas encore OR-Tools/Azure Maps.** Il manque l'adaptateur des destinations géocodées et matrices de temps, les créneaux et durées d'arrêt, horaires chauffeur, disponibilités camion/robot et paramètres calendaires versionnés de Rayfin. En cible, les dates de présentation par colis doivent venir de ce calcul et de ces données, pas d'un réglage robot ni d'une simple addition de jours. Le calendrier du lot fournit uniquement un scénario pédagogique explicite ; il ne certifie pas la faisabilité routière, la capacité du prochain départ ou la présence client. Aucun nouveau service Azure, modèle ou appel externe n'est activé.
+**OR-Tools n'est pas encore raccordé.** L'onglet **Trajet** réutilise désormais l'adaptateur Azure Maps du dépôt : clients du seul chargement retenu, départ et retour au dépôt, ordre des arrêts conservé. Un clic explicite demande le trajet routier en mode camion ; aucun appel de routage payant n'est déclenché par le calcul 3D ou le toggle saisonnier. La durée affichée est une estimation de conduite du fournisseur, pas une heure de livraison, et ne comprend ni déchargement ni pauses.
+
+Le fond cartographique nécessite `AZURE_MAPS_CLIENT_ID`, l'identifiant unique du compte Maps existant, et le rôle **Azure Maps Data Reader** pour l'identité de service au périmètre de ce compte. Le navigateur obtient un jeton via `GET /api/maps-token`, lui-même protégé par l'authentification de l'atelier ; aucune clé Maps n'est activée ou distribuée. Le SDK est verrouillé et servi par npm, sans script CDN. La CSP autorise uniquement les domaines Maps nécessaires, les workers `blob:` et les attributs de style du rendu ; pas de script inline. L'autorisation SDK nommée `anonymous` correspond ici au fournisseur de jeton personnalisé, pas à une API ouverte.
+
+Sans configuration ou en cas d'erreur, l'interface indique l'indisponibilité : aucun trait droit n'est présenté comme un itinéraire routier et aucune durée de remplacement n'est inventée. Les plans archivés sans coordonnées restent intacts et demandent l'import d'un nouveau lot. Le calcul de trajet vérifie la propriété du plan et ne modifie ni chargement, ni SLA, ni approbation.
+
+Il manque encore les destinations métier géocodées, matrices et optimisation de l'ordre, créneaux et durées d'arrêt, horaires chauffeur, gabarits **extérieurs** du camion, disponibilités camion/robot et paramètres calendaires versionnés de Rayfin. Les dimensions intérieures de la soute ne sont pas utilisées comme limites de passage routier. Le calendrier fictif ne certifie donc toujours ni faisabilité routière, ni capacité du prochain départ, ni présence client.
+
+**Suite convenue :** finir le raccordement avec l'heuristique multi-contraintes actuelle, puis comparer un solveur alternatif sur les mêmes scénarios pour mesurer son intérêt avant tout remplacement. Aucune IA générative n'est nécessaire pour ces calculs.
+
+### Lot de simulation dans Fabric
+
+Le 16 décembre 2026, le lot immuable `PARIS-20261217-V1` a été enregistré dans la base SQL Fabric **R4TColisExpress** existante : **56 colis, 8 points dont le dépôt**, tous fictifs. Il n'est pas extrait des clients réels. Les tables métier sont inchangées ; les dimensions, taux SLA, calendrier et coordonnées sont des hypothèses de démonstration explicites.
+
+Les quatre tables sont `dbo.TransportSimulationLots`, `dbo.TransportSimulationPlans`, `dbo.TransportSimulationDailyBudgets` et `dbo.TransportSimulationReservations`. Les vues `dbo.TransportSimulationOrders` et `dbo.TransportSimulationStops` exposent les lignes du JSON du lot pour inspection SQL sans dupliquer les données sources. Le lot est inséré uniquement s'il est absent ; une version existante différente provoque une erreur, jamais un écrasement.
+
+Préparer puis appliquer explicitement sous une identité de déploiement autorisée :
+
+```powershell
+python tools\seed_loading_simulation.py --service-date 2026-12-17 --output "$env:TEMP\r4t-loading-seed.sql"
+sqlcmd -S "<serveur OLTP Fabric>,1433" -d "<base SQL Fabric>" --authentication-method ActiveDirectoryAzCli -b -i "$env:TEMP\r4t-loading-seed.sql"
+```
+
+Le script exécute schéma et insertion dans une transaction puis relit les comptages. Il ne modifie aucun objet métier, n'ouvre aucune enveloppe et n'approuve aucun plan. Les profils robot/véhicule restent le catalogue serveur versionné, pas des capacités certifiées des camions métier existants.
+
+Pour lire ce lot en service : `R4T_SIMULATION_ORDERS_SOURCE=fabric`, `R4T_SIMULATION_LOT_ID=PARIS-20261217-V1` et `R4T_SIMULATION_DB_URL` vers cette même base SQL, avec l'identité managée autorisée. Un lot absent ou invalide bloque le démarrage ou l'import ; aucun repli sur le générateur. L'option « Nouveau lot distinct » clone les identifiants en mémoire, sans modifier la source SQL. Le mode local reste explicitement `generated` sur SQLite : **la prévisualisation locale n'est pas annoncée comme une lecture live de Fabric**.
+
+L'activation cloud de l'atelier et l'accès effectif à la carte restent bloqués par la reconstitution de l'état Terraform et la finalisation Entra ; aucun Container App ou service Azure supplémentaire n'a été créé pour contourner ces prérequis.
 
 ### Exposition conditionnelle SLA, pas indemnité due
 
@@ -151,7 +180,7 @@ La vue tarifaire existante retourne petit colis France 5 €, gros colis France 
 - Le nombre de colis sélectionnés est un indicateur de simulation, pas une prédiction des remises réussies : la disponibilité client n'est pas encore modélisée.
 - Aucun calcul d'essieux, centre de gravité, arrimage, ouverture des portes ou trajectoire sans collision du bras.
 - L'origine `x = 0` est côté cabine, les portes sont à `x = longueur`. L'accès est vérifié selon un modèle conservateur d'extraction droite et les arrêts fournis ; ni les dimensions de l'ouverture réelle, ni la préhension, ni les manœuvres du bras ne sont certifiées. Aucun départ réel n'est autorisé.
-- Les arrêts sont des regroupements fictifs, sans carte, trafic, temps de conduite ni preuve de présence du destinataire.
+- Les coordonnées sont fictives. Le trajet Azure Maps, lorsqu'il est authentifié et disponible, n'optimise pas l'ordre des arrêts et ne prouve ni présence du destinataire, ni respect des créneaux ou SLA.
 - Les coûts et données sont fictifs. L'ordre des recettes n'est pas un calcul complet de rentabilité marginale.
 - L'heure de clôture et le calendrier annuel ne sont pas automatisés : le lot de démonstration représente un instantané disponible et le mode est choisi explicitement.
 - Les réservations et le budget sont partagés dans la base de simulation. Le raccordement au stock et aux engagements financiers réels, la réservation de renforts et les autorisations exceptionnelles restent à intégrer avant un usage opérationnel.
@@ -178,7 +207,8 @@ Terminal API :
 $env:R4T_ENVIRONMENT = 'local'
 $env:R4T_AUTH_MODE = 'local'
 $env:R4T_SIMULATION_DB_URL = 'sqlite:///simulation.db'
-$env:PYTHONPATH = Join-Path (Get-Location) 'src\api'
+$env:R4T_SIMULATION_ORDERS_SOURCE = 'generated'
+$env:PYTHONPATH = (Join-Path (Get-Location) 'src\api') + ';' + (Join-Path (Get-Location) 'src')
 & .\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
@@ -213,7 +243,7 @@ Configurer les variables GitHub d'environnement `dev` :
 | `SIMULATION_API_CLIENT_ID` | ID de l'inscription API ; audience des jetons v2. |
 | `SIMULATION_SPA_CLIENT_ID` | ID de l'inscription SPA. |
 
-Terraform injecte le tenant explicite, l'audience, la portée et l'URL SQL sans mot de passe. Il ne crée pas ces inscriptions ni ne contourne le consentement du tenant. Si elles sont absentes, **l'API refuse de démarrer**, plutôt que d'ouvrir un accès anonyme.
+La future composition Terraform de l'atelier doit injecter tenant explicite, audience, portée et URL SQL sans mot de passe, sans remplacer la configuration de l'API IA ou des API colis. Elle n'est pas encore activée. Si les paramètres requis sont absents en mode Entra, **l'API refuse de démarrer**, plutôt que d'ouvrir un accès anonyme.
 
 ### 2. Schéma SQL et moindre privilège
 
@@ -228,11 +258,13 @@ GRANT SELECT, INSERT, DELETE
     ON OBJECT::dbo.TransportSimulationReservations TO [nom-de-l-identite-api];
 GRANT SELECT, INSERT, UPDATE
     ON OBJECT::dbo.TransportSimulationDailyBudgets TO [nom-de-l-identite-api];
+GRANT SELECT
+    ON OBJECT::dbo.TransportSimulationLots TO [nom-de-l-identite-api];
 ```
 
 Remplacer le nom par l'identité réellement créée par Terraform ; ce n'est pas le nom de l'inscription SPA. Ne pas attribuer `db_owner` à l'application pour faire disparaître un problème d'accès.
 
-`python -m app.init_store` est une alternative explicite de création de schéma sous une identité de déploiement autorisée ; ce n'est pas exécuté automatiquement par l'API. La création SQL administrative doit précéder son démarrage.
+`python -m app.init_store` peut créer les tables sous une identité de déploiement autorisée, mais ne prépare ni vues SQL ni lot : utiliser le script T-SQL pour ceux-ci. Ce n'est pas exécuté automatiquement par l'API en Azure. La préparation SQL administrative doit précéder son démarrage.
 
 La connexion utilise ODBC 18, TLS avec vérification du certificat et un jeton d'identité managée renouvelé à chaque nouvelle connexion. Aucun mot de passe SQL n'est utilisé.
 
@@ -241,13 +273,13 @@ La connexion utilise ODBC 18, TLS avec vérification du certificat et un jeton d
 Les Dockerfiles suivent la convention existante : contexte de construction `src`.
 
 ```powershell
-docker build -f src\api\Dockerfile -t r4t-api:local src
-docker build -f src\terrain\Dockerfile -t r4t-terrain:local src
+docker build -f src\api\Dockerfile.loading -t r4t-loading-api:local src
+docker build -f src\terrain\Dockerfile.loading -t r4t-loading-terrain:local src
 ```
 
 Les images s'exécutent avec des utilisateurs non-root. `terrain` écoute sur 8080 et relaie les appels vers `R4T_API_URL`, fournie par Terraform ; le navigateur n'appelle pas arbitrairement une URL d'API configurable par l'utilisateur.
 
-La CI ajoute la compilation et les parcours Playwright ordinateur/mobile aux tests Python existants. La CD conserve son circuit Terraform/OIDC/registre/Container Apps et s'arrête avant toute modification Azure si les deux identifiants Entra ne sont pas configurés. Le déploiement cloud doit respecter la revue prévue dans le dépôt ; aucun `terraform apply` ou changement de la base n'est déclenché par un lancement local.
+La CI ajoute la compilation et les parcours Playwright ordinateur/mobile aux tests Python existants. La CD générale conserve ses hôtes et son circuit Terraform/OIDC/registre/Container Apps ; elle n'active pas ces Dockerfiles autonomes. Le déploiement de l'atelier attend sa composition approuvée, l'état canonique et les prérequis Entra. Aucun `terraform apply` ou changement de la base n'est déclenché par un lancement local.
 
 Après déploiement : vérifier `/healthz`, `/readyz`, le refus d'accès sans jeton, la connexion Entra depuis l'origine HTTPS finale et la persistance après changement de réplique. Le stockage MSSQL et la connexion Entra réels doivent être validés en dev : les tests locaux ne les remplacent pas.
 

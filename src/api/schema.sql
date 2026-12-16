@@ -1,5 +1,20 @@
 -- Apply once with a deployment identity, never with the runtime API identity.
 -- Simulation-only tables; business parcel and tour tables stay unchanged.
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+
+IF OBJECT_ID(N'dbo.TransportSimulationLots', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.TransportSimulationLots (
+        id varchar(64) NOT NULL PRIMARY KEY,
+        payload nvarchar(max) NOT NULL,
+        CONSTRAINT CK_TransportSimulationLots_Json CHECK (ISJSON(payload) = 1),
+        CONSTRAINT CK_TransportSimulationLots_Synthetic
+            CHECK (JSON_VALUE(payload, '$.simulation') IS NOT NULL
+                   AND JSON_VALUE(payload, '$.simulation') = 'true')
+    );
+END;
+
 IF OBJECT_ID(N'dbo.TransportSimulationPlans', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.TransportSimulationPlans (
@@ -43,3 +58,40 @@ BEGIN
     CREATE INDEX IX_TransportSimulationReservations_Plan
         ON dbo.TransportSimulationReservations(plan_id);
 END;
+GO
+
+CREATE OR ALTER VIEW dbo.TransportSimulationOrders AS
+SELECT l.id AS lot_id, p.*
+FROM dbo.TransportSimulationLots AS l
+CROSS APPLY OPENJSON(l.payload, '$.parcels')
+WITH (
+    id varchar(64) '$.id',
+    length_cm int '$.length_cm',
+    width_cm int '$.width_cm',
+    height_cm int '$.height_cm',
+    weight_kg decimal(8,3) '$.weight_kg',
+    revenue_cents int '$.revenue_cents',
+    sla_refund_percent int '$.sla_refund_percent',
+    due date '$.due',
+    occasion date '$.occasion',
+    reports int '$.reports',
+    available bit '$.available',
+    damage_hold bit '$.damage_hold',
+    fragile bit '$.fragile',
+    can_rotate bit '$.can_rotate',
+    can_tilt bit '$.can_tilt',
+    stackable bit '$.stackable',
+    max_supported_load_kg decimal(8,3) '$.max_supported_load_kg',
+    stop int '$.stop'
+) AS p;
+GO
+
+CREATE OR ALTER VIEW dbo.TransportSimulationStops AS
+SELECT l.id AS lot_id, s.*
+FROM dbo.TransportSimulationLots AS l
+CROSS APPLY OPENJSON(l.payload, '$.route_stops')
+WITH (
+    stop int '$.stop', name nvarchar(80) '$.name',
+    longitude float '$.longitude', latitude float '$.latitude'
+) AS s;
+GO

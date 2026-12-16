@@ -6,6 +6,8 @@ export interface Config {
   client_id: string;
   scope: string;
   policy_version: string;
+  orders_source?: "generated" | "fabric";
+  maps_client_id?: string;
 }
 export interface Robot {
   id: string; name: string; max_kg: number; max_side_cm: number; fragile: boolean;
@@ -28,6 +30,14 @@ export interface PlanRequest {
   service_date: string; parcels: Parcel[];
   additional_cost_cents: number;
   planning_source?: "provided" | "fictitious-calendar";
+  route_stops?: RouteStop[] | null;
+}
+export interface RouteStop {
+  stop: number; name: string; longitude: number; latitude: number;
+}
+export interface MapRoute {
+  geometry: [number, number][]; duration_seconds: number; source: string;
+  stops: RouteStop[]; order_optimized: boolean; simulation: true;
 }
 export interface RuleCheck {
   id: string; title: string; status: "passed" | "blocked" | "pending";
