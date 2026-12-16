@@ -216,6 +216,20 @@
    "v_vanmrs01_unavailable": {
     "type": "noul",
     "noul": 0.02
+   },
+   "trs_isy_affected": {
+    "type": "noul",
+    "noul": 0.03
+   },
+   "trs_isy_delay": {
+    "type": "score",
+    "score": 0.052,
+    "probabilities": [
+     0.96,
+     0.03,
+     0.008,
+     0.002
+    ]
    }
   }
  }

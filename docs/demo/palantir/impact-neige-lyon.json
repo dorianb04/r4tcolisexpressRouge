@@ -170,6 +170,18 @@
    "route": "automatic"
   },
   {
+   "corridor": "Tours>Issy-les-Moulineaux",
+   "p_affected": 0.03,
+   "delay_levels": {
+    "aucun": 0.96,
+    "moins_30": 0.03,
+    "30_120": 0.008,
+    "plus_120": 0.002
+   },
+   "expected_delay_min": 1.4,
+   "route": "automatic"
+  },
+  {
    "corridor": "Marseille>Tours",
    "p_affected": 0.12,
    "delay_levels": {

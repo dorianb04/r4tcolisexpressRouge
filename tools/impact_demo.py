@@ -105,7 +105,7 @@ CASES = [
         "id": "neige-lyon",
         "incident_id": "evt-blizzard-lyon-20261217",
         "received_at": "2026-12-17T06:40:00Z",
-        "title": "Blizzard secteur Lyon (fil d'or de Léa, jeudi 17/12 à 7 h 40)",
+        "title": "Blizzard secteur Lyon (flux grands comptes, jeudi 17/12 à 7 h 40)",
         "text": (
             "ALERTE METEO 07h40 - BLIZZARD SECTEUR LYON !! neige + verglas, visibilité < 50 m. "
             "Préfecture du Rhône : PL > 3,5 t interdits sur l'A89 (Balbigny > Lyon), sur l'A6 "
@@ -136,6 +136,9 @@ CASES = [
             {"corridor": "Tours>Tours", "description": "tournées locales de l'agglomération de Tours"},
             {"corridor": "Paris>Paris", "description": "tournées locales de Paris intra-muros"},
             {"corridor": "Tours>Paris", "description": "A10 vers le nord par Blois et Orléans"},
+            {"corridor": "Tours>Issy-les-Moulineaux",
+             "description": "A10 vers le nord par Blois et Orléans, puis A10 et N118 jusqu'à "
+                            "Issy-les-Moulineaux"},
             {"corridor": "Marseille>Tours",
              "description": "A9 et A75 par Clermont-Ferrand, puis A71 et A85 par Vierzon, sans "
                             "passer par Lyon"},
