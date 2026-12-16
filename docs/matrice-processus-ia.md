@@ -1,8 +1,8 @@
 # R4T — Matrice des processus : impact, effort et réalisation
 
-> Revue du 16 décembre 2026 à 03 h 59 +01:00 (R3). Base `main` : `9d4f520e1f460653c33f55c6402dad0fa3559d67` ; incréments intégrés **localement** : `67d2c65ed3dcbd9ed60553f26655f9f929155ff6`. Les constats cloud restent attribués au bilan de reprise, sans nouvelle lecture Azure ici. Photographie, pas suivi en temps réel ; ces incréments ne sont pas publiés sur GitHub.
+> Revue du 16 décembre 2026 à 04 h 37 +01:00 (R4). Base `main` : `9d4f520e1f460653c33f55c6402dad0fa3559d67` ; incréments intégrés **localement** jusqu'à `61e2252`. Les constats cloud restent attribués au bilan de reprise, sans nouvelle lecture Azure ici. Photographie, pas suivi en temps réel ; ces incréments ne sont pas publiés sur GitHub.
 >
-> **15 et 23 passent en bleu après implémentation et recette locale bornées.** Pour 15, la clôture du volet factuel ne solde jamais l'indemnisation. Pour 23, le comparateur est entièrement fictif et local. **06 reste à recetter, 16 reste partiel, 22 non démontré.**
+> **15, 16 et 23 sont bleus après implémentation et recette locale bornées.** Pour 15, la clôture factuelle ne solde jamais l'indemnisation. Pour 16, un avis calculé n'est ni un accord financier ni un paiement. Pour 23, le comparateur reste fictif et local. **06 reste à recetter, 22 non démontré.**
 >
 > Les **24 processus disposent désormais d'une spécification cible en brouillon**, avec règles et recette. Rédigé ne signifie ni approuvé ni implémenté.
 
@@ -30,7 +30,7 @@ Les quatre quadrants adaptent le principe d'une matrice marketing sans reprendre
 | **C** | Ambre | Code partiel ou gestes adjacents présents, mais processus métier à construire/recetter. Ne prouve pas qu'une session y travaille actuellement. |
 | **N** | Gris | Parcours métier augmenté non démontré dans le périmètre examiné. Peut être spécifié, exister en legacy ou bénéficier de primitives techniques adjacentes. Pas une preuve d'absence universelle. |
 
-**Bilan R3 : 0 parcours complet vérifié, 9 sous-parcours exercés, 2 partiels à recetter (06 et 16), 13 parcours non démontrés.** Ces nombres décrivent la preuve disponible, pas un pourcentage d'avancement. Les 24 fiches de spécification restent des brouillons à valider ; elles n'améliorent pas automatiquement la couleur de réalisation.
+**Bilan R4 : 0 parcours complet vérifié, 10 sous-parcours exercés, 1 partiel à recetter (06), 13 parcours non démontrés.** Ces nombres décrivent la preuve disponible, pas un pourcentage d'avancement. Les 24 fiches de spécification restent des brouillons à valider ; elles n'améliorent pas automatiquement la couleur de réalisation.
 
 Le niveau V ne signifie jamais « conformité obtenue », « prêt pour la production » ou « résultat économique démontré ». Les vérifications locales de tests rapportées par les autres sessions sont attribuées à ces sessions ; elles n'ont pas toutes été rejouées ici.
 
@@ -48,7 +48,7 @@ Un processus peut être à la fois bleu ou ambre **et** recommandé. La recomman
 | **11 — Gestion des imprévus · P1** | Brique IA consultative déjà exercée et forte valeur du fil d'or. | Relier qualification, impact sur les colis, proposition faisable, approbation et information ; ne jamais confondre explication et replanification exécutée. |
 | **15 — Réclamations · P1** | Cycle factuel de retard désormais implémenté et exercé localement, pas seulement assistants IA. | Consolider sur les données et identités autorisées ; conserver confirmation du demandeur, revue indépendante, preuve et séparation financière. Les 46 mails non accessibles restent hors évaluation. |
 | **08 — Chargement · P1** | Prototype publié, géométrie et réservations réutilisables ; tables Fabric de simulation rapportées. | Valider le branchement des données et la frontière avec les gestes Operations ; pas de robot ou mouvement réel, pas d'atelier cloud prouvé. |
-| **16 — Indemnisation · P2** | Bibliothèque contractuelle déterministe désormais présente et testée. | Relier aux prix, profils, dates et preuves fiables, puis aux validations. Le circuit complet n'est pas livré ; un LLM ne calcule pas le contrat et ne rembourse pas seul. |
+| **16 — Indemnisation · P2** | Moteur déterministe relié à un avis privé explicable et audité, exercé sur hypothèses simulées. | Raccorder de vraies preuves contractuelles et financières et des délégations validées. Ni statut `due`, ni seuil de 20 €, ni calcul simulé ne donnent une autorisation de paiement. |
 | **03 — Promesse réalisable · P2** | Plus forte rupture commerciale : promettre ce que le réseau peut exécuter. | Comparer des options réalisables avant acceptation, après fiabilisation des capacités et des calendriers. Ce n'est pas un « quick win » sans ces prérequis. |
 | **23 — Réseau/CO₂ · P1** | Comparateur synthétique utilisable et exercé localement ; intérêt du jury supposé, pas confirmé. | Remplacer ultérieurement les facteurs/distances par des sources admissibles et préparer le packaging cloud. Aucune économie à service dégradé : comparatifs bloqués si scénario ou référence non admissible. |
 
@@ -75,7 +75,7 @@ Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motif
 | 13 | International et partenaires | N | Références documentaires présentes, pas de chaîne internationale automatisée démontrée. |
 | 14 | Suivi proactif | V · P1 | Portail à six rôles, filtrage client et alerte après bouchon simulé exercés localement ; cloud et Entra réel non vérifiés. |
 | 15 | Réclamations et support | **V · P1** | Instruction factuelle avec attribution, revue distincte, réponse simulée, confirmation et clôture encadrée exercées localement. Indemnisation toujours séparée ; pas de mails évalués ni d'envoi réel. |
-| 16 | Indemnisation et sinistres | **C · P2** | Bibliothèque délais/indemnités/exclusions testée, non branchée au circuit complet ; pas de versement ni rapprochement. |
+| 16 | Indemnisation et sinistres | **V · P2** | Avis déterministe privé relié au dossier, incomplet explicite, hypothèses/provenance, instantané et audit. Aucun accord client, paiement ou rapprochement financier. |
 | 17 | Prévision de demande et capacité | N | La sélection saisonnière ne constitue pas une prévision de demande validée. |
 | 18 | Maintenance de flotte | N | Pas de maintenance prédictive démontrée. |
 | 19 | Achats et sous-traitance | N | Pas de mobilisation automatique de capacités partenaires démontrée. |
@@ -86,6 +86,19 @@ Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motif
 | 24 | SI, données et gouvernance | V | Socle partiel ; publication API IA rapportée par le bilan, readiness 503 historique. API métier non déployées, ARM/ACR 403, CD désactivée. Restauration non exercée. |
 
 ## Sources et niveau de preuve
+
+### R4 — Avis consultatif d'indemnité intégré à 04 h 37
+
+- Commit enfant `162c5b97` intégré en `7fd6704`, contrat APIM Operations en `6bf82a8`. **794 tests complets passent**, contrat compris ; Ruff ciblé passe. Après correction UI `1d33b570` intégrée en `61e2252`, **79 tests P15/P16 repassent**.
+- GET/POST `/operations/claims/{case_id}/advisories` : faits serveur, dates distinctes, hypothèses manquantes explicitement simulées, empreinte et version attendues, audit privé append-only. Accès explicites P15 conservés ; aucune projection client, mutation P15, notification ou opération financière.
+- Recette navigateur de l'enfant : 803 centimes B2C donnent 4,02 € conditionnels ; preuve d'absence de prix/profil/exclusions, perte du SLA et péremption visible ; mobile 360 px sans débordement rapporté. Ce n'est pas une facture ni une décision financière.
+- Ici, formulaire vide exercé sur la consolidation : avis « Incomplet / non calculable », champs financiers manquants et P15 v0 inchangé. Le compteur d'historique initialement périmé a été corrigé puis vérifié : **0 → 1 immédiatement, un seul avis après rejeu**. Le résultat et la décision financière « À instruire » restent visibles.
+- Une première fixture SQLite mémoire partagée a quitté en erreur native Windows `0xC0000005` pendant cette recette ; cause non démontrée. La vérification finale a utilisé une base SQLite **fichier** isolée. Aucun essai SQL Server/Fabric ou build Docker n'est revendiqué.
+- Table additive privée `r4t_claim_advisory`, SELECT/INSERT Operations seulement ; readiness alignée, Dockerfile Operations préparé pour `r4t_rules` et `tzdata`. **Aucune migration, permission SQL, image ou route cloud appliquée.**
+- « `due` », « `not_due` », `requires_human` et seuil 20 € ne confèrent aucun droit financier à l'appelant : voir [la distinction calcul/autorisation](moteur-regles.md#calcul-ne-signifie-pas-autorisation-financière). Les hypothèses ne comblent jamais les preuves financières manquantes.
+- P06 : incrément de rapprochement réception délégué après cette recette, sans modification de sa couleur tant qu'il n'est pas livré et exercé. Tolérances, quarantaine et autorité de levée restent hors périmètre faute de validation.
+
+**R4 prévaut pour P16 ; les constats R3 restent datés pour les autres parcours.**
 
 ### R3 — Deux incréments intégrés et exercés localement à 03 h 59
 

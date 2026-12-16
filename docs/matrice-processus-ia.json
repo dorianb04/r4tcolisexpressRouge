@@ -1,7 +1,7 @@
 {
-  "snapshot": "2026-12-16T03:59:58+01:00",
+  "snapshot": "2026-12-16T04:37:19+01:00",
   "reviewed_main": "9d4f520e1f460653c33f55c6402dad0fa3559d67",
-  "reviewed_local": "67d2c65ed3dcbd9ed60553f26655f9f929155ff6",
+  "reviewed_local": "61e225268a66831501cb4baaec5068890a5ea5cc",
   "specifications": "specifications-metier/README.md",
   "targeted_updates": [
     {
@@ -43,6 +43,11 @@
       "source": "R3",
       "at": "2026-12-16T03:59:58+01:00",
       "processes": [15, 23]
+    },
+    {
+      "source": "R4",
+      "at": "2026-12-16T04:37:19+01:00",
+      "processes": [16]
     }
   ],
   "semantics": {
@@ -219,11 +224,11 @@
       "id": 16,
       "name": "Indemnisation",
       "quadrant": "B",
-      "status": "C",
+      "status": "V",
       "priority": "P2",
       "reason": "RÈGLES",
-      "evidence": "R2 : bibliothèque déterministe r4t_rules intégrée à main via PR6, délais/indemnités/exclusions et paramètres versionnés ; tests unitaires/acceptation repassés dans les 683 tests. Bibliothèque non branchée au circuit métier complet, prix et données fiables requis. Aucun versement ou rapprochement réalisé ; devient code partiel C, pas processus complet.",
-      "sources": "S1/S4/S5/R1/R2"
+      "evidence": "R4 local 61e2252 : bibliothèque r4t_rules reliée au dossier P15 par avis consultatif privé versionné/idempotent. Sources serveur et hypothèses simulées distinctes, incomplet bloquant sans prix/profil/exclusions, pas de grille comme facture ; calcul et audit n'autorisent ni paiement ni accord client. 794 tests complets repassés puis 79 ciblés après correction compteur UI. Navigateur intégré : avis vide incomplet, P15v0 inchangé, historique0->1 immédiatement et un seul avis après rejeu. Cas803centimesB2C=4,02EUR conditionnels et péremption exercés par enfant. Aucun circuit financier complet, identité Finance ou déploiement.",
+      "sources": "S1/S4/S5/R1/R2/R4"
     },
     {
       "id": 17,

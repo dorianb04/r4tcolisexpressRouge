@@ -38,8 +38,8 @@ un accord opposable, une délégation financière ou une confirmation de paiemen
 De même, `requires_human: false` ne dispense pas des autorisations et validations
 du processus qui consomme le calcul. La bibliothèque n'exécute aucun versement.
 
-L'adaptateur P16 d'aide à l'instruction, **en cours de réalisation dans
-l'orchestration nocturne**, conserve cette frontière : données incomplètes
+L'adaptateur P16 d'aide à l'instruction, **intégré et exercé localement à
+04 h 37, non publié ni déployé**, conserve cette frontière : données incomplètes
 bloquent le calcul ; une grille fictive n'est jamais assimilée au prix facturé ;
 les compléments saisis restent des hypothèses explicitement simulées, avec
 provenance et instantané. Le résultat est consultatif et la décision financière
