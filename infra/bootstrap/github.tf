@@ -14,21 +14,22 @@ locals {
   environment_variables = {
     for env, config in var.environments : env => merge(
       {
-        AZURE_CLIENT_ID                 = azurerm_user_assigned_identity.deploy[env].client_id
-        RESOURCE_GROUP_NAME             = local.environment_resource_groups[env].name
-        FABRIC_CAPACITY_ADMINS          = jsonencode(concat([azurerm_user_assigned_identity.deploy[env].principal_id], var.fabric_capacity_admin_upns))
-        TEAM_GROUP_OBJECT_ID            = var.team_group_object_id
-        API_AUTH_AUDIENCE               = config.api_auth_audience
-        APIM_ENABLED                    = tostring(config.apim_enabled)
-        APIM_PUBLISHER_EMAIL            = config.apim_publisher_email
-        FABRIC_REGISTRY_BACKEND_URL     = config.fabric_registry_backend_url
-        FABRIC_REGISTRY_PUBLISHABLE_KEY = config.fabric_registry_publishable_key
-        PARCEL_ENABLED                  = tostring(config.parcel_enabled)
-        PARCEL_AUTH_AUDIENCE            = config.parcel_auth_audience
-        PARCEL_PORTAL_CLIENT_ID         = config.parcel_portal_client_id
-        PARCEL_DELAY_MINUTES            = tostring(config.parcel_delay_minutes)
-        PARCEL_EVENTHUB_NAMESPACE       = config.parcel_eventhub_namespace
-        PARCEL_EVENTHUB_NAME            = config.parcel_eventhub_name
+        AZURE_CLIENT_ID                       = azurerm_user_assigned_identity.deploy[env].client_id
+        RESOURCE_GROUP_NAME                   = local.environment_resource_groups[env].name
+        FABRIC_CAPACITY_ADMINS                = jsonencode(concat([azurerm_user_assigned_identity.deploy[env].principal_id], var.fabric_capacity_admin_upns))
+        TEAM_GROUP_OBJECT_ID                  = var.team_group_object_id
+        API_AUTH_AUDIENCE                     = config.api_auth_audience
+        APIM_ENABLED                          = tostring(config.apim_enabled)
+        APIM_PUBLISHER_EMAIL                  = config.apim_publisher_email
+        FABRIC_REGISTRY_BACKEND_URL           = config.fabric_registry_backend_url
+        FABRIC_REGISTRY_PUBLISHABLE_KEY       = config.fabric_registry_publishable_key
+        FABRIC_SKIP_CAPACITY_STATE_VALIDATION = tostring(config.fabric_skip_capacity_state_validation)
+        PARCEL_ENABLED                        = tostring(config.parcel_enabled)
+        PARCEL_AUTH_AUDIENCE                  = config.parcel_auth_audience
+        PARCEL_PORTAL_CLIENT_ID               = config.parcel_portal_client_id
+        PARCEL_DELAY_MINUTES                  = tostring(config.parcel_delay_minutes)
+        PARCEL_EVENTHUB_NAMESPACE             = config.parcel_eventhub_namespace
+        PARCEL_EVENTHUB_NAME                  = config.parcel_eventhub_name
       },
       # Adoption : la capacité, l'espace de travail et la base existants sont importés,
       # et l'identité de déploiement devient administratrice de l'espace de travail.

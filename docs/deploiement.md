@@ -166,13 +166,22 @@ L'environnement dev a été déployé et adopté le 16/12 à 1 h par `admin@diax
 - **Importés, rien recréé :** capacité F4, espace de travail et base SQL `R4TColisExpress`, Foundry, son projet et ses trois modèles (`llm` gpt-6-luna en DataZoneStandard, `decision` Microsoft-Decision-1.1 capacité 10, `embeddings`), AI Search. Les rôles du projet et de Search, créés avec une portée en minuscules, ont été recréés à l'identique.
 - **Créés :** Key Vault, stockage des preuves, registre, Log Analytics, Application Insights, Azure Maps, identités managées et rôles, environnement Container Apps, 4 applications et 2 tâches (image provisoire), Eventhouse `r4t-temps-reel`, base KQL `r4t-positions`, Eventstream `r4t-positions`, carte `r4t-tour-de-controle`.
 - **Non gérés par Terraform, intacts :** machine virtuelle, réseau et Bastion de la jumpbox ; éléments `r4t-parameter-registry` de l'espace de travail.
-- **État Terraform local** : `.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian (ignoré par git). À migrer dans le compte de stockage du bootstrap (`terraform init -migrate-state`) avant le premier déploiement par la CD.
+- **État Terraform local initial** : `.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian (ignoré par git). Ne pas le migrer par-dessus le backend désormais utilisé ; suivre la reprise ci-dessous.
 
-**Reprise de cet état :** le backend privé `tfstate/dev.tfstate` contient déjà
-APIM. Ne jamais le remplacer par l'ancien état local avec `state push` ou une
-migration aveugle. La copie historique étant indisponible, la reprise coordonnée
-se fait par imports des ressources existantes vérifiées, avec les apply globaux
-suspendus. Un import ne déploie pas l'image applicative.
+**Reprise effectuée :** la copie historique étant indisponible, les ressources
+existantes configurées ont été importées dans le backend privé
+`tfstate/dev.tfstate`, sans écraser APIM ni recréer le socle. Cet état contient
+désormais **57 instances de ressources gérées**, après les cinq créations de
+la release IA. Ne jamais le remplacer par l'ancien état local avec `state push`
+ou une migration aveugle. Les apply globaux restent suspendus en attendant la
+revue des écarts résiduels et de la configuration du bootstrap/CD.
+
+L'image Python de l'API et les cinq routes `/ai` APIM ont été déployées par un
+plan ciblé examiné, sans redéployer les webs ni les jobs. Les définitions KQL
+exportées avant/après sont identiques ; Eventstream n'a pas été republié.
+`/healthz` répond 200, les appels anonymes sont refusés 401 et `/readyz` reste
+503 tant que les autorisations métier et prérequis Entra/Fabric ne sont pas
+validés. Détails et digest : [intégration IA](integration-api-ia.md).
 
 Pour un opérateur administrateur du workspace mais pas de la capacité,
 `fabric_skip_capacity_state_validation=true` remplace la recherche native
@@ -189,7 +198,7 @@ existants, importer, persister le flag gardé par un plan ciblé examiné, puis
 retirer le droit temporaire par Terraform. Vérifier les membres ARM et un nouveau
 plan ciblé sans ce droit. Cette séquence a été effectuée : le droit temporaire
 a été retiré et le plan capacité/workspace ne propose aucun changement.
-Cela ne valide pas les ressources qui restent à adopter ni un apply global.
+Cela ne valide pas un apply global ni le parcours métier IA de bout en bout.
 
 ### 6. Secret de l'API d'imprévus (le jour J)
 

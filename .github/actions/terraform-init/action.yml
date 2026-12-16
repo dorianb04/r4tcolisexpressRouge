@@ -45,6 +45,7 @@ runs:
         export_if_set TF_VAR_existing_fabric_capacity_id     "$(get EXISTING_FABRIC_CAPACITY_ID)"
         export_if_set TF_VAR_existing_fabric_workspace_id    "$(get EXISTING_FABRIC_WORKSPACE_ID)"
         export_if_set TF_VAR_existing_fabric_sql_database_id "$(get EXISTING_FABRIC_SQL_DATABASE_ID)"
+        export_if_set TF_VAR_fabric_skip_capacity_state_validation "$(get FABRIC_SKIP_CAPACITY_STATE_VALIDATION)"
         export_if_set TF_VAR_fabric_workspace_admins         "$(get FABRIC_WORKSPACE_ADMINS)"
         export_if_set TF_VAR_team_group_object_id            "$(get TEAM_GROUP_OBJECT_ID)"
         export_if_set TF_VAR_events_api_url                  "$(get EVENTS_API_URL)"

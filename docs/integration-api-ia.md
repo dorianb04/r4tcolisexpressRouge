@@ -341,6 +341,7 @@ divergentes directement dans GitHub.
 | `api_auth_audience` | `API_AUTH_AUDIENCE` : UUID API v2 |
 | `fabric_registry_backend_url` | `FABRIC_REGISTRY_BACKEND_URL` |
 | `fabric_registry_publishable_key` | `FABRIC_REGISTRY_PUBLISHABLE_KEY` : cle publique SDK |
+| `fabric_skip_capacity_state_validation` | `FABRIC_SKIP_CAPACITY_STATE_VALIDATION` : garde ARM Active, opt-in |
 
 Le bootstrap/action transmet ces valeurs a Terraform puis a ACA, y compris les
 client IDs OBO/API/UAMI et le principal ID APIM. Cela **ne cree pas** l'inscription
@@ -355,30 +356,41 @@ Azure de 300 reste une alerte, pas un plafond garanti. Ce niveau dispose d'un SL
 mais pas de l'integration reseau privee de Standard v2 : ce n'est pas une
 certification de production ni une promesse d'isolation reseau.
 
-**Etat distant : service Basic v2 et identite IA provisionnes, aucune API publiee.** La creation
-Terraform ciblee de `azurerm_api_management.gateway[0]` a reussi en Sweden Central,
-avec son identite systeme. Le plan cible suivant ne propose aucun changement.
-Le point d'entree HTTPS repond `404 Resource not found`, ce qui est attendu tant
-que la liste des APIs est vide ; cela ne valide aucun parcours applicatif.
+**Etat distant au 16/12/2026 : cinq operations IA publiees et vraie image active.**
+La passerelle Basic v2 expose les cinq POST documentes ci-dessus sous
+`https://apim-dev-swc-r4t-clxp-0f36.azure-api.net/ai`.
+La release Terraform ciblee a cree l'API, sa policy, son logger, son diagnostic
+et le droit technique de publication des metriques, puis mis a jour l'ACA API.
+Elle n'a detruit aucune ressource ni redeploye les applications persona ou les jobs.
 
 La plateforme peut etre creee avant l'inscription Entra de l'API. Le controle
 de l'UUID et des jetons v2 reste obligatoire sur
 `azurerm_api_management_api.ai` : cette separation n'autorise ni audience de
-remplacement ni publication anonyme. L'application ciblee initiale n'a cree
-aucune route, policy, application ACA ni modification du socle existant.
+remplacement ni publication anonyme.
 
 L'etat principal utilise maintenant le backend Azure prive `tfstate/dev.tfstate`.
-Il contient la passerelle, la capacite et le workspace adoptes ; la reprise des
-autres ressources existantes est en cours, **pas encore une adoption complete
-du socle**. Le bootstrap minimal a cree le stockage
+La reprise par imports des ressources configurees existantes est terminee :
+**57 instances de ressources gerees**, incluant les cinq creations de cette
+release, sans ecrasement de l'etat APIM. Les elements historiquement hors de cette
+racine restent hors gestion. Les definitions KQL ont ete exportees avant et apres
+la release : `DatabaseProperties.json` et `DatabaseSchema.kql` sont strictement
+identiques. Aucune definition Eventstream n'a ete republiee.
+Le bootstrap minimal a cree le stockage
 d'etat, son conteneur prive et le droit de donnees de l'operateur limite a ce
 conteneur. Son etat local est aussi sauvegarde dans le blob `bootstrap.tfstate`
 du meme conteneur ; la copie a ete verifiee. Reprendre ces etats existants avant
 de completer le bootstrap ou l'adoption, plutot que repartir d'un etat vide.
 
-OIDC et variables GitHub n'ont volontairement pas ete installes pour ne pas
-declencher le CD global pendant cette operation. Conserver `apim_enabled = true`
-dans les prochaines executions sur cet etat.
+Cette operation n'a pas installe OIDC ni applique le bootstrap des variables
+GitHub. La propagation de `FABRIC_SKIP_CAPACITY_STATE_VALIDATION` est maintenant
+prevue dans le bootstrap et l'action d'initialisation, mais doit etre configuree
+par le proprietaire avant reprise de la CD. Conserver `apim_enabled = true`
+et les identifiants existants dans les prochaines executions sur cet etat.
+La CD reste suspendue. Le plan global conserve des mises a jour des trois webs,
+des deux jobs, d'Eventstream et de la carte, exclues de cette release.
+La policy APIM presente aussi un ecart de serialisation XML apres lecture par
+Azure (indentation et guillemets des expressions), sans changement de regle
+dans le plan examine. Ne pas appliquer globalement ces ecarts sans revue.
 
 La racine `infra/ai-access` a cree ses quatre ressources dans
 `tfstate/dev-ai-access.tfstate`, sans modifier les applications metier :
@@ -394,15 +406,19 @@ FIC designe la MI API existante. Aucune attribution utilisateur, aucun
 consentement Fabric ni client utilisateur n'a ete ajoute implicitement.
 Ces identifiants ne prouvent pas un parcours OBO ou IA fonctionnel.
 
-Le backend ACA `ca-api-clxp-dev-0f36` utilise encore
-`mcr.microsoft.com/dotnet/samples:aspnetapp`, pas l'image Python IA. Le
-deploiement amont `f38db3f` a cree le socle. Son etat est documente dans
-[`deploiement.md`, section 5](deploiement.md) :
-`.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian.
-La copie historique n'etant pas disponible, une reprise coordonnee par imports
-des identifiants verifies est engagee dans `dev.tfstate`, sans ecraser l'etat
-APIM ni recreer les ressources. Aucun apply global ne doit etre lance pendant
-cette reprise ; les imports seuls ne deploient aucune application.
+Le backend ACA `ca-api-clxp-dev-0f36`, revision active `0000002`, utilise
+`crdevswcr4tclxp0f36.azurecr.io/r4t-api@sha256:e24742d552f0e29e90748e69aa0cd4dc774e886c7a2afb0697c39b10875c3132`.
+Cette image Python remplace uniquement le placeholder de l'API. Les valeurs
+reelles du serveur/catalogue SQL, d'Eventhouse, du backend Fabric/Rayfin, de
+l'audience et de la MI APIM sont transmises par Terraform, sans endpoint invente.
+L'historique de reprise du socle est dans
+[`deploiement.md`, section 5](deploiement.md).
+
+Les lectures HTTP sur cette revision active donnent `/healthz` **200**
+(`{"status":"alive"}`), `/readyz` **503**. Les POST anonymes vers
+`/ai/claims/classify` sont refuses **401**, sur APIM comme directement sur ACA,
+y compris avec un `X-R4T-User-Authorization` forge. Ces refus ne valident pas
+un parcours avec de vrais jetons utilisateur et MI.
 
 Le host Python `api.main:app` compose maintenant les adaptateurs de preuves
 metier SQL, l'autorisation par acteur Entra, Fabric OBO, Foundry et l'audit.
@@ -413,10 +429,10 @@ encore `dbo.r4t_access`. Aucun droit utilisateur ne peut etre deduit de ces
 six entrepots. La readiness reste fermee tant que les vraies autorisations et
 les autres dependances obligatoires ne sont pas disponibles.
 
-Reprendre d'abord l'etat proprietaire, configurer la vraie audience et les
-prerequis Entra/Fabric, puis revoir le plan d'adoption et de release avant le CD
-existant. Verifier ensuite les refus sans JWT/role/MI, les tailles et 429, puis
-un parcours delegue avec politique active et donnees metier autorisees.
+Avant reprise de la CD, finaliser avec les proprietaires les ACL metier, les
+attributions utilisateur approuvees, les consentements, Execute et la politique
+active, puis revoir le plan complet. Verifier ensuite les vrais jetons/roles/MI,
+les tailles et 429, puis un parcours delegue avec donnees metier autorisees.
 
 ## Audit et exploitation
 
