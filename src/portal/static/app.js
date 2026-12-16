@@ -517,18 +517,30 @@ async function fleet() {
     try {
       await ensureAtlas();
       const authorization = await request("mobility", "/mobility/maps-token");
+      el("map-status").textContent = "Chargement du fond Azure Maps · positions simulées.";
       map = new atlas.Map("map", {
         center: routes[0]?.geometry[0] || [2.35, 48.85], zoom: 10, language: "fr-FR",
         authOptions: { authType: "anonymous", clientId: authorization.client_id,
           getToken: (resolve, reject) => request("mobility", "/mobility/maps-token").then(r => resolve(r.token)).catch(reject) },
       });
+      const currentMap = map;
+      let tilesUnavailable = false;
       map.events.add("ready", () => {
+        if (map !== currentMap) return;
         mapSource = new atlas.source.DataSource(); map.sources.add(mapSource);
         routeLayer = new atlas.layer.LineLayer(mapSource, undefined, { strokeColor: "#00694f", strokeWidth: 4, filter: ["==", ["geometry-type"], "LineString"] });
         markerLayer = new atlas.layer.BubbleLayer(mapSource, undefined, { color: "#b45100", radius: 9, filter: ["==", ["geometry-type"], "Point"] });
         map.layers.add([routeLayer, markerLayer]); mapReady = true; paint(routes);
       });
-      el("map-status").textContent = "Fond Azure Maps · positions et perturbations simulées.";
+      map.events.add("error", () => {
+        if (map !== currentMap) return;
+        tilesUnavailable = true;
+        el("map-status").textContent = "Fond Azure Maps indisponible. Le tracé GPS simulé reste affiché sans fond cartographique.";
+      });
+      map.events.add("idle", () => {
+        if (map === currentMap && !tilesUnavailable)
+          el("map-status").textContent = "Fond Azure Maps · positions et perturbations simulées.";
+      });
     } catch (error) { el("map-status").textContent = `Carte indisponible : ${error.message}`; }
   } else if (!config.maps_enabled) {
     el("map-status").textContent = "Mode local : tracé de test, sans appel ni fond Azure Maps. Le déploiement utilise Azure Maps.";
@@ -597,6 +609,7 @@ async function deliveryMap(target, parcel) {
   state.status.textContent = parcel.transport.fresh
     ? `GPS ${parcel.transport.simulated ? "simulé" : "actualisé"} · ${date(parcel.transport.position_at)} · actualisation automatique.`
     : "Position courante indisponible. Aucun ancien point n'est présenté comme un camion en mouvement.";
+  if (state.mapError) state.status.textContent += " Fond Azure Maps indisponible.";
   if (!config.maps_enabled) {
     state.status.textContent += " Tracé local sans fond cartographique.";
     drawFixture([{ geometry: parcel.transport.trace, position: parcel.transport.position }], state.canvas);
@@ -621,11 +634,16 @@ async function deliveryMap(target, parcel) {
       state.ready = true; paintDelivery(state);
     });
     state.map.events.add("error", () => {
-      if (state === clientMap) state.status.textContent = "Fond Azure Maps indisponible. Consultez l'heure et l'estimation affichées.";
+      if (state === clientMap) {
+        state.mapError = true;
+        state.status.textContent = "Fond Azure Maps indisponible. Consultez l'heure et l'estimation affichées.";
+      }
     });
   } catch (error) {
-    if (state === clientMap && error.name !== "AbortError")
+    if (state === clientMap && error.name !== "AbortError") {
+      state.mapError = true;
       state.status.textContent = `Carte indisponible : ${error.message}`;
+    }
   }
 }
 function drawNetwork(data) {
