@@ -9,6 +9,16 @@ from .calendar import (
     CalendarUnconfigured,
     WorkingCalendar,
 )
+from .deadline import (
+    DeadlineRequest,
+    DeadlineResult,
+    Dimensions,
+    Suspension,
+    categorize,
+    compute_deadline,
+    sla_met,
+    sla_status,
+)
 from .policy import (
     ContractPolicy,
     PolicyError,
@@ -26,13 +36,21 @@ __all__ = [
     "CalendarNotCovered",
     "CalendarUnconfigured",
     "ContractPolicy",
+    "DeadlineRequest",
+    "DeadlineResult",
+    "Dimensions",
     "PolicyError",
     "RegistryUnconfigured",
     "SourceCheck",
+    "Suspension",
     "WorkingCalendar",
     "apply_registry",
+    "categorize",
+    "compute_deadline",
     "default_policy",
     "load_policy",
     "parse_policy",
+    "sla_met",
+    "sla_status",
     "verify_sources",
 ]
