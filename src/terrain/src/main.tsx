@@ -14,6 +14,8 @@ import { LoadView } from "./LoadView";
 import { RouteMap } from "./RouteMap";
 import { CarbonPanel, carbonNumber } from "./CarbonPanel";
 import { PlanningDecision, ReturnDeclaration } from "./CircularPlanning";
+import { FleetResults, FleetSetup, isFleetPlan, type DeclaredTruck } from "./FleetPlanning";
+import { ParcelContracts } from "./ParcelContracts";
 
 const money = (cents: number) => new Intl.NumberFormat("fr-FR", {
   style: "currency", currency: "EUR", maximumFractionDigits: 2,
@@ -23,8 +25,8 @@ const statuses = {
   loading: "Chargement simulé", complete: "Simulation terminée",
   cancelled: "Annulé • réservations libérées",
 };
-const loss = (value: number | null, ceiling?: number) => value !== null
-  ? money(value) : ceiling !== undefined ? `≤ ${money(ceiling)}` : "À compléter";
+const loss = (value: number | null, _ceiling?: number) => value !== null
+  ? money(value) : "Non chiffrable";
 const risk = (sla: SlaSummary) => sla.potential_loss_cents === null && sla.scenario_ceiling_cents === undefined
   ? `${money(sla.known_loss_cents)} chiffrés` : loss(sla.potential_loss_cents, sla.scenario_ceiling_cents);
 const shortId = (id: string) => id.replace(/^COLIS-[a-f0-9]{32}-(\d{3})$/, "COLIS-$1");
@@ -51,6 +53,7 @@ function App() {
   const [dailyBudget, setDailyBudget] = useState<DailyBudget | null>(null);
   const [budgetLoading, setBudgetLoading] = useState(false);
   const [plan, setPlan] = useState<SimulationPlan>();
+  const [trucks, setTrucks] = useState<DeclaredTruck[]>([]);
   const [focus, setFocus] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -79,6 +82,7 @@ function App() {
       const restored = await request<SimulationPlan>(`/api/plans/${saved}`);
       if (generation !== sessionGeneration.current || !signedIn()) return;
       setPlan(restored); setParcels(restored.request.parcels);
+      if (isFleetPlan(restored)) setTrucks(restored.result.fleet.trucks);
       setServiceDate(restored.request.service_date);
       setRobotId(restored.request.robot_id); setVehicleId(restored.request.vehicle_id);
       setMode(restored.request.mode); setExtra(String(restored.request.additional_cost_cents / 100));
@@ -93,6 +97,7 @@ function App() {
     sessionGeneration.current += 1;
     setRobots([]); setVehicles([]); setCanApprove(false); setConnected(false);
     setParcels([]); setPlan(undefined); setFocus(undefined); setDailyBudget(null);
+    setTrucks([]);
     setServiceDate(""); setNextPresentation(""); setRouteStops(null);
     setExtra("0"); setDepotId("DEPOT-SIM"); setDailyReference("200"); setDailyCap("50");
   }
@@ -219,6 +224,8 @@ function App() {
     await action(async () => {
       const value = await request<SimulationPlan>("/api/plans/automatic", {
         depot_id: depotId, mode: chosenMode,
+        objective_policy: "value-first-v1",
+        ...(trucks.length ? { trucks } : {}),
       });
       savePlan(value); setParcels(value.request.parcels); setFocus(undefined);
       setRobotId(value.request.robot_id); setVehicleId(value.request.vehicle_id);
@@ -298,8 +305,10 @@ function App() {
                 <p className="field-note">Calcul Azure Maps sur données de simulation. Aucun départ physique ni coût complet garanti.</p></div>
               <button className="primary" disabled={busy || locked || !robots.length}
                 onClick={() => void calculateAutomatic()}>{busy ? <LoaderCircle size={18} className="spin" /> : <Play size={16} />}
-                {busy ? "Recherche en cours…" : "Proposer une tournée"}</button>
+               {busy ? "Recherche en cours…" : trucks.length ? "Proposer les tournées" : "Proposer une tournée"}</button>
             </section>
+            <FleetSetup trucks={trucks} vehicles={vehicles} disabled={busy || locked}
+              onChange={value => { invalidate(); setTrucks(value); }} />
             <ReturnDeclaration disabled={busy || locked} onDeclared={() => setError("")} />
             <details ref={preparationRef} className="preparation"><summary>Mode manuel et réglages du superviseur · {robot?.name ?? "robot"} · {vehicle?.name ?? "véhicule"}</summary>
             <section className="panel compact-setup" aria-label="Préparer le scénario">
@@ -331,6 +340,10 @@ function App() {
             </details>
 
             <section className="results" ref={resultRef} aria-label="Résultat du chargement">
+              {plan && <ParcelContracts plan={plan} />}
+              {isFleetPlan(plan) ? <FleetResults key={plan.id} plan={plan} config={config} busy={busy}
+                canApprove={canApprove} onAction={action} onSave={savePlan}
+                onBudget={showBudget} onNew={invalidate} /> : <>
               <div className="result-heading"><h2>Le plan proposé</h2>{plan && <span className="tag connected">{statuses[plan.status]}</span>}</div>
               {plan && <p className="field-note planning-note">{planningSource === "fictitious-calendar" ? "Calendrier fictif fourni" : "Planning fourni"} · départ {serviceDate} · prochain passage {nextPresentation || "inconnu"} · {plan.result.automatic ? "ordre routier proposé par OR-Tools, vérifié en 3D" : "trajet non optimisé"}.</p>}
               {plan && <PlanningDecision plan={plan} busy={busy}
@@ -393,6 +406,7 @@ function App() {
                     {!canApprove && <p className="field-note">Le rôle Simulation.Supervisor est nécessaire pour approuver.</p>}
                     <button className="text-button" disabled={busy} onClick={invalidate}><RotateCcw size={15} /> Nouveau scénario — conserver celui-ci dans son lien</button>
                   </>}
+              </>}
             </section>
           </>}
       <footer className="page-footer"><span><ShieldCheck size={14} /> Simulation uniquement · validation humaine · aucun robot physique connecté</span></footer>

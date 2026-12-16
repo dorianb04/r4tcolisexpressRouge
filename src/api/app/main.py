@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from .auth import Auth, Principal
 from .emissions import EmissionsRequest, calculate_emissions
+from .demo_clients import client_context
 from .fixtures import demo_next_presentation as demo_next_presentation
 from .fixtures import simulation_lot
 from .models import (
@@ -70,6 +71,7 @@ def create_app(store: Store | None = None) -> FastAPI:
             checked = PlanRequest(
                 robot_id=ROBOTS[0]["id"], vehicle_id=VEHICLES[0]["id"], mode="sensitive",
                 **{key: data[key] for key in fields})
+            client_context({**data, "parcels": checked.model_dump(mode="json")["parcels"]})
         except (ValueError, KeyError) as exc:
             logger.error("simulation_source_invalid error_type=%s", type(exc).__name__)
             raise HTTPException(503, "Lot fictif Fabric absent ou invalide ; "
@@ -206,10 +208,16 @@ def create_app(store: Store | None = None) -> FastAPI:
         data = source_lot()
         if distinct:
             batch = uuid4().hex
+            previous_ids = [p["id"] for p in data["parcels"]]
             data["parcels"] = [
                 {**p, "id": f"COLIS-{batch}-{i:03}"}
                 for i, p in enumerate(data["parcels"], 1)
             ]
+            if data.get("demo_clients"):
+                renamed = dict(zip(previous_ids, (p["id"] for p in data["parcels"]), strict=True))
+                data["demo_clients"] = {**data["demo_clients"], "parcel_clients": {
+                    renamed[key]: value
+                    for key, value in data["demo_clients"]["parcel_clients"].items()}}
         return {**data, "data_source": "fabric-simulation", "lot_id": lot_id}
 
     def canonical_lot(user: Principal):
@@ -245,7 +253,13 @@ def create_app(store: Store | None = None) -> FastAPI:
         source = canonical_lot(user)
         if body.depot_id != source.get("depot_id", "DEPOT-SIM"):
             raise HTTPException(422, "Le depot doit correspondre au lot source.")
+        if body.objective_policy and client_context(source) is None:
+            raise HTTPException(422, "Objectif valeur : correspondance clients et donnees "
+                                "contractuelles qualifiees requises ; aucun score invente.")
         catalog = planning_catalog()
+        if body.trucks and any(t.vehicle_profile_id not in {v.id for v in catalog.vehicles}
+                               for t in body.trucks):
+            raise HTTPException(422, "Profil de camion absent du referentiel.")
         profiles = {vehicle.id: energy_profile(vehicle.id) for vehicle in catalog.vehicles}
         declarations = store.declared_returns(user.owner, source["lot_id"])
         needed = {0, *(parcel["stop"] for parcel in source["parcels"])}
@@ -254,14 +268,20 @@ def create_app(store: Store | None = None) -> FastAPI:
             raise HTTPException(422, "Coordonnees manquantes : aucun circuit invente.")
         try:
             road_matrix = matrix(maps_client_id, stops)
-            payload, result = automatic_plan(
-                source, catalog, road_matrix, declarations, profiles, body.mode)
+            if body.trucks:
+                from .fleet_planner import fleet_plan
+
+                payload, result, emissions = fleet_plan(
+                    source, catalog, road_matrix, declarations, profiles, body.trucks, body.mode)
+            else:
+                payload, result = automatic_plan(
+                    source, catalog, road_matrix, declarations, profiles, body.mode)
+                emissions = calculate_emissions(payload, result, profiles[payload["vehicle_id"]])
         except AzureError as exc:
             logger.error("simulation_maps_identity_unavailable error_type=%s", type(exc).__name__)
             raise HTTPException(503, "Identite Azure Maps indisponible.") from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
-        emissions = calculate_emissions(payload, result, profiles[payload["vehicle_id"]])
         data = store.create(user.owner, payload, result, emissions=emissions)
         logger.info("simulation_automatic_plan_created plan_id=%s", data["id"])
         return data
@@ -282,7 +302,8 @@ def create_app(store: Store | None = None) -> FastAPI:
         return {"token": token, "client_id": maps_client_id}
 
     @api.post("/api/plans/{identifier}/route")
-    def calculate_route(identifier: UUID, user: Principal = Depends(auth.principal)):
+    def calculate_route(identifier: UUID, user: Principal = Depends(auth.principal),
+                        truck_id: Identifier | None = None):
         from types import SimpleNamespace
 
         from azure.core.exceptions import AzureError
@@ -292,6 +313,14 @@ def create_app(store: Store | None = None) -> FastAPI:
         data = store.get(str(identifier), user.owner)
         if data is None:
             raise HTTPException(404, "Plan introuvable.")
+        if data["result"].get("fleet"):
+            trip = next((t for t in data["result"]["fleet"]["routes"]
+                         if t["truck_id"] == truck_id), None)
+            if trip is None:
+                raise HTTPException(422, "Selectionnez un camion affecte a cette proposition.")
+            data = {**data, "request": trip["request"], "result": trip["result"]}
+        elif truck_id is not None:
+            raise HTTPException(422, "Ce plan ne comporte pas de flotte declaree.")
         stops = {s["stop"]: s for s in data["request"].get("route_stops") or []}
         order = sorted({p["stop"] for p in data["result"]["placements"]})
         if not order or 0 not in stops or any(stop not in stops for stop in order):
@@ -347,6 +376,9 @@ def create_app(store: Store | None = None) -> FastAPI:
             raise HTTPException(404, "Plan introuvable.")
         if data["version"] != body.version:
             raise Conflict("Version obsolete : rechargez le plan avant de recalculer le CO2.")
+        if data["result"].get("fleet"):
+            raise HTTPException(409, "CO2 calcule par camion depuis la matrice archivee ; "
+                                "aucune distance unique de remplacement pour toute la flotte.")
         profile = energy_profile(data["request"]["vehicle_id"])
         emissions = calculate_emissions(
             data["request"], data["result"], profile, body.total_distance_km,

@@ -10,10 +10,16 @@ from mobility.maps import RoadMatrix
 from .emissions import VehicleEnergyProfile
 from .models import PlanRequest
 from .packing import capacity_grams, grams, loading_sequence, orientations, pack
-from .planner import plan, priority
+from .planner import plan
 from .planning_models import PlanningCatalog, ReturnDeclaration
+from .planning_decisions import business_score, decision_records
+from .demo_clients import client_context
 
 PLANNING_VERSION = "circular-proposal-v1"
+
+
+class NoLoadableCandidate(ValueError):
+    pass
 
 
 def solve_order(matrix: RoadMatrix, stops: list[int]) -> list[int]:
@@ -103,12 +109,16 @@ def automatic_plan(
     source: dict, catalog: PlanningCatalog, matrix: RoadMatrix,
     declarations: list[dict], profiles: dict[str, VehicleEnergyProfile | None],
     mode: str | None = None,
+    *, deadline: float | None = None, refine: bool = True,
+    customer_snapshot: dict | None = None,
 ) -> tuple[dict, dict]:
     mode = mode or catalog.default_mode
+    customers = customer_snapshot if customer_snapshot is not None else client_context(source)
+    business_values = customers["values_cents"] if customers else None
     source_stops = sorted({parcel["stop"] for parcel in source["parcels"]})
     initial_order = solve_order(matrix, source_stops)
     robots = [robot.model_dump() for robot in catalog.robots]
-    deadline = monotonic() + 5
+    deadline = deadline if deadline is not None else monotonic() + 5
     eligible_returns, invalid_returns = [], []
     service_date = PlanRequest(
         **{key: source[key] for key in ("service_date", "parcels", "next_presentation_date")},
@@ -128,7 +138,8 @@ def automatic_plan(
         raise ValueError("Au plus huit retours eligibles par proposition ; scinder le lot.")
     candidates = []
     resource_pairs = list(product(robots, catalog.vehicles))
-    per_candidate_seconds = min(0.9, 4 / len(resource_pairs))
+    per_candidate_seconds = min(0.9, 4 / len(resource_pairs),
+                                max(0, deadline - monotonic()) * 0.8 / len(resource_pairs))
 
     def evaluate(robot: dict, vehicle: dict, order: list[int], returns: list[dict]):
         if monotonic() >= deadline:
@@ -141,10 +152,11 @@ def automatic_plan(
         request = _request(source, mode, robot["id"], vehicle["id"], order)
         result = plan(request, robots=robots, vehicles=[usable],
                       objective="automatic",
+                      business_values=business_values,
                       deadline=min(deadline, monotonic() + per_candidate_seconds))
         included_ranks = {placement["stop"] for placement in result["placements"]}
-        if not included_ranks or any(ranks[item["body"].stop] not in included_ranks
-                                     for item in returns):
+        if (not included_ranks or not result["load_order"] or not result["unload_order"]
+                or any(ranks[item["body"].stop] not in included_ranks for item in returns)):
             return None
         source_order = [stop for stop in order if ranks[stop] in included_ranks]
         road = matrix.tour(source_order)
@@ -155,21 +167,11 @@ def automatic_plan(
         profile = profiles.get(vehicle["id"])
         carbon = (road["distance_m"] * float(profile.consumption_l_per_100km)
                   * float(profile.factor_kgco2e_per_l) / 100_000 if profile else None)
-        # Groups come from ALL orders, including robot-incompatible ones.
-        # A small robot cannot improve its score by redefining the protected demand.
-        def group(parcel):
-            return ((priority(parcel, request), parcel.due, -parcel.reports)
-                    if mode == "sensitive" else (priority(parcel, request), -parcel.reports))
-        groups = sorted({group(parcel) for parcel in request.parcels
-                         if priority(parcel, request) <= 3})
         selected_ids = {placement["id"] for placement in result["placements"]}
-        protected = tuple(sum(parcel.id in selected_ids and group(parcel) == key
-                              for parcel in request.parcels) for key in groups)
         metrics = result["metrics"]
-        economics = ((metrics["selected"], metrics["margin_cents"]) if mode == "sensitive"
-                     else (metrics["margin_cents"], metrics["selected"]))
-        score = (*protected, *economics, len(returns), carbon is not None,
-                 -carbon if carbon is not None else 0, -road["duration_seconds"])
+        score = business_score(request, selected_ids, metrics["margin_cents"],
+                               len(returns), carbon, road["duration_seconds"], business_values,
+                               road["distance_m"])
         value = {"request": request, "result": result, "vehicle": vehicle,
                  "score": score, "returns": returns, "bay": bay,
                  "return_placements": return_placements, "road": road, "ranks": ranks,
@@ -188,7 +190,7 @@ def automatic_plan(
         if current is not None:
             baselines.append(current)
     # Compare every profile before spending the remaining budget on refinements.
-    for current in sorted(baselines, key=lambda value: value["score"], reverse=True):
+    for current in sorted(baselines, key=lambda value: value["score"], reverse=True) if refine else []:
         robot = current["result"]["robot"]
         vehicle = current["vehicle"]
         # One road-order refinement, then repack ALL orders; never reorder a loaded plan.
@@ -212,7 +214,7 @@ def automatic_plan(
                 current = alternative
                 accepted = current["returns"]
     if not candidates:
-        raise ValueError("Aucune combinaison chargeable trouvee dans le budget de calcul.")
+        raise NoLoadableCandidate("Aucune combinaison chargeable trouvee dans le budget de calcul.")
     best = max(candidates, key=lambda item: item["score"])
     result, vehicle = best["result"], best["vehicle"]
     result["vehicle"] = vehicle
@@ -259,6 +261,8 @@ def automatic_plan(
                    "scope": "one-trip/resource-profiles/bounded-route-and-3D-search"},
         "alternatives": [
             {"robot_id": item["request"].robot_id, "vehicle_id": item["vehicle"]["id"],
+             "selected_ids": [p["id"] for p in item["result"]["placements"]],
+             "score": list(item["score"]),
              "selected": item["result"]["metrics"]["selected"],
              "margin_cents": item["result"]["metrics"]["margin_cents"],
              "returns": len(item["returns"]), "distance_m": item["road"]["distance_m"]}
@@ -283,4 +287,18 @@ def automatic_plan(
         "Aucun creneau horaire, gratuite contractuelle, collecte ou reduction de CO2 n'est garanti.",
         "Churn, satisfaction, cout complet et effets causaux inconnus restent non chiffres.",
     ]
-    return best["request"].model_dump(mode="json"), result
+    if customers:
+        result["customer_scores"] = customers
+        result["automatic"]["objective"] = (
+            "Engagements obligatoires > valeur en jeu simulee > kilometres > CO2 > duree "
+            "> retours > nombre > marge")
+    result["automatic"]["objective_policy"] = "value-first-v1" if customers else "seasonal-v1"
+    result["decisions"] = decision_records(best["request"], result, [
+        {"round": 0, "chosen": item is best, "score": item["score"],
+         "selected_ids": [p["id"] for p in item["result"]["placements"]]}
+        for item in candidates
+    ], customers)
+    payload = best["request"].model_dump(mode="json")
+    if customers and customer_snapshot is None:
+        payload["demo_clients"] = source["demo_clients"]
+    return payload, result

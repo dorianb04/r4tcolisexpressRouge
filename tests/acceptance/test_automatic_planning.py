@@ -268,6 +268,10 @@ def test_automatic_margin_is_not_discarded_by_the_manual_volume_objective(automa
     assert [parcel["id"] for parcel in saved["result"]["placements"]] == ["SMALL"]
     assert saved["result"]["metrics"]["margin_cents"] == 9_900
     assert saved["result"]["automatic"]["solver"]["search_truncated"] is False
+    decisions = {item["id"]: item for item in saved["result"]["decisions"]}
+    assert "effectivement calcules" in decisions["BIG"]["comparison"]
+    assert "Recette de transport" in decisions["BIG"]["comparison"]
+    assert "10000" in decisions["BIG"]["comparison"]
     manual = client.post("/api/plans", json=saved["request"])
     assert manual.status_code == 201, manual.text
     assert [parcel["id"] for parcel in manual.json()["result"]["placements"]] == ["BIG"]

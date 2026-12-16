@@ -37,7 +37,10 @@ permanent. Les onglets chargement, trajet, CO₂ et commandes sont conservés.
 
 | Capacité | Réalité et limite |
 |---|---|
-| Sélection robot/véhicule | Comparaison des profils de simulation persistés dans Fabric, pour une seule tournée. Pas une allocation simultanée de la flotte réelle. |
+| Sélection robot/véhicule | Mode historique une tournée, ou plusieurs unités distinctes explicitement déclarées comme simulation et associées aux profils Fabric existants. Pas un inventaire physique vérifié. |
+| Multi-camions | Jusqu'à 22 unités déclarées, tournées et chargements 3D distincts, colis affectés une seule fois ; recherche gloutonne bornée, sans optimum global garanti. |
+| Explication des exclusions | Tous les colis autorisés restent visibles sur la carte, statuts et motifs au clic ; les tracés ne passent que par les arrêts effectivement desservis. Comparaisons issues d'alternatives réellement calculées, sans LLM. |
+| SLA contractuel | Montant par colis : prix du transport × taux déclaré, conditions séparées. Contrat absent : « Contrat à renseigner », pas un plafond affiché comme montant exact. |
 | Circuit | Matrice routière Azure Maps, puis recherche OR-Tools ; aucun remplacement silencieux par des distances à vol d'oiseau. |
 | Chargement | Placement 3D, poids, préhension, fragilité, empilage et accessibilité au déchargement. Pas une certification physique du camion ou du bras. |
 | Retours | Déclarations persistantes, propriétaires isolés, propositions sur les arrêts déjà livrés, réserve de place et de charge. Pas de rendez-vous horaire garanti. |
@@ -56,8 +59,9 @@ de l'investigation, pas des compteurs temps réel à recopier dans le site.
 
 Points essentiels :
 
-- `Camions` ne décrit pas les capacités physiques, la motorisation, la batterie,
-  les coûts kilométriques ni la disponibilité nécessaire à une affectation réelle.
+- Les décomptes de flotte et les identifiants GPS/de tournées ne prouvent pas les
+  capacités physiques ni la disponibilité. Aucune correspondance qualifiée entre
+  camion métier et profil 3D n'a été établie ; aucune n'est déduite d'un nom `VAN-*`.
 - `TypologieClients` est rattachée à l'expéditeur (`ExpediteurId`), pas automatiquement
   au destinataire. Une typologie ne constitue ni une satisfaction mesurée ni un score de churn.
 - Les estimations tarifaires ne sont pas des coûts opérationnels mesurés.
@@ -90,11 +94,17 @@ Les engagements échus ou menacés et les reports restent prioritaires devant un
 optimisation financière. Un robot incapable de prendre un colis ne fait pas disparaître
 ce colis de la demande protégée utilisée pour comparer les ressources.
 
-En **période sensible** : promesses protégées, nombre livré, marge indicative,
-retours mutualisés, CO₂ comparable puis durée routière.
+La politique courante **`value-first-v1`** applique, dans les deux modes :
+contraintes bloquantes et engagements obligatoires, **valeur métier monétaire**,
+**kilomètres**, puis **CO₂** comparable. Durée, retours mutualisés, nombre et marge
+ne départagent qu'ensuite ; le nombre de colis ou la recette ne passent pas devant
+la valeur métier. La recherche reste bornée, sans optimum global garanti.
 
-En **période courante** : promesses protégées, marge indicative, nombre livré,
-retours mutualisés, CO₂ comparable puis durée routière.
+Compatibilité : l'ancienne API sans contexte client conserve `seasonal-v1`
+(nombre puis marge en sensible, marge puis nombre en courant, après les promesses).
+Le mode manuel et les plans archivés ne changent pas. La nouvelle interface exige
+explicitement `objective_policy: "value-first-v1"` : sans données qualifiées,
+l'API répond 422 au lieu d'inventer une valeur ou de changer silencieusement d'objectif.
 
 Le CO₂ n'est comparé qu'avec un profil disponible. Une donnée absente n'est pas
 un véhicule « zéro émission ». Cette hiérarchie est explicite et lexicographique :
@@ -112,6 +122,67 @@ Aucune exception automatique à +40 %, aucune remise à zéro par nouveau scéna
 
 Les exclusions d'engagements menacés restent bloquantes. La validation proposée
 est une approbation de simulation, pas une autorisation de circulation réelle.
+
+### Paramètres effectivement consommés et jeu client fictif déclaré
+
+| Paramètre | Utilisation réelle dans cet incrément |
+|---|---|
+| Échéance, date utile, prochaine présentation | Groupes de promesses protégées P1/P2 ; échéance et reports départagent selon la politique. |
+| Reports | Priorité anti-oubli P3 ; deux reports non retenus imposent un arbitrage. |
+| Recette transport, forfait véhicule | Marge indicative avant SLA, affichée mais non prioritaire devant la valeur métier. |
+| Taux contractuel SLA | Montant contractuel et exposition conditionnelle ; pas une probabilité de retard ni une perte attendue soustraite silencieusement de la marge. |
+| Disponibilité, avarie, préhension, poids, dimensions, fragilité, empilage | Contraintes d'admissibilité et de placement, pas une note de valeur client. |
+| Adresses/coordonnées, durées et distances Maps | Ordre et segments routiers ; kilomètres puis CO₂ à valeur égale, pas une certification de créneau ou d'accès routier. |
+| Retours autorisés et énergie renseignée | Collecte compatible, réserve physique et carbone conditionné à un profil connu. |
+| Clients fictifs, typologie, CA annuel et signal déclaré | Jeu synthétique explicitement autorisé et lié aux colis ; contrats + contribution de rétention HYP-F16/F17. |
+| Churn prédit, satisfaction mesurée, météo, politique, coût complet | Non qualifiés ; aucune contribution chiffrée, jamais un risque supposé nul. |
+
+Le classement est **lexicographique**, pas une addition de poids arbitraires. Les
+contributions et comparaisons portent sur des chargements complets effectivement
+calculés. Une alternative non explorée n'est pas déclarée impossible. Les traces
+3D conservent jusqu'à huit sélections distinctes observées ; leur absence ne prouve
+pas l'absence d'une autre solution.
+
+Le jeu **`demo-customers-v1`** déclare six clients fictifs et une correspondance
+exacte `parcel_id → customer_id` sur les 56 identifiants de démonstration.
+L'ordre du JSON ne définit pas ce rattachement. Les noms d'arrêts ne sont toujours
+pas assimilés à des comptes clients réels. Les autres lots ne sont pas enrichis
+automatiquement à la lecture de Fabric.
+
+Le score client, en euros de **valeur en jeu**, vaut :
+montants contractuels des colis + contribution de rétention.
+La rétention reprend la politique `2026-12-16.fleet.v1`, HYP-F16/F17 :
+`(CA annuel + coût d'acquisition) × 0,10` uniquement si le jeu signale le compte
+à risque ; acquisition 500 € entreprise / 40 € particulier. Elle est répartie
+sur tous les colis actifs du client, centimes conservés, sans redistribution
+sur le reliquat après chaque camion. Ce n'est **ni une probabilité de churn,
+ni une perte attendue, ni une satisfaction mesurée**. Aucun modèle n'est entraîné.
+La formule versionnée est autonome dans `app.demo_clients` ; l'image loading
+n'importe pas `r4t_fleet` et ne nécessite pas sa politique à l'exécution.
+
+Les nouveaux champs sont conservés dans le JSON du lot et les nouveaux plans,
+sans table ni GRANT supplémentaire. Un contrat absent reste une inconnue ;
+il ne devient pas un montant nul pour rendre le classement calculable.
+
+### Déclaration de flotte et persistance
+
+Le panneau « Plusieurs camions » permet d'ajouter des unités, d'éditer leur
+identifiant et de sélectionner un profil existant. Cette déclaration est enregistrée
+dans le JSON du plan ; elle ne crée aucun actif ni aucune disponibilité en base.
+Les profils identiques réutilisent un calcul, pas une identité de camion.
+
+À chaque étape, le moteur compare les prochains chargements possibles et choisit
+le gain marginal selon la politique existante. Il retire les colis affectés avant
+de calculer les tournées suivantes. Budget global : huit secondes, recherches de
+profils bornées et troncature signalée. Un camion peut rester sans affectation.
+Ce n'est pas le solveur inter-dépôts `r4t_fleet` : ses hypothèses de distances,
+retards, rétention et gabarit ne sont pas transplantées sur des clés sans lien métier.
+
+L'approbation réserve atomiquement l'union des colis et retours, dans les tables
+existantes. L'annulation autorisée les libère ; le chargement suit la séquence
+globale des camions. Les unités simulées ne sont pas des camions physiques réservés
+à l'échelle de toute l'entreprise. Un robot peut préparer plusieurs camions
+successivement, mais l'ordonnancement horaire des robots n'est pas calculé.
 
 ## 6. Où intervient chaque mécanisme ?
 
@@ -265,12 +336,17 @@ comparer des chargements incomplets ne démontre pas une réduction à service �
 |---|---|
 | `GET /api/planning/catalog` | Référentiel et état explicite des familles prédictives |
 | `POST /api/plans/automatic` avec `{}` ou politique explicite | Lire le lot canonique, calculer puis persister une proposition |
+| Même route avec `trucks: [{id, vehicle_profile_id}, …]` | Proposition multi-camions déclarés, sans prix ni capacités fournis par le navigateur |
+| `POST /api/plans/{id}/route?truck_id=…` | Tracé de la seule tournée sélectionnée, appartenant au plan autorisé |
 | `GET /api/returns` | Lire les retours du propriétaire pour le lot courant |
 | `POST /api/returns` | Déclarer un retour valide sur un arrêt du lot source |
 | `POST /api/plans/{id}/explanation` avec version | Demander une explication générative, sans rejouer une écriture métier |
 | API de plans manuels et transitions existantes | Compatibilité, budgets, approbation, chargement simulé et annulation |
 
 Les plans restent isolés par propriétaire et les écritures sont versionnées.
+La carte distingue les collectes retenues, les demandes non retenues avec leur
+motif archivé et les demandes courantes absentes du snapshot (« non évalué,
+recalcul nécessaire »). Relire les demandes ne réécrit pas le plan ni son circuit.
 Les sessions sont conservées en mémoire navigateur, sans jeton dans l'URL.
 Les routes documentées ici sont protégées ; la publication d'OpenAPI n'est pas nécessaire
 pour rendre l'API utilisable.
@@ -291,8 +367,16 @@ pour rendre l'API utilisable.
    L'explication est désactivée par défaut, côté serveur et interface.
    Ne définir `R4T_SIMULATION_GENERATIVE_EXPLANATION_ENABLED=1` qu'après accord explicite
    sur les droits et vérification effective de l'invocation depuis l'identité de production.
-5. Construire et déployer API et interface, puis vérifier un plan authentifié, sa relecture,
-   le tracé réel, les retours déclarés et l'explication. Une compilation locale ne prouve pas
+5. Pour cette mise à jour, les tables et droits existants sont réutilisés.
+   Exporter le **payload exact** du lot de démonstration existant vers un fichier UTF-8,
+   sans reformatage ni nouvelle ligne ajoutée ; puis générer le SQL avec
+   `python -m app.init_store --export-demo-clients --lot-json "<snapshot.json>" --lot-id "<id existant>"`.
+   L'export ne se connecte pas à la base. L'UPDATE vise uniquement ce lot et vérifie
+   l'ancien payload ; une modification concurrente provoque un échec explicite.
+   Appliquer avec l'identité de déploiement, relire les six clients et les 56 liens,
+   puis livrer la nouvelle API/interface. Aucun ancien plan n'est modifié.
+6. Construire et déployer API et interface, puis vérifier un plan authentifié, sa relecture,
+   le tracé réel, les retours déclarés et la désactivation générative convenue. Une compilation locale ne prouve pas
    le déploiement ni une autorisation cloud.
 
 La recette locale a obtenu une explication réelle du déploiement Foundry existant,

@@ -2,6 +2,8 @@
 from datetime import date, timedelta
 from uuid import uuid4
 
+from .demo_clients import enrich_demo_clients
+
 
 def demo_next_presentation(service_date: date) -> date:
     return next(day for offset in range(1, 15)
@@ -38,7 +40,7 @@ def simulation_lot(service_date: date, distinct: bool = False) -> dict:
         (2.3700, 48.8400), (2.3450, 48.8350), (2.3250, 48.8450),
         (2.3200, 48.8650), (2.3400, 48.8800),
     ]
-    return {
+    return enrich_demo_clients({
         "service_date": str(service_date), "parcels": parcels, "simulation": True,
         "next_presentation_date": str(next_date), "planning_source": "fictitious-calendar",
         "data_source": "generated",
@@ -49,4 +51,4 @@ def simulation_lot(service_date: date, distinct: bool = False) -> dict:
              "longitude": lon, "latitude": lat}
             for i, (lon, lat) in enumerate(coordinates)
         ],
-    }
+    })

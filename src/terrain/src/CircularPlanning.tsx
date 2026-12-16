@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { request, type DeclaredReturn, type Parcel, type RouteStop, type SimulationPlan } from "./api";
+import { ParcelBusinessDetails } from "./ClientScores";
 
 export function PlanningDecision({ plan, busy, explanationEnabled, onExplain }: {
   plan: SimulationPlan; busy: boolean; explanationEnabled: boolean;
@@ -7,7 +8,7 @@ export function PlanningDecision({ plan, busy, explanationEnabled, onExplain }: 
 }) {
   const automatic = plan.result.automatic;
   if (!automatic) return null;
-  return <section className="panel planning-decision" aria-label="Choix automatique">
+  return <><section className="panel planning-decision" aria-label="Choix automatique">
     <h3>{plan.result.robot.name} + {plan.result.vehicle.name}</h3>
     <p>Choisis ensemble · {automatic.returns.length} retour(s) proposé(s) sur les arrêts livrés
       {" · "}{new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(
@@ -48,7 +49,7 @@ export function PlanningDecision({ plan, busy, explanationEnabled, onExplain }: 
           <p>Le plan a évolué depuis cette explication. Demandez une nouvelle lecture si nécessaire.</p>}
       </div>}
     </details>
-  </section>;
+  </section><ParcelBusinessDetails plan={plan} /></>;
 }
 
 export function ReturnDeclaration({ disabled, onDeclared }: {

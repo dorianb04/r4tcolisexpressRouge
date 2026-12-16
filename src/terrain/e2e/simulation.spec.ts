@@ -73,7 +73,7 @@ test("prepare, approve, load and reload a persistent simulation", async ({ page 
   expect(plan.request.planning_source).toBe("fictitious-calendar");
   expect(plan.result.sla.scenario_ceiling_cents).toBe(1500);
   const slaMetric = page.locator(".metric").filter({ hasText: "Perte potentielle SLA" });
-  await expect(slaMetric).toContainText(/≤\s*15,00/);
+  await expect(slaMetric).toContainText("Non chiffrable");
   await expect(slaMetric).toContainText("Plafond prudent");
   expect(plan.result.metrics.stacked).toBeGreaterThan(0);
   expect(plan.result.metrics.selected).toBeGreaterThan(plan.result.metrics.floor_only_selected);
@@ -254,8 +254,8 @@ test("missing planning or rates never become an arbitrary delay or zero SLA", as
   await page.getByRole("button", { name: "Configurer l’enveloppe journalière" }).click();
   await expect(page.getByLabel("Plafond partagé de la journée")).toBeVisible();
   await page.locator(".sla-panel > summary").click();
-  await expect(page.locator(".sla-panel")).toContainText(/≤\s*20,00/);
-  await expect(page.locator(".sla-panel")).not.toContainText("Non chiffrable");
+  await expect(page.locator(".sla-panel")).not.toContainText("≤");
+  await expect(page.locator(".sla-panel")).toContainText("Non chiffrable");
   await expect(page.locator(".sla-panel")).toContainText("1 taux manquant");
   await expect(page.locator(".sla-panel")).toContainText("réclamation recevable");
   await expect(page.locator(".sla-panel")).toContainText("plafond 100 %");
@@ -265,7 +265,7 @@ test("missing planning or rates never become an arbitrary delay or zero SLA", as
   await page.reload();
   await expect(page.getByRole("button", { name: "Approuver la simulation" })).toBeDisabled();
   await expect(page.locator(".metric").filter({ hasText: "Perte potentielle SLA" }))
-    .toContainText(/≤\s*20,00/);
+    .toContainText("Non chiffrable");
 });
 
 test("route tab preserves client order and makes missing Maps access explicit", async ({ page }) => {

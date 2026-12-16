@@ -75,9 +75,22 @@ def default_planning_catalog() -> PlanningCatalog:
     )
 
 
+class DeclaredTruck(Model):
+    id: Identifier
+    vehicle_profile_id: Identifier
+
+
 class AutomaticPlanRequest(Model):
     depot_id: Identifier = "DEPOT-SIM"
     mode: Literal["normal", "sensitive"] | None = None
+    trucks: Annotated[list[DeclaredTruck], Field(min_length=1, max_length=22)] | None = None
+    objective_policy: Literal["value-first-v1"] | None = None
+
+    @model_validator(mode="after")
+    def unique_trucks(self):
+        if self.trucks and len({truck.id for truck in self.trucks}) != len(self.trucks):
+            raise ValueError("Chaque camion declare doit avoir un identifiant distinct.")
+        return self
 
 
 class ReturnDeclaration(Model):
