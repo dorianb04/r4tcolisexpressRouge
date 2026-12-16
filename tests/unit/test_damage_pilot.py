@@ -15,6 +15,7 @@ from r4t_ai.damage_pilot import (
     Observation,
     PilotProofs,
     PilotSql,
+    VisionAssessment,
     VisionUnavailable,
     assess_parcel,
 )
@@ -31,21 +32,35 @@ def test_synthetic_fixture_images_are_reproducible_distinct_and_have_no_exif():
 
 
 @pytest.mark.parametrize("observed", ["crushed", "unusable"])
-def test_advisory_vision_sends_private_bytes_and_returns_only_validated_observation(observed):
+def test_advisory_vision_sends_private_bytes_and_returns_model_observation_and_comment(observed):
     client = Mock()
+    comment = "Le coin supérieur droit présente un pli marqué sur la photo."
     client.request.return_value = {"status": "completed", "output": [{
         "type": "message", "content": [{
-            "type": "output_text", "text": json.dumps({"observation": observed}),
+            "type": "output_text", "text": json.dumps({"observation": observed, "comment": comment}),
         }],
     }]}
     vision = DamageVision(client, "https://sandbox.openai.azure.com", "llm")
-    assert vision.assess(b"synthetic-image") == Observation(observed)
+    assert vision.assess(b"synthetic-image") == VisionAssessment(Observation(observed), comment)
     payload = client.request.call_args.kwargs["json"]
     assert payload["store"] is False
     assert payload["input"][0]["content"][0]["image_url"] == (
         "data:image/jpeg;base64,c3ludGhldGljLWltYWdl"
     )
     assert "tools" not in payload
+
+
+@pytest.mark.parametrize("comment", ["", "  ", None, 42, "a" * 501])
+def test_vision_rejects_missing_or_invalid_comment_instead_of_using_a_template(comment):
+    client = Mock()
+    client.request.return_value = {"status": "completed", "output": [{
+        "type": "message", "content": [{
+            "type": "output_text",
+            "text": json.dumps({"observation": "none_visible", "comment": comment}),
+        }],
+    }]}
+    with pytest.raises(VisionUnavailable):
+        DamageVision(client, "https://sandbox.openai.azure.com", "llm").assess(b"synthetic")
 
 
 @pytest.mark.parametrize("response", [
@@ -55,6 +70,12 @@ def test_advisory_vision_sends_private_bytes_and_returns_only_validated_observat
     ]}]},
     {"status": "completed", "output": [{"type": "message", "content": [
         {"type": "output_text", "text": '{"observation":"release_parcel"}'},
+    ]}]},
+    {"status": "completed", "output": [{"type": "message", "content": [
+        {"type": "output_text", "text": '{"observation":"none_visible"}'},
+    ]}]},
+    {"status": "completed", "output": [{"type": "message", "content": [
+        {"type": "output_text", "text": '{"observation":"release_parcel","comment":"Sortir."}'},
     ]}]},
 ])
 def test_vision_abstains_on_unusable_or_out_of_contract_response(response):
