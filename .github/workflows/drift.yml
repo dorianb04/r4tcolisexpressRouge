@@ -45,6 +45,7 @@ jobs:
           resource-group-name: ${{ vars.RESOURCE_GROUP_NAME }}
           name-suffix: ${{ vars.NAME_SUFFIX }}
           fabric-capacity-name: ${{ vars.FABRIC_CAPACITY_NAME }}
+          fabric-skip-capacity-state-validation: ${{ vars.FABRIC_SKIP_CAPACITY_STATE_VALIDATION }}
           import-existing-fabric-capacity: ${{ vars.IMPORT_EXISTING_FABRIC_CAPACITY }}
           existing-fabric-capacity-id: ${{ vars.EXISTING_FABRIC_CAPACITY_ID }}
           existing-fabric-workspace-id: ${{ vars.EXISTING_FABRIC_WORKSPACE_ID }}
