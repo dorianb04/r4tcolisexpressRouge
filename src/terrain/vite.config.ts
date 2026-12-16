@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   optimizeDeps: { include: ["azure-maps-control"] },
   server: {
-    proxy: { "/api": "http://127.0.0.1:8000" },
+    proxy: { "/api": { target: "http://127.0.0.1:8000", changeOrigin: false } },
   },
   build: { sourcemap: false },
 });

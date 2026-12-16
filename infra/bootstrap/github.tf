@@ -15,23 +15,25 @@ locals {
   config_variables = {
     for env, config in var.environments : env => {
       for name, value in {
-        NAME_SUFFIX                     = config.name_suffix
-        FABRIC_CAPACITY_NAME            = config.fabric_capacity_name != "" ? config.fabric_capacity_name : (config.name_suffix == "" ? "" : format("fc%s%s%s%s%s", env, var.region, var.domain, var.workload, config.name_suffix))
-        IMPORT_EXISTING_FABRIC_CAPACITY = config.name_suffix == "" ? "" : "true"
-        EXISTING_FABRIC_CAPACITY_ID     = config.existing_fabric_capacity_id
-        EXISTING_FABRIC_WORKSPACE_ID    = config.existing_fabric_workspace_id
-        EXISTING_FABRIC_SQL_DATABASE_ID = config.existing_fabric_sql_database_id
-        API_AUTH_AUDIENCE               = config.api_auth_audience
-        APIM_ENABLED                    = tostring(config.apim_enabled)
-        FABRIC_REGISTRY_BACKEND_URL     = config.fabric_registry_backend_url
-        FABRIC_REGISTRY_PUBLISHABLE_KEY = config.fabric_registry_publishable_key
-        PARCEL_ENABLED                  = tostring(config.parcel_enabled)
-        PARCEL_PASSWORD_AUTH            = tostring(config.parcel_password_auth)
-        PARCEL_AUTH_AUDIENCE            = config.parcel_auth_audience
-        PARCEL_PORTAL_CLIENT_ID         = config.parcel_portal_client_id
-        PARCEL_DELAY_MINUTES            = tostring(config.parcel_delay_minutes)
-        PARCEL_EVENTHUB_NAMESPACE       = config.parcel_eventhub_namespace
-        PARCEL_EVENTHUB_NAME            = config.parcel_eventhub_name
+        NAME_SUFFIX                           = config.name_suffix
+        FABRIC_CAPACITY_NAME                  = config.fabric_capacity_name != "" ? config.fabric_capacity_name : (config.name_suffix == "" ? "" : format("fc%s%s%s%s%s", env, var.region, var.domain, var.workload, config.name_suffix))
+        IMPORT_EXISTING_FABRIC_CAPACITY       = config.name_suffix == "" ? "" : "true"
+        EXISTING_FABRIC_CAPACITY_ID           = config.existing_fabric_capacity_id
+        EXISTING_FABRIC_WORKSPACE_ID          = config.existing_fabric_workspace_id
+        EXISTING_FABRIC_SQL_DATABASE_ID       = config.existing_fabric_sql_database_id
+        FABRIC_SKIP_CAPACITY_STATE_VALIDATION = tostring(config.fabric_skip_capacity_state_validation)
+        API_AUTH_AUDIENCE                     = config.api_auth_audience
+        APIM_ENABLED                          = tostring(config.apim_enabled)
+        FABRIC_REGISTRY_BACKEND_URL           = config.fabric_registry_backend_url
+        FABRIC_REGISTRY_PUBLISHABLE_KEY       = config.fabric_registry_publishable_key
+        PARCEL_ENABLED                        = tostring(config.parcel_enabled)
+        PARCEL_PASSWORD_AUTH                  = tostring(config.parcel_password_auth)
+        PARCEL_PASSWORD_MIRRORING_EXCLUDED    = tostring(config.parcel_password_mirroring_excluded)
+        PARCEL_AUTH_AUDIENCE                  = config.parcel_auth_audience
+        PARCEL_PORTAL_CLIENT_ID               = config.parcel_portal_client_id
+        PARCEL_DELAY_MINUTES                  = tostring(config.parcel_delay_minutes)
+        PARCEL_EVENTHUB_NAMESPACE             = config.parcel_eventhub_namespace
+        PARCEL_EVENTHUB_NAME                  = config.parcel_eventhub_name
       } : name => value if value != ""
     }
   }

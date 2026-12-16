@@ -8,8 +8,20 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from mobility.maps import azure_headers, route
+from parcel_core.access import get_parcel
 from parcel_core.app import Caller, Database, create_app
-from parcel_core.database import Outbox, Position, Proposal, Route, now
+from parcel_core.database import (
+    Constraint,
+    ExceptionCase,
+    Outbox,
+    Parcel,
+    ParcelEvent,
+    Position,
+    Proposal,
+    Route,
+    Transfer,
+    now,
+)
 
 
 class RouteRequest(BaseModel):
@@ -80,12 +92,31 @@ def build_app(settings=None, engine=None):
     @app.get("/mobility/fleet")
     def fleet(principal: Caller, session: Database):
         principal.require("Tour", "Support", "Worker")
+        parcels = session.scalars(select(Parcel)).all()
+        pending = session.scalars(select(Transfer).where(Transfer.received_at.is_(None))).all()
+        blocked = set(session.scalars(select(Constraint.parcel_id).where(Constraint.active.is_(True))))
+        returning = set(session.scalars(select(ParcelEvent.parcel_id).where(
+            ParcelEvent.action == "return-approved",
+        )))
+        cases = session.scalars(select(ExceptionCase).where(ExceptionCase.status != "Résolu")).all()
         result = []
         for item in session.scalars(select(Route)):
             position = session.scalar(
                 select(Position).where(Position.tour == item.id).order_by(Position.sequence.desc())
             )
-            fresh = position and now() - position.occurred_at <= timedelta(minutes=2)
+            fresh = position and timedelta(0) <= now() - position.occurred_at <= timedelta(minutes=2)
+            waiting = {transfer.parcel_id for transfer in pending if transfer.tour == item.id}
+            assigned = [
+                parcel for parcel in parcels
+                if parcel.tour == item.id or parcel.last_tour == item.id or parcel.id in waiting
+            ]
+            assigned_ids = {parcel.id for parcel in assigned}
+            remaining = [
+                parcel for parcel in assigned
+                if (parcel.tour == item.id and parcel.stage == "Acheminement"
+                    or parcel.id in waiting)
+                and parcel.id not in blocked and parcel.id not in returning
+            ]
             result.append(
                 {
                     "tour": item.id,
@@ -99,6 +130,37 @@ def build_app(settings=None, engine=None):
                     "status": "GPS simulé" if fresh else "Position indisponible",
                     "delay_seconds": item.delay_seconds,
                     "version": item.version,
+                    "completed": item.completed_at is not None,
+                    "route_state": (
+                        "Trajet terminé" if item.completed_at else "À démarrer" if not item.started_at
+                        else "À l'arrêt — incident simulé"
+                        if item.hold_until and item.hold_until > now() else "En route"
+                    ),
+                    "progress_percent": round(
+                        min(100, max(0, item.progress_seconds / item.duration_seconds * 100)), 1
+                    ) if item.duration_seconds > 0 else None,
+                    "counts": {
+                        "assigned": len(assigned),
+                        "onboard": sum(parcel.tour == item.id for parcel in assigned),
+                        "to_load": len(waiting),
+                        "remaining": len(remaining),
+                        "delivered": sum(
+                            parcel.stage == "Livré" and parcel.last_tour == item.id
+                            for parcel in assigned
+                        ),
+                        "blocked": len(assigned_ids & blocked),
+                        "returns": sum(
+                            parcel.stage == "Retourné" or parcel.id in returning
+                            for parcel in assigned
+                        ),
+                        "late": sum(
+                            bool(fresh and parcel.reference_eta and parcel.tour == item.id
+                                 and (position.eta - parcel.reference_eta).total_seconds()
+                                 > app.state.settings.delay_minutes * 60)
+                            for parcel in assigned
+                        ),
+                        "open_cases": sum(case.parcel_id in assigned_ids for case in cases),
+                    },
                 }
             )
         return result
@@ -244,21 +306,31 @@ def build_app(settings=None, engine=None):
     @app.get("/mobility/maps-token")
     def maps_token(request: Request, principal: Caller):
         principal.require("Tour", "Support")
-        settings = request.app.state.settings
-        if settings.maps_mode == "fixture":
-            raise HTTPException(503, "Fond Azure Maps absent en mode fixture locale")
-        if not settings.maps_client_id:
-            raise HTTPException(503, "Azure Maps non configuré")
-        token = azure_headers(settings.maps_client_id)["Authorization"][7:]
-        from fastapi.responses import JSONResponse
+        return authorize_map(request.app.state.settings)
 
-        return JSONResponse(
-            {"token": token, "client_id": settings.maps_client_id},
-            headers={"Cache-Control": "no-store"},
-        )
+    @app.get("/mobility/parcels/{parcel_id}/maps-token")
+    def parcel_maps_token(
+        parcel_id: str, request: Request, principal: Caller, session: Database
+    ):
+        principal.require("Client", "Sender")
+        parcel = get_parcel(session, principal, parcel_id)
+        if parcel.stage != "Acheminement" or not parcel.tour or not parcel.truck:
+            raise HTTPException(409, "Carte de livraison disponible pendant l'acheminement")
+        return authorize_map(request.app.state.settings)
 
     return app
 
+
+def authorize_map(settings):
+    if not settings.maps_client_id:
+        raise HTTPException(503, "Azure Maps non configuré")
+    token = azure_headers(settings.maps_client_id)["Authorization"][7:]
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(
+        {"token": token, "client_id": settings.maps_client_id},
+        headers={"Cache-Control": "no-store"},
+    )
 
 def factory():
     return build_app()

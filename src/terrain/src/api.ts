@@ -8,6 +8,7 @@ export interface Config {
   policy_version: string;
   orders_source?: "generated" | "fabric";
   maps_client_id?: string;
+  local_profile_switcher?: boolean;
 }
 export interface Robot {
   id: string; name: string; max_kg: number; max_side_cm: number; fragile: boolean;
@@ -148,6 +149,15 @@ export function signedIn(): boolean {
 export async function passwordSignIn(username: string, password: string): Promise<void> {
   const value = await request<{ access_token: string; token_type: string }>(
     "/api/identity/login", { username, password }, false);
+  if (!value.access_token || value.token_type !== "Bearer") {
+    throw new Error("Session de démonstration invalide.");
+  }
+  temporarySession = value.access_token;
+}
+
+export async function workshopSignIn(): Promise<void> {
+  const value = await request<{ access_token: string; token_type: string }>(
+    "/api/identity/workshop", {}, false);
   if (!value.access_token || value.token_type !== "Bearer") {
     throw new Error("Session de démonstration invalide.");
   }

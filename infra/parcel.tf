@@ -50,7 +50,7 @@ variable "parcel_migration_command" {
   type        = string
   default     = "migrate"
   validation {
-    condition     = contains(["migrate", "seed", "import-existing", "rotate-accounts"], var.parcel_migration_command)
+    condition     = contains(["prepare-auth-schema", "migrate", "seed", "import-existing", "rotate-accounts"], var.parcel_migration_command)
     error_message = "Unsupported data job command."
   }
 }
@@ -135,6 +135,14 @@ resource "azurerm_role_assignment" "operations_proofs" {
   principal_type       = "ServicePrincipal"
 }
 
+resource "azurerm_role_assignment" "operations_vision" {
+  count                = var.parcel_enabled ? 1 : 0
+  scope                = azurerm_cognitive_account.foundry.id
+  role_definition_name = "Cognitive Services OpenAI User"
+  principal_id         = azurerm_user_assigned_identity.parcel["operations"].principal_id
+  principal_type       = "ServicePrincipal"
+}
+
 resource "azurerm_role_assignment" "migrator_maps" {
   count                = var.parcel_enabled ? 1 : 0
   scope                = azurerm_maps_account.this.id
@@ -210,7 +218,9 @@ resource "azurerm_container_app" "parcel" {
       dynamic "env" {
         for_each = merge(local.parcel_env,
           each.key == "operations" ? {
-            PROOFS_BLOB_ENDPOINT = azurerm_storage_account.proofs.primary_blob_endpoint
+            PROOFS_BLOB_ENDPOINT          = azurerm_storage_account.proofs.primary_blob_endpoint
+            R4T_DAMAGE_FOUNDRY_ENDPOINT   = "https://${azurerm_cognitive_account.foundry.custom_subdomain_name}.openai.azure.com"
+            R4T_DAMAGE_FOUNDRY_DEPLOYMENT = "llm"
           } : {},
           each.key == "mobility" ? {
             AZURE_MAPS_CLIENT_ID = azurerm_maps_account.this.x_ms_client_id
@@ -241,7 +251,11 @@ resource "azurerm_container_app" "parcel" {
       error_message = "Parcel services require shared APIM and either Entra registrations or explicit dev password authentication."
     }
   }
-  depends_on = [azurerm_role_assignment.parcel_acr, azurerm_role_assignment.password_reader]
+  depends_on = [
+    azurerm_role_assignment.parcel_acr,
+    azurerm_role_assignment.password_reader,
+    azurerm_role_assignment.operations_vision,
+  ]
 }
 
 resource "azurerm_container_app_job" "migrator" {
@@ -294,11 +308,13 @@ resource "azurerm_container_app_job" "migrator" {
       }
       dynamic "env" {
         for_each = merge(local.parcel_env, {
-          AZURE_MAPS_CLIENT_ID = azurerm_maps_account.this.x_ms_client_id
-          R4T_DEMO_BINDINGS    = jsonencode(var.parcel_demo_bindings)
+          AZURE_MAPS_CLIENT_ID            = azurerm_maps_account.this.x_ms_client_id
+          R4T_DEMO_BINDINGS               = jsonencode(var.parcel_demo_bindings)
+          R4T_PASSWORD_MIRRORING_EXCLUDED = tostring(var.parcel_password_mirroring_excluded)
           R4T_SQL_CLIENT_IDS = jsonencode(merge(
             { for key, identity in azurerm_user_assigned_identity.parcel : key => identity.client_id },
-            { for key in ["simulator", "collector"] : key => azurerm_user_assigned_identity.workload[key].client_id }
+            { for key in ["simulator", "collector"] : key => azurerm_user_assigned_identity.workload[key].client_id },
+            var.loading_enabled ? { loading = azurerm_user_assigned_identity.loading[0].client_id } : {}
           ))
         })
         content {
