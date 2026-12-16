@@ -270,9 +270,9 @@ Le plan ciblé suivant est sans changement ; `/healthz` répond 200, les dix
 contrôles anonymes/forgés des routes IA via APIM et ACA donnent 401, et
 `/readyz` reste 503 faute de prérequis métier validés.
 Les incréments uniquement locaux d'autres branches ne sont pas
-inclus implicitement dans ces images. L'exclusion de réplication des tables
-d'authentification reste à vérifier ; le retour des droits ARM/ACR ne l'atteste
-pas et ne justifie pas de passer ce verrou à `true`.
+inclus implicitement dans ces images. Le retour des droits ARM/ACR ne démontre
+pas à lui seul l'exclusion de réplication des tables d'authentification et ne
+justifie pas de passer ce verrou à `true`.
 
 **Aucun `terraform apply`, aucune création de table ou de compte dans Fabric
 n'a été exécuté pour cette release.** Le contrôle SQL en lecture seule a confirmé
@@ -300,6 +300,18 @@ Prérequis de reprise :
    Vérifier ensuite les connexions réelles, les périmètres, la readiness, le
    contrôle photo, les tuiles Azure Maps et les positions GPS avant d'annoncer
    le cloud opérationnel.
+
+**Contrôle OneLake du 16 décembre 2026 :** les trois tables
+`dbo.r4t_login_account`, `dbo.r4t_login_credential` et `dbo.r4t_login_session`
+ont été créées vides, sans compte, empreinte ni session. L'opérateur a confirmé
+avoir appliqué leur désélection dans Fabric. Après un `refreshMetadata` officiel
+réussi, la lecture TDS de l'endpoint analytique `R4TColisExpress`, avec
+`VIEW DEFINITION`, confirme **zéro table d'authentification**, **38 tables métier**
+dont les **19 tables consolidées**, et les **4 302 colis historiques** conservés.
+Les trois tables sources existent toujours et sont vides.
+Cette vérification étaye `parcel_password_mirroring_excluded=true` dans les
+entrées de la release correspondante ; elle n'active ni les comptes ni la CD.
+Refaire le contrôle après toute modification de sélection ou restauration.
 
 Le portail local reste distinct : `python tools\run_parcel_demo.py --port 8096`.
 Le contrôle navigateur a constaté des réponses 403 sur les jeux de tuiles
