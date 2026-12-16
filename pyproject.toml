@@ -9,6 +9,9 @@ description = "Grounded and governed AI services for R4T Colis Express"
 requires-python = ">=3.12"
 dynamic = ["dependencies"]
 
+[project.optional-dependencies]
+damage-pilot = ["mssql-python>=1.0,<2", "Pillow>=11.3,<13"]
+
 [project.scripts]
 r4t-ai = "r4t_ai.cli:main"
 
