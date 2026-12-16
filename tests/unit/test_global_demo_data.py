@@ -89,6 +89,24 @@ def test_global_seed_receipt_permissions_and_client_projection(dataset):
         assert detail["delay_claim"]["available"]
 
 
+def test_customer_recall_keeps_reminder_without_internal_constraint_notes(dataset):
+    engine, settings = dataset
+    seed_global(engine, settings)
+    with TestClient(tracking_app(settings, engine)) as client:
+        for actor in ("client", "expediteur"):
+            headers = {"Authorization": "Bearer " + demo_token(settings, actor)}
+            detail = client.get("/tracking/parcels/GLOBAL-010", headers=headers).json()
+            assert detail["blocked"] and detail["constraints"] == []
+            assert any(case["kind"] == "Rappel" for case in detail["exceptions"])
+            assert all(
+                parcel["constraints"] == []
+                for parcel in client.get("/tracking/parcels", headers=headers).json()
+            )
+        headers = {"Authorization": "Bearer " + demo_token(settings, "support")}
+        internal = client.get("/tracking/parcels/GLOBAL-010", headers=headers).json()
+        assert "SYNTHETIQUE" in internal["constraints"][0]["reason"]
+
+
 def test_global_seed_refuses_reserved_references_without_ownership(dataset):
     engine, settings = dataset
     with sessions_for(engine)() as session:

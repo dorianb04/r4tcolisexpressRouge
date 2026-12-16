@@ -566,7 +566,9 @@ async function detail(id, preserveForm = false) {
     ["Garde confirmée", parcel.holder || "Information restreinte"],
   ]) { const fact = node("div"); fact.append(node("dt", label), node("dd", value)); facts.append(fact); }
   information.append(facts);
-  for (const constraint of parcel.constraints) target.append(node("p", `${constraint.reference} · ${constraint.reason}`, "alert"));
+  if (!identity.roles.some(role => ["Client", "Sender"].includes(role))) {
+    for (const constraint of parcel.constraints) target.append(node("p", `${constraint.reference} · ${constraint.reason}`, "alert"));
+  }
   for (const exception of parcel.exceptions) target.append(node("p", `${exception.kind} · ${exception.status} · ${exception.next_action}`, "alert"));
   const timeline = node("div", undefined, "timeline");
   for (const event of parcel.events) {

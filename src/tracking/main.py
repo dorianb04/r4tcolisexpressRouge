@@ -21,7 +21,7 @@ from parcel_core.database import (
 from parcel_core.journey import STAGE_INDEX, STAGES, delay_basis, progress, receipt_destination
 
 
-def describe(session, parcel):
+def describe(session, parcel, *, public=False):
     constraints = session.scalars(
         select(Constraint).where(Constraint.parcel_id == parcel.id, Constraint.active == true())
     ).all()
@@ -68,7 +68,7 @@ def describe(session, parcel):
         )
         if fresh and parcel.reference_eta
         else None,
-        "constraints": [{"reference": c.id, "reason": c.reason} for c in constraints],
+        "constraints": [] if public else [{"reference": c.id, "reason": c.reason} for c in constraints],
         "exceptions": [
             {
                 "id": c.id,
@@ -94,7 +94,7 @@ def build_app(settings=None, engine=None):
     @app.get("/tracking/parcels")
     def parcels(principal: Caller, session: Database):
         return [
-            describe(session, p)
+            describe(session, p, public=bool(principal.roles.intersection({"Client", "Sender"})))
             for p in session.scalars(visible_parcels(session, principal).order_by(
                 (Parcel.stage == "À réconcilier").asc(), Parcel.id,
             ).limit(200))
@@ -103,8 +103,8 @@ def build_app(settings=None, engine=None):
     @app.get("/tracking/parcels/{parcel_id}")
     def parcel(parcel_id: str, principal: Caller, session: Database):
         entity = get_parcel(session, principal, parcel_id)
-        result = describe(session, entity)
         public = bool(principal.roles.intersection({"Client", "Sender"}))
+        result = describe(session, entity, public=public)
         titles = {
             "receive": "Réception confirmée",
             "inspect": "Contrôle effectué",
