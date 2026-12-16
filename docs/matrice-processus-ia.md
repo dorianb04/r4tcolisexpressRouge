@@ -1,8 +1,8 @@
 # R4T — Matrice des processus : impact, effort et réalisation
 
-> Revue du 16 décembre 2026 à 04 h 37 +01:00 (R4). Base `main` : `9d4f520e1f460653c33f55c6402dad0fa3559d67` ; incréments intégrés **localement** jusqu'à `61e2252`. Les constats cloud restent attribués au bilan de reprise, sans nouvelle lecture Azure ici. Photographie, pas suivi en temps réel ; ces incréments ne sont pas publiés sur GitHub.
+> Revue du 16 décembre 2026 à 04 h 58 +01:00 (R5). Base `main` : `9d4f520e1f460653c33f55c6402dad0fa3559d67` ; incréments intégrés **localement** jusqu'à `2c4b040`. Les constats cloud restent attribués au bilan de reprise, sans nouvelle lecture Azure ici. Photographie, pas suivi en temps réel ; ces incréments ne sont pas publiés sur GitHub.
 >
-> **15, 16 et 23 sont bleus après implémentation et recette locale bornées.** Pour 15, la clôture factuelle ne solde jamais l'indemnisation. Pour 16, un avis calculé n'est ni un accord financier ni un paiement. Pour 23, le comparateur reste fictif et local. **06 reste à recetter, 22 non démontré.**
+> **06, 15, 16 et 23 sont bleus après implémentation et recette locale bornées.** Pour 06, le rapprochement ne remplace ni mesure ni contrôle physique. Pour 15, la clôture factuelle ne solde jamais l'indemnisation. Pour 16, un avis calculé n'est ni un accord financier ni un paiement. Pour 23, le comparateur reste fictif et local. **22 reste non démontré.**
 >
 > Les **24 processus disposent désormais d'une spécification cible en brouillon**, avec règles et recette. Rédigé ne signifie ni approuvé ni implémenté.
 
@@ -30,7 +30,7 @@ Les quatre quadrants adaptent le principe d'une matrice marketing sans reprendre
 | **C** | Ambre | Code partiel ou gestes adjacents présents, mais processus métier à construire/recetter. Ne prouve pas qu'une session y travaille actuellement. |
 | **N** | Gris | Parcours métier augmenté non démontré dans le périmètre examiné. Peut être spécifié, exister en legacy ou bénéficier de primitives techniques adjacentes. Pas une preuve d'absence universelle. |
 
-**Bilan R4 : 0 parcours complet vérifié, 10 sous-parcours exercés, 1 partiel à recetter (06), 13 parcours non démontrés.** Ces nombres décrivent la preuve disponible, pas un pourcentage d'avancement. Les 24 fiches de spécification restent des brouillons à valider ; elles n'améliorent pas automatiquement la couleur de réalisation.
+**Bilan R5 : 0 parcours complet vérifié, 11 sous-parcours exercés, 0 partiel à recetter, 13 parcours non démontrés.** Ces nombres décrivent la preuve disponible, pas un pourcentage d'avancement. Les 24 fiches de spécification restent des brouillons à valider ; elles n'améliorent pas automatiquement la couleur de réalisation.
 
 Le niveau V ne signifie jamais « conformité obtenue », « prêt pour la production » ou « résultat économique démontré ». Les vérifications locales de tests rapportées par les autres sessions sont attribuées à ces sessions ; elles n'ont pas toutes été rejouées ici.
 
@@ -65,7 +65,7 @@ Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motif
 | 03 | Promesse de livraison réalisable | N · P2 | Pas de promesse commerciale calculée avant acceptation ; dépend de capacités et règles fiables. |
 | 04 | Commande et préparation de l'envoi | N | Création legacy fournie, mais pas de prise de commande IA démontrée. |
 | 05 | Planification des enlèvements | N | Pas de planificateur conjoint de collectes démontré ; une opération de garde n'en tient pas lieu. |
-| 06 | Réception et contrôle | **C** | Gestes manuels, photo et avis DamageVision soumis à confirmation ; pas de rapprochement exhaustif, mesures, quarantaine ou levée autoritative. |
+| 06 | Réception et contrôle | **V** | Rapprochement borné par manifeste figé et fenêtre, écarts et snapshot périmé exercés ; gestes manuels/photo conservés. Mesures et contrôles non déduits, aucune quarantaine ou levée autoritative. |
 | 07 | Tri et stockage | N | Pas de moteur de tri ni d'emplacements WMS démontré. |
 | 08 | Chargement des véhicules | V · P1 | Prototype 3D publié sur main ; écriture/relecture Fabric de simulation rapportée. Pas d'atelier déployé ni de commande robot/métier. |
 | 09 | Tournées et transferts | V | Transferts, simulation GPS/ETA et propositions testés localement ; pas d'optimisation multi-arrêts, de trajet Maps réel ni d'Eventhouse vérifiés. |
@@ -86,6 +86,19 @@ Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motif
 | 24 | SI, données et gouvernance | V | Socle partiel ; publication API IA rapportée par le bilan, readiness 503 historique. API métier non déployées, ARM/ACR 403, CD désactivée. Restauration non exercée. |
 
 ## Sources et niveau de preuve
+
+### R5 — Rapprochement réception intégré à 04 h 58
+
+- Commit enfant `a27af620` intégré en `de9bb41`, contrat Operations en `2c4b040`. **827 tests Python passent**, contrat compris ; 33 cas P06 nouveaux, Ruff ciblé et contrôle du diff passent.
+- GET/POST `/operations/receipts/manifests`, GET du détail et POST `/{manifest_id}/close` : attendus figés, dépôt et fenêtre explicites, rapprochement fondé uniquement sur les événements `receive` portant un dépôt inscrit par le serveur. L'historique ancien sans cette provenance reste non qualifié, jamais inféré de la position actuelle.
+- Recette navigateur rejouée ici sur les sources intégrées et une base SQLite fichier isolée : création du manifeste A/B, réceptions A/C dans la fenêtre, clôture par le bouton ; **A reçu, B absent, C inattendu**. Réception B ensuite autorisée : avertissement **INSTANTANÉ PÉRIMÉ** visible, rapprochement clôturé strictement inchangé.
+- Dépôt explicitement autorisé et tous les colis recontrôlés à chaque lecture/commande, refus global plutôt que résultat partiellement divulgué. Changement vers le profil Client vérifié ici : panneau masqué, détail interne effacé du DOM et route refusée.
+- Tables privées additives `r4t_receipt_manifest` (SELECT/INSERT/UPDATE Operations) et `r4t_receipt_command` (SELECT/INSERT Operations), audit et résultat transactionnels, versions et idempotence. Readiness Operations uniquement. Commande ciblée `prepare-receipt-schema` préparée en source, sans table de connexion ni compte. **Aucune migration ou permission appliquée dans le cloud.**
+- Fenêtre de sept jours, 200 attendus, 500 événements de rapprochement ouvert maximum ; liste paginée. Poids et contrôles restent explicitement inconnus ; absent ne signifie ni perdu ni indemnisable. Aucun mouvement, garde, quarantaine, levée de contrainte ou conformité créé par le manifeste.
+- Fixture intégrée arrêtée, processus enfant attribué puis arrêté explicitement et port 8116 libéré. Pas de build Docker, essai SQL Server/Fabric ou capture d'écran revendiqué.
+- P22 est délégué après cette recette, mais **reste N** tant qu'un cycle qualité n'est pas livré et exercé. Les primitives d'audit IA ne suffisent toujours pas.
+
+**R5 prévaut pour P06 ; R4 pour P16 et R3 pour P15/P23 restent des preuves datées.**
 
 ### R4 — Avis consultatif d'indemnité intégré à 04 h 37
 

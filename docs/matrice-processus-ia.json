@@ -1,7 +1,7 @@
 {
-  "snapshot": "2026-12-16T04:37:19+01:00",
+  "snapshot": "2026-12-16T04:58:00+01:00",
   "reviewed_main": "9d4f520e1f460653c33f55c6402dad0fa3559d67",
-  "reviewed_local": "61e225268a66831501cb4baaec5068890a5ea5cc",
+  "reviewed_local": "2c4b040273ac99b985fb6825a5c7334d587d69d4",
   "specifications": "specifications-metier/README.md",
   "targeted_updates": [
     {
@@ -48,6 +48,11 @@
       "source": "R4",
       "at": "2026-12-16T04:37:19+01:00",
       "processes": [16]
+    },
+    {
+      "source": "R5",
+      "at": "2026-12-16T04:58:00+01:00",
+      "processes": [6]
     }
   ],
   "semantics": {
@@ -63,7 +68,7 @@
     "recommendation": "Indépendante de la maturité ; contour violet ; P1 prochain candidat à valider ou consolider, P2 préparer ; aucun lancement automatique"
   },
   "view_notes": [
-    "06 : gestes et avis photo ≠ contrôle exhaustif. 15 : volet factuel ≠ décision financière. 22 : audit IA ≠ qualité métier.",
+    "06 : rapprochement exercé ≠ contrôle physique exhaustif. 15 : volet factuel ≠ décision financière. 22 : audit IA ≠ qualité métier.",
     "23 : tout gain réseau / CO2 reste une simulation à périmètre et facteurs explicites, jamais un bilan certifié.",
     "Le fond indique la preuve du parcours ; le contour une recommandation. Bleu reste partiel, souvent local.",
     "Impact et effort sont qualitatifs, sans durée ni gain mesuré. Aucun ordre quantitatif à l'intérieur d'un quadrant.",
@@ -124,11 +129,11 @@
       "id": 6,
       "name": "Réception et contrôle",
       "quadrant": "D",
-      "status": "C",
+      "status": "V",
       "priority": "",
       "reason": "",
-      "evidence": "R2 sur main 9d4f520 : garde et contrôle apparent manuels, preuve photo et avis DamageVision soumis à confirmation humaine. Pas de rapprochement exhaustif attendus/reçus, mesures, quarantaine ou levée autoritative. Un avis sur photo n'est pas une inspection physique automatisée. Processus métier partiel à recetter.",
-      "sources": "S3/S6/R1/R2"
+      "evidence": "R5 local de9bb41 + contrat 2c4b040 : manifeste dépôt/fenêtre figé, attendus/reçus/absents/inattendus, clôture immuable et péremption si réception tardive. 33 tests P06 inclus dans 827 tests repassés ici. Navigateur intégré : A/B attendus, A/C reçus ; B absent et C inattendu ; réception ultérieure B autorisée, snapshot inchangé et avertissement périmé. Accès dépôt explicites et tous colis recontrôlés, DOM privé effacé pour client. Mesures/contrôles restent inconnus, aucune conformité, quarantaine, levée ou garde déduite. Migration/grants préparés seulement, pas de cloud.",
+      "sources": "S3/S6/R1/R2/R5"
     },
     {
       "id": 7,
