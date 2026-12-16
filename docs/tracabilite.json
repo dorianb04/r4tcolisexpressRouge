@@ -27,18 +27,18 @@
     {
       "key": "fr_automated",
       "label": "Exigences FR reliées à au moins un critère automatisé",
-      "covered": 17,
+      "covered": 18,
       "total": 28,
-      "pct": 60.7,
+      "pct": 64.3,
       "target_pct": 80.0,
       "met": false
     },
     {
       "key": "fr_must_automated",
       "label": "dont exigences MUST reliées à un critère automatisé",
-      "covered": 12,
+      "covered": 13,
       "total": 20,
-      "pct": 60.0,
+      "pct": 65.0,
       "target_pct": null,
       "met": null
     },
@@ -54,9 +54,9 @@
     {
       "key": "golden_automated",
       "label": "Fil d'or (tranche 1) : exigences FR reliées à un critère automatisé",
-      "covered": 4,
+      "covered": 5,
       "total": 7,
-      "pct": 57.1,
+      "pct": 71.4,
       "target_pct": 100.0,
       "met": false
     },
@@ -72,18 +72,18 @@
     {
       "key": "dec_automated",
       "label": "Décisions DEC reliées à au moins un critère automatisé",
-      "covered": 10,
+      "covered": 11,
       "total": 14,
-      "pct": 71.4,
+      "pct": 78.6,
       "target_pct": 80.0,
       "met": false
     },
     {
       "key": "ac_automated",
       "label": "Critères d'acceptation automatisés (au moins un test relié)",
-      "covered": 21,
+      "covered": 22,
       "total": 35,
-      "pct": 60.0,
+      "pct": 62.9,
       "target_pct": null,
       "met": null
     }
@@ -122,6 +122,7 @@
         "FR-001",
         "FR-003",
         "FR-005",
+        "FR-006",
         "FR-022"
       ]
     },
@@ -433,7 +434,9 @@
         "AC-022",
         "AC-028"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-022"
+      ],
       "direct_tests": []
     },
     {
@@ -1532,9 +1535,18 @@
         "FR-006"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/unit/test_fleet_solver.py::test_ac022_no_tour_exceeds_capacity_and_unfit_parcel_is_reported",
+          "sources": [
+            "nom",
+            "docstring"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-023",
@@ -1860,7 +1872,9 @@
         "AC-022",
         "AC-028"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-022"
+      ],
       "direct_tests": []
     },
     {
@@ -3125,6 +3139,23 @@
           "id": "DEC-004",
           "sources": [
             "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_fleet_solver.py::test_ac022_no_tour_exceeds_capacity_and_unfit_parcel_is_reported",
+      "path": "tests/unit/test_fleet_solver.py",
+      "name": "test_ac022_no_tour_exceeds_capacity_and_unfit_parcel_is_reported",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-022",
+          "sources": [
+            "nom",
+            "docstring"
           ],
           "known": true
         }

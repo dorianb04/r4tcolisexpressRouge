@@ -14,13 +14,13 @@ Résultats des tests : non fournis, chaque test relié est « non exécuté » (
 | Indicateur | Valeur | Cible (GOAL-007) | Atteinte |
 |---|---|---|---|
 | Exigences FR reliées à au moins un critère (spécification) | 28 / 28 (100 %) | ≥ 80 % | ✅ |
-| Exigences FR reliées à au moins un critère automatisé | 17 / 28 (60,7 %) | ≥ 80 % | ❌ |
-| dont exigences MUST reliées à un critère automatisé | 12 / 20 (60 %) | — | — |
+| Exigences FR reliées à au moins un critère automatisé | 18 / 28 (64,3 %) | ≥ 80 % | ❌ |
+| dont exigences MUST reliées à un critère automatisé | 13 / 20 (65 %) | — | — |
 | Fil d'or (tranche 1) : exigences FR reliées à au moins un critère | 7 / 7 (100 %) | 100 % | ✅ |
-| Fil d'or (tranche 1) : exigences FR reliées à un critère automatisé | 4 / 7 (57,1 %) | 100 % | ❌ |
+| Fil d'or (tranche 1) : exigences FR reliées à un critère automatisé | 5 / 7 (71,4 %) | 100 % | ❌ |
 | Décisions DEC reliées à au moins un critère | 14 / 14 (100 %) | ≥ 80 % | ✅ |
-| Décisions DEC reliées à au moins un critère automatisé | 10 / 14 (71,4 %) | ≥ 80 % | ❌ |
-| Critères d'acceptation automatisés (au moins un test relié) | 21 / 35 (60 %) | — | — |
+| Décisions DEC reliées à au moins un critère automatisé | 11 / 14 (78,6 %) | ≥ 80 % | ❌ |
+| Critères d'acceptation automatisés (au moins un test relié) | 22 / 35 (62,9 %) | — | — |
 
 ## 2. Couverture par tranche
 
@@ -32,7 +32,7 @@ Aucune exigence ni décision : spécification, journal, critères d'acceptation,
 
 Fil d'or : GOAL-007 y vise 100 % des exigences reliées à un critère exécutable.
 
-Exigences reliées à un critère automatisé : 4 / 7.
+Exigences reliées à un critère automatisé : 5 / 7.
 
 Décisions : DEC-001, DEC-003 (détail en section 4).
 
@@ -41,7 +41,7 @@ Décisions : DEC-001, DEC-003 (détail en section 4).
 | FR-001 — Quand un colis est enlevé ou entre au dépôt, le système enregistre un événement de prise… | MUST | AC-002, AC-004, AC-028 | AC-002 : [`test_ac002_after_1700_on_friday_deemed_monday_and_due_thursday`](../tests/acceptance/test_contract_rules.py), [`test_ac002_pickup_after_1700_is_deemed_next_working_day_through_the_wiring`](../tests/unit/test_parcel_contract.py)<br>AC-004 : [`test_ac004_handover_at_exactly_1700_is_dated_the_same_day`](../tests/acceptance/test_contract_rules.py), [`test_ac004_pickup_at_exactly_1700_stays_on_the_same_day`](../tests/unit/test_parcel_contract.py) |
 | FR-003 — Le système calcule et conserve la date limite contractuelle de chaque colis pris en… | MUST | AC-001, AC-002, AC-003, AC-004, AC-005, AC-028 | AC-001 : [`test_ac001_small_parcel_150km_due_wednesday`](../tests/acceptance/test_contract_rules.py), [`test_ac001_deadline_is_computed_at_pickup_and_stored_end_of_paris_day_in_utc`](../tests/unit/test_parcel_contract.py)<br>AC-002 : [`test_ac002_after_1700_on_friday_deemed_monday_and_due_thursday`](../tests/acceptance/test_contract_rules.py), [`test_ac002_pickup_after_1700_is_deemed_next_working_day_through_the_wiring`](../tests/unit/test_parcel_contract.py)<br>AC-003 : [`test_ac003_christmas_and_weekend_are_not_working_days`](../tests/acceptance/test_contract_rules.py)<br>AC-004 : [`test_ac004_handover_at_exactly_1700_is_dated_the_same_day`](../tests/acceptance/test_contract_rules.py), [`test_ac004_pickup_at_exactly_1700_stays_on_the_same_day`](../tests/unit/test_parcel_contract.py)<br>AC-005 : [`test_ac005_big_parcel_due_6_january_2027`](../tests/acceptance/test_contract_rules.py), [`test_ac005_big_parcel_from_tours_to_lyon_gets_15_working_days`](../tests/unit/test_parcel_contract.py) |
 | FR-005 — Le système n'enregistre chaque événement qu'une seule fois, même s'il est reçu plusieurs… | MUST | AC-007 | AC-007 : [`test_incident_ingestion_is_idempotent_and_rejects_ambiguous_updates`](../tests/unit/test_parcel_process.py)<br>direct : [`test_command_replay_conflict_old_version_and_old_event`](../tests/unit/test_parcel_process.py) |
-| FR-006 — Le système propose des tournées faisables par entrepôt, en respectant la capacité du… | MUST | AC-022, AC-028 | — |
+| FR-006 — Le système propose des tournées faisables par entrepôt, en respectant la capacité du… | MUST | AC-022, AC-028 | AC-022 : [`test_ac022_no_tour_exceeds_capacity_and_unfit_parcel_is_reported`](../tests/unit/test_fleet_solver.py) |
 | FR-007 — Quand un chauffeur enregistre une tentative, le système exige un résultat structuré… | MUST | AC-008 | — |
 | FR-008 — Quand un chauffeur enregistre une tentative, le système exige au moins une preuve… | MUST | AC-008 | direct : [`test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof`](../tests/unit/test_parcel_process.py) |
 | FR-022 — Le système tient pour chaque colis un dossier de preuve : événements, preuves, décisions… | MUST | AC-009, AC-028 | AC-009 : [`test_ac009_validated_replanning_gives_each_recipient_a_new_date_and_a_full_trace`](../tests/acceptance/test_notifications.py) |
@@ -112,7 +112,7 @@ Exigences absentes du découpage en tranches.
 
 ## 3. Critères d'acceptation
 
-21 critère(s) automatisé(s) sur 35.
+22 critère(s) automatisé(s) sur 35.
 
 | Critère | Thème | Marqueurs | Couvre | Tests reliés (source du lien) |
 |---|---|---|---|---|
@@ -137,7 +137,7 @@ Exigences absentes du découpage en tranches.
 | AC-019 | Conformité et non-régression | — | FR-016, NFR-006 | [`test_ac019_no_notification_path_even_for_low_risk_real_address`](../tests/acceptance/test_ai_governance.py) (nom)<br>[`test_ac019_sender_outside_the_fictitious_domains_never_receives_a_notification`](../tests/acceptance/test_notifications.py) (nom) |
 | AC-020 | Conformité et non-régression | — | NFR-010 | — |
 | AC-021 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-002 | [`test_ac021_measured_dimensions_prevail_and_requalify_as_big`](../tests/acceptance/test_contract_rules.py) (nom) |
-| AC-022 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-006 | — |
+| AC-022 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-006 | [`test_ac022_no_tour_exceeds_capacity_and_unfit_parcel_is_reported`](../tests/unit/test_fleet_solver.py) (nom, docstring) |
 | AC-023 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-009 | [`test_ac023_absent_attempt_gives_at_least_two_options_and_the_choice_is_traced`](../tests/acceptance/test_notifications.py) (nom) |
 | AC-024 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-013 | [`test_ac024_forecast_after_deadline_is_at_risk_with_working_day_gap_and_proposal`](../tests/acceptance/test_contract_rules.py) (nom)<br>[`test_ac024_tower_sees_parcel_whose_forecast_exceeds_its_deadline`](../tests/unit/test_parcel_contract.py) (nom) |
 | AC-025 | Critères ajoutés le 15/12 (validés par l'équipe) | — | FR-015 | — |
@@ -183,7 +183,7 @@ Une décision est reliée aux critères des exigences qui la citent (colonne « 
 |---|---|---|---|
 | DEC-001 — Date limite contractuelle d'un colis | FR-001, FR-002, FR-003, FR-013, FR-023 | AC-001, AC-002, AC-003, AC-004, AC-005, AC-021, AC-024, AC-027, AC-028 | AC-001, AC-002, AC-003, AC-004, AC-005, AC-021, AC-024, AC-027<br>direct : [`test_first_receipt_journals_dec001_without_inventing_a_deadline`](../tests/unit/test_parcel_contract.py) |
 | DEC-002 — Montant de l'indemnité de retard | FR-020, FR-023 | AC-014, AC-015, AC-016, AC-017, AC-018, AC-027 | AC-014, AC-015, AC-016, AC-017, AC-018, AC-027 |
-| DEC-003 — Plan de tournée | FR-006 | AC-022, AC-028 | — |
+| DEC-003 — Plan de tournée | FR-006 | AC-022, AC-028 | AC-022 |
 | DEC-004 — Qualification d'un imprévu (type, gravité, zone) | FR-010, FR-011, FR-025 | AC-007, AC-009, AC-031, AC-034 | AC-007, AC-009<br>direct : [`test_incident_uses_distribution_not_uncalibrated_confidence`](../tests/unit/test_decisions.py), [`test_noul_confidence_is_max_p_with_inclusive_policy_thresholds`](../tests/unit/test_impact.py) |
 | DEC-005 — Replanification après un imprévu | FR-012 | AC-009, AC-028 | AC-009<br>direct : [`test_tour_always_requires_human_and_uses_only_supplied_optimizer_proposal`](../tests/unit/test_agents.py), [`test_optimizer_proposal_is_explained_not_applied`](../tests/unit/test_http.py) |
 | DEC-006 — Tri d'un message client (motif, urgence, menace d'escalade) | FR-017 | AC-011, AC-035 | — |
