@@ -119,6 +119,12 @@ il ne prétend pas détecter automatiquement tous les événements français.
 L'enveloppe supplémentaire du dépôt et de la journée reste partagée :
 +10 % en période courante, +25 % en période sensible, dans le plafond ouvert.
 Aucune exception automatique à +40 %, aucune remise à zéro par nouveau scénario.
+Son ouverture n'est plus obligatoire pour approuver une simulation : sans
+enveloppe renseignée, aucun budget fictif n'est créé et aucune autorisation
+financière réelle n'est accordée. Une enveloppe explicitement ouverte conserve
+ses contrôles cumulés ; l'annulation ne restitue que le supplément effectivement
+imputé lors de l'approbation. Réservations, rôle superviseur et gardes physiques
+restent obligatoires.
 
 Les exclusions d'engagements menacés restent bloquantes. La validation proposée
 est une approbation de simulation, pas une autorisation de circulation réelle.

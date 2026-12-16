@@ -447,13 +447,12 @@ def test_concurrent_distinct_plan_approvals_do_not_overbook(local, payload, same
                   for p in (first, second)) == ["approved", "proposed"]
 
 
-def test_unknown_daily_envelope_and_old_policy_cannot_be_executed(local, payload):
+def test_old_policy_cannot_be_executed_even_when_budget_is_optional(local, payload):
     client, store = local
     payload["depot_id"] = "NEW-DEPOT"
     proposed = client.post("/api/plans", json=payload).json()
     url = f"/api/plans/{proposed['id']}"
     assert proposed["execution"]["budget"] is None
-    assert client.post(url + "/approve", json={"version": 0}).status_code == 409
     budget = {"depot_id": "NEW-DEPOT", "service_date": "2026-12-24",
               "mode": "sensitive", "reference_cents": 20_000, "cap_cents": 5000}
     assert client.post("/api/budgets", json=budget).status_code == 201
@@ -465,6 +464,35 @@ def test_unknown_daily_envelope_and_old_policy_cannot_be_executed(local, payload
         conn.execute(update(plans).where(plans.c.id == proposed["id"]).values(
             payload=json.dumps(proposed)))
     assert "Anciennes regles" in client.post(url + "/approve", json={"version": 0}).text
+
+
+@pytest.mark.parametrize("extra", [0, 2000])
+def test_approval_without_envelope_reserves_parcels_without_creating_financial_authorization(
+        local, payload, extra):
+    client, store = local
+    payload.update(depot_id="OPTIONAL-BUDGET", additional_cost_cents=extra)
+    proposed = client.post("/api/plans", json=payload).json()
+    url = f"/api/plans/{proposed['id']}"
+    assert proposed["execution"]["budget"] is None
+    assert all(rule["status"] == "passed" for rule in proposed["execution"]["rule_checks"])
+    response = client.post(url + "/approve", json={"version": proposed["version"]})
+    assert response.status_code == 200, response.text
+    approved = response.json()
+    assert approved["execution"]["reserved"]
+    assert approved["budget_charge_cents"] == 0
+    assert store.daily_budget("OPTIONAL-BUDGET", date(2026, 12, 24)) is None
+    assert "sans autorisation financiere reelle" in approved["execution"]["rule_checks"][-1]["detail"]
+    other = client.post("/api/plans", json=payload).json()
+    assert client.post(f"/api/plans/{other['id']}/approve",
+                       json={"version": other["version"]}).status_code == 409
+    assert client.post("/api/budgets", json={
+        "depot_id": "OPTIONAL-BUDGET", "service_date": "2026-12-24",
+        "mode": "sensitive", "reference_cents": 20_000, "cap_cents": 5000,
+    }).status_code == 201
+    cancelled = client.post(url + "/cancel", json={"version": approved["version"]})
+    assert cancelled.status_code == 200, cancelled.text
+    assert not cancelled.json()["execution"]["reserved"]
+    assert store.daily_budget("OPTIONAL-BUDGET", date(2026, 12, 24))["committed_cents"] == 0
 
 
 def test_distinct_fictitious_receipts_do_not_reuse_parcel_identifiers(local):
