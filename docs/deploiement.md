@@ -4,6 +4,12 @@
 
 L'infrastructure cible est décrite en Terraform et déployée par GitHub Actions. Le bootstrap IA anticipé décrit ci-dessous constitue une exception temporaire : ses ressources doivent être importées dans l'état Terraform avant le premier déploiement global.
 
+**Lecture opérationnelle du 16/12 :** la chaîne CI/CD décrite ci-dessous est
+la cible, pas une preuve de mise en service. La CD est désactivée ; le backend
+canonique a déjà été repris (§ 5), et la release métier reste non déployée
+(§ 5.1). Pour un incident, suivre le § 5.2 avant toute commande d'adoption ou
+de bootstrap. Le bootstrap complet ne doit pas repartir d'un état vide.
+
 ## Vue d'ensemble
 
 ```mermaid
@@ -277,6 +283,118 @@ cartographique opérationnel**. L'avertissement persiste pendant les actualisati
 Ses raccourcis de profil ne sont jamais activés dans Azure. Une démonstration
 locale, même réussie, n'est pas une validation des identités managées ou du
 parcours cloud.
+
+### 5.2. Reprise après incident : conditions et ordre de contrôle
+
+**Conclusion du contrôle sur `9d4f520` : Terraform est valide hors cloud,
+mais une reconstruction rapide de bout en bout n'est pas démontrée.**
+Terraform 1.17.3 a initialisé les quatre racines sans backend, avec leurs
+fichiers de verrouillage en lecture seule ; `fmt -check`, `validate` et les
+38 tests à fournisseurs simulés passent (24 infrastructure, 10 bootstrap,
+3 accès IA, 1 accès métier). Aucun plan connecté ni restauration n'a été exécuté :
+la lecture ARM du groupe de ressources renvoie `AuthorizationFailed` (403)
+sous l'identité disponible. Ne pas changer d'identité pour contourner ce refus.
+
+Le détail de l'état repris (57 instances), du bootstrap minimal sauvegardé et
+du digest IA provient des preuves de déploiement consignées au
+[guide d'intégration IA](integration-api-ia.md#brancher-les-services-reels).
+Ces preuves historiques ne remplacent pas une nouvelle lecture du backend.
+Les protections ZRS, versions et suppression réversible de 30 jours décrites
+par `infra/bootstrap/main.tf` sont la configuration du bootstrap cible :
+leur présence sur le compte canonique actuel n'a pas été vérifiée ici.
+
+#### Dossier de reprise privé, distinct du dépôt public
+
+L'opérateur habilité doit pouvoir retrouver, même si le poste initial est perdu :
+
+- les coordonnées exactes du backend canonique (compte, groupe, conteneur,
+  tenant, souscription) et les clés de chaque état : `dev.tfstate`,
+  `dev-ai-access.tfstate`, `dev-parcel-access.tfstate` et `bootstrap.tfstate` ;
+- une sauvegarde protégée et datée de chaque état, avec sa lignée et son
+  numéro de série, les versions du blob disponibles et le moyen de rétablir
+  les droits de lecture/écriture et le bail de verrouillage ;
+- les paramètres réellement appliqués, pas seulement `dev.tfvars` :
+  suffixe conservé, régions, identifiants des ressources adoptées, administrateurs,
+  indicateurs d'activation, audiences, fédérations, consentements et droits SQL ;
+- le manifeste des images **par digest**, leur disponibilité dans l'ACR et la
+  correspondance avec le commit source. Conserver l'image IA publiée ; reconstruire
+  le migrateur et les portails mentionnés au § 5.1 avant la release métier ;
+- les points de restauration des données, les sauvegardes/exportations des
+  paramètres et définitions Fabric, les sources documentaires des agents/index,
+  et les éléments Key Vault nécessaires, sans exporter leurs valeurs en clair.
+
+Les états, plans binaires et paramètres privés peuvent contenir des mots de
+passe : ne jamais les commiter, les joindre à un ticket public ou les afficher
+dans les journaux. Le dépôt ne contient volontairement ni ces états ni un
+jeu complet de paramètres privés. Leur disponibilité hors du poste reste à
+attester par le propriétaire ; une copie locale seule ne suffit pas.
+
+#### Incident applicatif ou perte du poste, ressources encore présentes
+
+1. Maintenir la CD désactivée et arrêter les opérations concurrentes avant la
+   reprise. Nommer un seul opérateur. Rétablir ses droits autorisés (Azure,
+   données du stockage d'état, Entra et Fabric), puis vérifier la capacité
+   Fabric active. Un 403 n'est pas la preuve qu'une ressource a disparu.
+2. Cloner le commit approuvé et utiliser Terraform 1.17.3 et les fichiers
+   `.terraform.lock.hcl` versionnés. Reconnecter chaque racine à **son état
+   existant** ; ne pas réexécuter le bootstrap ou les imports avec un état vide.
+   Une migration vers le stockage CI/CD cible est une opération distincte,
+   après sauvegarde et contrôle des états source/destination.
+3. Vérifier la clé, la lignée, le numéro de série et les adresses de ressources.
+   Exemple PowerShell pour la seule racine applicative, une fois les variables
+   ci-dessous définies vers des fichiers privés protégés et relus :
+
+   ```powershell
+   # R4T_BACKEND_FILE : configuration du backend canonique approuvé.
+   # R4T_RESTORE_VARS : paramètres appliqués, dont component_images par digest.
+   # R4T_PRIVATE_DIR : dossier privé protégé, hors dépôt.
+   terraform -chdir=infra init -reconfigure -lockfile=readonly -backend-config="$env:R4T_BACKEND_FILE" -backend-config="key=dev.tfstate"
+   terraform -chdir=infra state list
+   terraform -chdir=infra plan -var-file=environments/dev.tfvars -var-file="$env:R4T_RESTORE_VARS" -out="$env:R4T_PRIVATE_DIR\reprise.tfplan"
+   ```
+
+   Ne pas employer `-lock=false`, pousser l'ancien état local par-dessus le
+   canonique, ni forcer la libération d'un bail sans prouver qu'il est orphelin.
+   Les plans préparés avant l'incident sont à jeter et à régénérer.
+4. Faire relire le nouveau plan avant toute application. Arrêter en cas de
+   suppression/remplacement inattendu, de perte d'identité, de retour aux images
+   provisoires ou de modification non prévue d'Eventstream/KQL/carte.
+   Les écarts globaux déjà documentés au § 5 ne sont pas approuvés par cette
+   procédure. Un plan ciblé ne prouve pas l'absence de dérive globale.
+5. Si seul un conteneur est défaillant, privilégier la remise en service d'une
+   image connue et compatible avec le schéma, après décision du propriétaire.
+   Ne pas rejouer `seed` ni réimporter le bacpac pour une panne applicative.
+   Vérifier les sondes, l'accès authentifié, les refus d'accès, les preuves,
+   le parcours métier et les dépendances avant de déclarer la reprise.
+
+#### Perte de données, de ressources ou de région
+
+| Élément | Couverture du code | Limite de reprise à vérifier |
+|---|---|---|
+| Workspace et SQL Fabric | `prevent_destroy` dans `infra/fabric.tf` ; migrations additives | Ce garde-fou n'est ni une sauvegarde ni une protection contre une suppression externe. Vérifier un point de restauration disponible et sa rétention réelle. Le bacpac initial ne restitue pas les événements ajoutés depuis. |
+| Photos, preuves et audit | Versions et suppression réversible de 7 jours dans `infra/storage.tf` | Dev est configuré en LRS : pas de garantie de reprise après perte régionale. Une restauration des blobs et de leurs références SQL n'a pas été exercée. |
+| Secrets et identités | Key Vault avec protection contre la purge et suppression réversible ; racines Entra séparées | Préférer la récupération d'une ressource supprimée réversiblement. Une nouvelle identité change ses identifiants et impose de revoir RBAC, fédérations, consentements et accès SQL. |
+| Fabric et IA hors racine principale | Certains éléments temps réel sont en Terraform ; agents, sources/index, registre Rayfin, réglages tenant et droits manuels ne sont pas tous couverts | Inventorier et sauvegarder définitions, paramètres, consentements et sources. Une capacité ou un compte Foundry recréé ne recrée pas à lui seul ces contenus. |
+| VM, réseau et Bastion historiques | Hors Terraform de cette plateforme | Prévoir leur reprise séparément s'ils restent nécessaires à l'exploitation. |
+
+En reconstruction réellement à neuf, le fichier dev d'adoption n'est pas
+applicable tel quel : il active `import_existing_ai_resources`, et les entrées
+privées peuvent imposer des identifiants de ressources disparues. L'opérateur
+doit distinguer ce qui existe encore de ce qui doit être créé, adapter
+explicitement les imports/identifiants, puis restaurer les données et rétablir
+les autorisations. Ne jamais retirer `prevent_destroy` pour faire passer un plan
+sans décision de reprise et sauvegarde vérifiée.
+
+Les comptes temporaires ne doivent toujours pas être initialisés avant
+l'exclusion vérifiée des trois tables `r4t_login_*` de OneLake (§ 5.1), y compris
+sur une plateforme reconstruite.
+
+**RTO et RPO : non mesurés.** Un exercice de restauration isolé, autorisé et
+chronométré doit vérifier la cohérence SQL/blobs/identités et mesurer le délai
+de remise en service ainsi que la perte de données maximale. Ce contrôle n'a
+ni provisionné un second environnement ni exécuté cet exercice. Les statuts et
+responsables restent suivis dans le [hub d'exploitation](exploitation.md) ;
+cette procédure n'est pas un second backlog.
 
 ### 6. Secrets de l'API d'imprévus (le jour J)
 
