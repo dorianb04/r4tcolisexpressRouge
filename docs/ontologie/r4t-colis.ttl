@@ -1,0 +1,1713 @@
+# Généré par tools/ontology_export.py depuis src/r4t_ontology/ontology.json (version 0.1.0) — ne pas modifier à la main.
+@prefix r4t: <https://r4t-colis-express.example/ontologie#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://r4t-colis-express.example/ontologie> a owl:Ontology ;
+    rdfs:label "Ontologie des colis R4T Colis Express" ;
+    rdfs:comment "Source unique de vérité du « Palantir des colis » : types d'objets, liens (dont liens probabilistes), types d'actions gouvernées et fonctions. Aucune donnée personnelle : seules des clés, des mesures et des lieux génériques sont modélisés." ;
+    owl:versionInfo "0.1.0" ;
+    r4t:process "18.0 — Engagement → Enlèvement → Relais → Remise négociée" .
+
+# Propriétés d'annotation (ignorées ou conservées comme métadonnées à l'import)
+r4t:process a owl:AnnotationProperty ;
+    rdfs:label "processus cible" .
+r4t:status a owl:AnnotationProperty ;
+    rdfs:label "status" ;
+    rdfs:comment "Statut : existing (existe dans le code), proposed ou planned (pas encore construit)." .
+r4t:kind a owl:AnnotationProperty ;
+    rdfs:label "kind" ;
+    rdfs:comment "Nature du type d'objet : entity, event ou epistemic." .
+r4t:unit a owl:AnnotationProperty ;
+    rdfs:label "unit" ;
+    rdfs:comment "Unité de mesure de la propriété." .
+r4t:sourceOfTruth a owl:AnnotationProperty ;
+    rdfs:label "sourceOfTruth" ;
+    rdfs:comment "Colonne SQL (schéma.table.colonne) qui fait foi." .
+r4t:engine a owl:AnnotationProperty ;
+    rdfs:label "engine" ;
+    rdfs:comment "Fonction (moteur) qui calcule la valeur ou la probabilité." .
+r4t:cardinality a owl:AnnotationProperty ;
+    rdfs:label "cardinality" ;
+    rdfs:comment "Cardinalité du lien (1:1, 1:N, N:1, N:N)." .
+r4t:probabilistic a owl:AnnotationProperty ;
+    rdfs:label "probabilistic" ;
+    rdfs:comment "Vrai si le lien porte une probabilité p fixée par un moteur." .
+r4t:actionType a owl:AnnotationProperty ;
+    rdfs:label "actionType" ;
+    rdfs:comment "Type d'action gouvernée applicable à ce type d'objet." .
+r4t:function a owl:AnnotationProperty ;
+    rdfs:label "function" ;
+    rdfs:comment "Fonction (logique de code) qui alimente ce type d'objet." .
+
+# Classe de base des liens probabilistes réifiés
+r4t:LienProbabiliste a owl:Class ;
+    rdfs:label "Lien probabiliste" ;
+    rdfs:comment "Réification d'un lien incertain : source, cible, probabilité p et moteur qui l'a fixée." .
+r4t:probability a owl:DatatypeProperty ;
+    rdfs:label "Probabilité" ;
+    rdfs:domain r4t:LienProbabiliste ;
+    rdfs:range xsd:decimal .
+r4t:LienProbabiliste_moteur a owl:DatatypeProperty ;
+    rdfs:label "Moteur" ;
+    rdfs:domain r4t:LienProbabiliste ;
+    rdfs:range xsd:string .
+r4t:LienProbabiliste_evalueLe a owl:DatatypeProperty ;
+    rdfs:label "Évalué le" ;
+    rdfs:domain r4t:LienProbabiliste ;
+    rdfs:range xsd:dateTime .
+
+# Types d'objets
+r4t:Colis a owl:Class ;
+    rdfs:label "Colis" ;
+    rdfs:comment "Unité suivie de bout en bout ; état opérationnel versionné (verrou optimiste) dans r4t_parcel, caractéristiques d'origine dans dbo.Colis." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "ReceptionnerColis [existing] — Réceptionner un colis — operations POST /parcels/{parcel_id}/commands (receive)" ;
+    r4t:actionType "ControlerColis [existing] — Contrôler un colis — operations POST /parcels/{parcel_id}/commands (inspect)" ;
+    r4t:actionType "LibererColis [existing] — Libérer un colis (sortie) — operations POST /parcels/{parcel_id}/commands (release)" ;
+    r4t:actionType "ChargerColis [existing] — Charger un colis — operations POST /parcels/{parcel_id}/commands (load)" ;
+    r4t:actionType "LivrerColis [existing] — Livrer un colis — operations POST /parcels/{parcel_id}/commands (deliver)" ;
+    r4t:actionType "DeclarerEchecRemise [existing] — Déclarer un échec de remise — operations POST /parcels/{parcel_id}/commands (fail)" ;
+    r4t:actionType "ReceptionnerRetour [existing] — Réceptionner un retour — operations POST /parcels/{parcel_id}/commands (return)" ;
+    r4t:actionType "DeposerPreuve [existing] — Déposer une preuve — operations POST /parcels/{parcel_id}/proofs" ;
+    r4t:actionType "EvaluerPhotoColis [existing] — Faire analyser une photo de colis — operations POST /parcels/{parcel_id}/proofs/{proof_id}/assessment" ;
+    r4t:actionType "RappelerColis [existing] — Rappeler des colis — operations POST /recalls" ;
+    r4t:actionType "AutoriserRetour [existing] — Autoriser un retour — operations POST /parcels/{parcel_id}/return-instruction" ;
+    r4t:actionType "ReconcilierRetards [existing] — Réconcilier les retards — operations POST /reconcile" ;
+    r4t:actionType "DemanderIndemnisationRetard [existing] — Demander une indemnisation de retard — operations POST /parcels/{parcel_id}/delay-claim" ;
+    r4t:actionType "OuvrirDossierQualite [existing] — Ouvrir un dossier qualité — operations POST /quality/cases" ;
+    r4t:actionType "RedigerReponseSupport [existing] — Rédiger un brouillon de réponse (agent) — ai POST /parcels/{parcel_id}/support-draft" ;
+    r4t:actionType "EngagerColis [proposed] — Engager un colis (trajet promis) — à construire" ;
+    r4t:actionType "ConfirmerRelais [proposed] — Confirmer un relais camion-à-camion — à construire" ;
+    r4t:actionType "PoserQuestion [proposed] — Poser une question — à construire" ;
+    r4t:actionType "ReviserCroyance [proposed] — Réviser une croyance — à construire" ;
+    r4t:function "progressionColis [existing] — parcel_core.journey.progress" ;
+    r4t:function "appliquerContratPriseEnCharge [existing] — parcel_core.contract.apply_at_pickup" ;
+    r4t:function "categoriserColis [existing] — r4t_rules.deadline.categorize" ;
+    r4t:function "evaluerRisqueRetard [existing] — r4t_rules.alerts.assess_deadline_risks" ;
+    r4t:function "detecterRupturesGarde [existing] — r4t_rules.custody.custody_gaps" ;
+    r4t:function "resoudreFlotte [planned] — r4t_fleet (feat/solveur-flotte)" ;
+    r4t:function "reviserCroyance [planned] — r4t_belief (feat/croyance-colis)" .
+r4t:Expediteur a owl:Class ;
+    rdfs:label "Expéditeur" ;
+    rdfs:comment "Client donneur d'ordre. Nom, e-mail (C06) et téléphone (C05) sont exclus de l'ontologie." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "EngagerColis [proposed] — Engager un colis (trajet promis) — à construire" .
+r4t:Destinataire a owl:Class ;
+    rdfs:label "Destinataire" ;
+    rdfs:comment "Rôle pseudonyme, un par colis. Ses coordonnées (dbo.Colis.C13, C14) ne sont lues qu'au moment d'une notification simulée par r4t_notify, jamais exposées ici." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "EnregistrerChoixDestinataire [existing] — Enregistrer le choix du destinataire — r4t_notify.options:record_choice" ;
+    r4t:actionType "ProposerCreneau [proposed] — Proposer un créneau au destinataire — à construire" ;
+    r4t:function "choisirCanal [existing] — r4t_notify.recipients.choose_channel" .
+r4t:Commune a owl:Class ;
+    rdfs:label "Commune" ;
+    rdfs:comment "Lieu générique (code postal, ville, pays) d'enlèvement, de livraison ou de dépôt." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" .
+r4t:Entrepot a owl:Class ;
+    rdfs:label "Entrepôt" ;
+    rdfs:comment "Dépôt ou atelier ; certains servent de dépôt relais (Bourges, Lyon) dans le processus 18.0." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "OuvrirManifesteReception [existing] — Ouvrir un manifeste de réception — operations POST /receipts/manifests" ;
+    r4t:function "resoudreFlotte [planned] — r4t_fleet (feat/solveur-flotte)" .
+r4t:Camion a owl:Class ;
+    rdfs:label "Camion" ;
+    rdfs:comment "Véhicule de la flotte, rattaché à un entrepôt." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "ChargerColis [existing] — Charger un colis — operations POST /parcels/{parcel_id}/commands (load)" ;
+    r4t:actionType "PlanifierMission [existing] — Planifier une mission — mobility POST /routes" ;
+    r4t:actionType "ConfirmerRelais [proposed] — Confirmer un relais camion-à-camion — à construire" .
+r4t:Mission a owl:Class ;
+    rdfs:label "Mission (tournée)" ;
+    rdfs:comment "Tournée d'un camion ; dans 18.0 elle mêle enlèvements, livraisons et relais." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "ChargerColis [existing] — Charger un colis — operations POST /parcels/{parcel_id}/commands (load)" ;
+    r4t:actionType "PlanifierMission [existing] — Planifier une mission — mobility POST /routes" ;
+    r4t:actionType "DemarrerMission [existing] — Démarrer une mission — mobility POST /routes/{tour}/start" ;
+    r4t:actionType "AvancerMission [existing] — Faire avancer une mission (position) — mobility POST /routes/{tour}/tick" ;
+    r4t:actionType "SimulerPerturbation [existing] — Simuler une perturbation — mobility POST /routes/{tour}/delay" ;
+    r4t:actionType "ProposerItineraire [existing] — Proposer un nouvel itinéraire — mobility POST /routes/{tour}/proposals" ;
+    r4t:actionType "ApprouverItineraire [existing] — Approuver un itinéraire proposé — mobility POST /proposals/{proposal_id}/approve" ;
+    r4t:actionType "ValiderReplanification [proposed] — Valider une replanification de flotte — à construire" ;
+    r4t:function "resoudreFlotte [planned] — r4t_fleet (feat/solveur-flotte)" .
+r4t:Arret a owl:Class ;
+    rdfs:label "Arrêt" ;
+    rdfs:comment "Arrêt ordonné d'une mission mixte : enlèvement, livraison ou relais. Calculé par le solveur de flotte (feat/solveur-flotte)." ;
+    r4t:status "proposed" ;
+    r4t:kind "entity" ;
+    r4t:actionType "ProposerCreneau [proposed] — Proposer un créneau au destinataire — à construire" ;
+    r4t:function "resoudreFlotte [planned] — r4t_fleet (feat/solveur-flotte)" ;
+    r4t:function "proposerOptionsRemise [existing] — r4t_notify.options.propose_options" .
+r4t:Trajet a owl:Class ;
+    rdfs:label "Trajet planifié" ;
+    rdfs:comment "Saut planifié d'un colis (dépôt → camion → relais → …), calculé et promis dès l'engagement, chacun avec une probabilité de réalisation." ;
+    r4t:status "proposed" ;
+    r4t:kind "entity" ;
+    r4t:actionType "EngagerColis [proposed] — Engager un colis (trajet promis) — à construire" ;
+    r4t:actionType "ValiderReplanification [proposed] — Valider une replanification de flotte — à construire" ;
+    r4t:function "resoudreFlotte [planned] — r4t_fleet (feat/solveur-flotte)" ;
+    r4t:function "reviserCroyance [planned] — r4t_belief (feat/croyance-colis)" .
+r4t:Relais a owl:Class ;
+    rdfs:label "Relais" ;
+    rdfs:comment "Rendez-vous camion-à-camion (dépôt facultatif) où des colis changent de garde ; matérialisé par des passations en deux temps." ;
+    r4t:status "proposed" ;
+    r4t:kind "event" ;
+    r4t:actionType "ValiderReplanification [proposed] — Valider une replanification de flotte — à construire" ;
+    r4t:actionType "ConfirmerRelais [proposed] — Confirmer un relais camion-à-camion — à construire" ;
+    r4t:function "resoudreFlotte [planned] — r4t_fleet (feat/solveur-flotte)" .
+r4t:Passation a owl:Class ;
+    rdfs:label "Passation de garde" ;
+    rdfs:comment "Transfert en deux temps : la sortie (release) ouvre la passation, la réception (receive ou load) la clôt ; tant qu'elle est ouverte, le dernier détenteur confirmé reste visible." ;
+    r4t:status "existing" ;
+    r4t:kind "event" ;
+    r4t:actionType "ReceptionnerColis [existing] — Réceptionner un colis — operations POST /parcels/{parcel_id}/commands (receive)" ;
+    r4t:actionType "LibererColis [existing] — Libérer un colis (sortie) — operations POST /parcels/{parcel_id}/commands (release)" ;
+    r4t:actionType "ChargerColis [existing] — Charger un colis — operations POST /parcels/{parcel_id}/commands (load)" ;
+    r4t:actionType "ConfirmerRelais [proposed] — Confirmer un relais camion-à-camion — à construire" .
+r4t:Evenement a owl:Class ;
+    rdfs:label "Événement de colis" ;
+    rdfs:comment "Fait horodaté et idempotent (clé event_id) ; une correction n'efface jamais l'événement initial. L'historique existant est lu sans être réinterprété." ;
+    r4t:status "existing" ;
+    r4t:kind "event" ;
+    r4t:function "lireMotifEchec [existing] — r4t_notify.events.outcome_from_legacy_comment" .
+r4t:Position a owl:Class ;
+    rdfs:label "Position du camion" ;
+    rdfs:comment "Point GPS (simulé dans le démonstrateur) et arrivée estimée, publié vers Eventstream." ;
+    r4t:status "existing" ;
+    r4t:kind "event" ;
+    r4t:actionType "ReconcilierRetards [existing] — Réconcilier les retards — operations POST /reconcile" ;
+    r4t:actionType "AvancerMission [existing] — Faire avancer une mission (position) — mobility POST /routes/{tour}/tick" .
+r4t:Preuve a owl:Class ;
+    rdfs:label "Preuve" ;
+    rdfs:comment "Photo ou pièce justificative à usage unique (empreinte SHA-256), consommée par un seul événement." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "ControlerColis [existing] — Contrôler un colis — operations POST /parcels/{parcel_id}/commands (inspect)" ;
+    r4t:actionType "LivrerColis [existing] — Livrer un colis — operations POST /parcels/{parcel_id}/commands (deliver)" ;
+    r4t:actionType "DeclarerEchecRemise [existing] — Déclarer un échec de remise — operations POST /parcels/{parcel_id}/commands (fail)" ;
+    r4t:actionType "ReceptionnerRetour [existing] — Réceptionner un retour — operations POST /parcels/{parcel_id}/commands (return)" ;
+    r4t:actionType "DeposerPreuve [existing] — Déposer une preuve — operations POST /parcels/{parcel_id}/proofs" ;
+    r4t:actionType "EvaluerPhotoColis [existing] — Faire analyser une photo de colis — operations POST /parcels/{parcel_id}/proofs/{proof_id}/assessment" .
+r4t:Blocage a owl:Class ;
+    rdfs:label "Blocage" ;
+    rdfs:comment "Interdiction active de sortie, de chargement et de remise (avarie, rappel)." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "RappelerColis [existing] — Rappeler des colis — operations POST /recalls" .
+r4t:Exception a owl:Class ;
+    rdfs:label "Exception" ;
+    rdfs:comment "Dossier d'écart avec un responsable nommé et une prochaine action datée : Avarie, Tentative, Rappel, Retard, Indemnisation." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "DeclarerEchecRemise [existing] — Déclarer un échec de remise — operations POST /parcels/{parcel_id}/commands (fail)" ;
+    r4t:actionType "ReceptionnerRetour [existing] — Réceptionner un retour — operations POST /parcels/{parcel_id}/commands (return)" ;
+    r4t:actionType "RappelerColis [existing] — Rappeler des colis — operations POST /recalls" ;
+    r4t:actionType "ReconcilierRetards [existing] — Réconcilier les retards — operations POST /reconcile" .
+r4t:Reclamation a owl:Class ;
+    rdfs:label "Réclamation" ;
+    rdfs:comment "Exception de nature Indemnisation, instruite selon des transitions strictes avec revue à quatre yeux ; aucun remboursement automatique." ;
+    rdfs:subClassOf r4t:Exception ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "DemanderIndemnisationRetard [existing] — Demander une indemnisation de retard — operations POST /parcels/{parcel_id}/delay-claim" ;
+    r4t:actionType "InstruireReclamation [existing] — Instruire une réclamation — operations POST /claims/{case_id}/commands" ;
+    r4t:actionType "ApprouverReponseReclamation [existing] — Approuver la réponse à une réclamation — operations POST /claims/{case_id}/commands (approve)" ;
+    r4t:actionType "ConfirmerResolution [existing] — Confirmer la résolution — operations POST /parcels/{parcel_id}/delay-claim/confirmation" ;
+    r4t:actionType "CalculerAvisIndemnite [existing] — Calculer un avis d'indemnité — operations POST /claims/{case_id}/advisories" ;
+    r4t:actionType "ClasserMessageClient [existing] — Classer un message client (IA) — ai POST /claims/classify" ;
+    r4t:actionType "RedigerReponseSupport [existing] — Rédiger un brouillon de réponse (agent) — ai POST /parcels/{parcel_id}/support-draft" ;
+    r4t:actionType "GarderReponse [existing] — Garder une réponse avant envoi (IA) — ai POST /parcels/{parcel_id}/guard" ;
+    r4t:function "trierMessageClient [existing] — r4t_ai.decisions.DecisionService.classify_claim" .
+r4t:Indemnite a owl:Class ;
+    rdfs:label "Indemnité" ;
+    rdfs:comment "Avis d'indemnité de retard calculé par le barème (DEC-002) ; un avis, jamais un paiement." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "CalculerAvisIndemnite [existing] — Calculer un avis d'indemnité — operations POST /claims/{case_id}/advisories" ;
+    r4t:function "evaluerIndemnite [existing] — r4t_rules.indemnity.evaluate_indemnity" .
+r4t:Manifeste a owl:Class ;
+    rdfs:label "Manifeste de réception" ;
+    rdfs:comment "Liste des colis attendus à un dépôt sur une fenêtre ; sa clôture fige le constat des réceptions observées." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "OuvrirManifesteReception [existing] — Ouvrir un manifeste de réception — operations POST /receipts/manifests" ;
+    r4t:actionType "CloreManifesteReception [existing] — Clore un manifeste de réception — operations POST /receipts/manifests/{manifest_id}/close" .
+r4t:DossierQualite a owl:Class ;
+    rdfs:label "Dossier qualité" ;
+    rdfs:comment "Cycle d'amélioration (enquête, plan, exécution, vérification) adossé à un fait source : colis, événement ou preuve." ;
+    r4t:status "existing" ;
+    r4t:kind "entity" ;
+    r4t:actionType "OuvrirDossierQualite [existing] — Ouvrir un dossier qualité — operations POST /quality/cases" ;
+    r4t:actionType "PiloterDossierQualite [existing] — Piloter un dossier qualité — operations POST /quality/cases/{case_id}/commands" .
+r4t:Imprevu a owl:Class ;
+    rdfs:label "Imprévu" ;
+    rdfs:comment "Événement externe (météo, route, grève…) reçu de l'API d'imprévus ou simulé ; qualifié par Microsoft-Decision-1.1 (DEC-004)." ;
+    r4t:status "existing" ;
+    r4t:kind "event" ;
+    r4t:actionType "SimulerPerturbation [existing] — Simuler une perturbation — mobility POST /routes/{tour}/delay" ;
+    r4t:actionType "QualifierImprevuIA [existing] — Faire qualifier un imprévu (IA) — ai POST /incidents/qualify" ;
+    r4t:actionType "ExpliquerImprevu [existing] — Expliquer un imprévu (agent) — ai POST /incidents/{incident_id}/explain" ;
+    r4t:actionType "ValiderReplanification [proposed] — Valider une replanification de flotte — à construire" ;
+    r4t:actionType "PoserQuestion [proposed] — Poser une question — à construire" ;
+    r4t:function "qualifierImprevu [existing] — r4t_ai.decisions.DecisionService.qualify_incident" ;
+    r4t:function "matriceImpact [planned] — r4t_ai.impact (feat/matrice-impact)" .
+r4t:Corridor a owl:Class ;
+    rdfs:label "Corridor" ;
+    rdfs:comment "Axe entre deux dépôts sur lequel circulent les missions ; unité d'impact de la matrice d'impact (feat/matrice-impact)." ;
+    r4t:status "proposed" ;
+    r4t:kind "entity" ;
+    r4t:function "matriceImpact [planned] — r4t_ai.impact (feat/matrice-impact)" ;
+    r4t:function "evaluerScenarioReseau [existing] — r4t_network.calculator.evaluate" .
+r4t:Notification a owl:Class ;
+    rdfs:label "Notification" ;
+    rdfs:comment "Message simulé (jamais envoyé) planifié par r4t_notify à partir d'un événement de la file sortante ; destinataires sur liste blanche de domaines fictifs." ;
+    r4t:status "existing" ;
+    r4t:kind "event" ;
+    r4t:actionType "EnregistrerChoixDestinataire [existing] — Enregistrer le choix du destinataire — r4t_notify.options:record_choice" ;
+    r4t:actionType "ProposerCreneau [proposed] — Proposer un créneau au destinataire — à construire" ;
+    r4t:function "planifierNotificationsTentative [existing] — r4t_notify.rules.plan_attempt" ;
+    r4t:function "choisirCanal [existing] — r4t_notify.recipients.choose_channel" ;
+    r4t:function "planifierNotificationsEta [existing] — r4t_notify.rules.plan_eta_change" .
+r4t:Decision a owl:Class ;
+    rdfs:label "Décision" ;
+    rdfs:comment "Décision de premier rang (DEC-001 à DEC-014) : qui, sur quelles croyances et preuves, avec quelle probabilité et quel seuil. Aujourd'hui dispersée dans les journaux de commandes ; l'objet unifié est proposé." ;
+    r4t:status "proposed" ;
+    r4t:kind "epistemic" ;
+    r4t:actionType "RepondreQuestion [proposed] — Répondre à une question — à construire" ;
+    r4t:function "routerConfiance [existing] — r4t_ai.decisions.route_confidence" .
+r4t:Question a owl:Class ;
+    rdfs:label "Question" ;
+    rdfs:comment "Incertitude explicitement posée à un humain ou à un agent, avec échéance ; une décision y répond." ;
+    r4t:status "proposed" ;
+    r4t:kind "epistemic" ;
+    r4t:actionType "PoserQuestion [proposed] — Poser une question — à construire" ;
+    r4t:actionType "RepondreQuestion [proposed] — Répondre à une question — à construire" .
+r4t:Croyance a owl:Class ;
+    rdfs:label "Croyance" ;
+    rdfs:comment "Estimation calibrée d'une variable (où est le colis, arrivera-t-il à temps) issue de la perception Decision-1.1 et des événements (feat/croyance-colis)." ;
+    r4t:status "proposed" ;
+    r4t:kind "epistemic" ;
+    r4t:actionType "ReviserCroyance [proposed] — Réviser une croyance — à construire" ;
+    r4t:function "reviserCroyance [planned] — r4t_belief (feat/croyance-colis)" ;
+    r4t:function "inspecterEmballage [existing] — r4t_ai.decisions.DecisionService.inspect_packaging" .
+
+# Propriétés (owl:DatatypeProperty)
+r4t:Colis_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Numéro de suivi" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_parcel.id" ;
+    r4t:sourceOfTruth "dbo.Colis.C01" .
+r4t:Colis_id_source a owl:DatatypeProperty ;
+    rdfs:label "Identifiant historique" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:integer ;
+    r4t:sourceOfTruth "dbo.r4t_parcel.source_id" ;
+    r4t:sourceOfTruth "dbo.Colis.Id" .
+r4t:Colis_longueur a owl:DatatypeProperty ;
+    rdfs:label "Longueur" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:decimal ;
+    r4t:unit "cm" ;
+    r4t:sourceOfTruth "dbo.Colis.C08" .
+r4t:Colis_largeur a owl:DatatypeProperty ;
+    rdfs:label "Largeur" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:decimal ;
+    r4t:unit "cm" ;
+    r4t:sourceOfTruth "dbo.Colis.C09" .
+r4t:Colis_hauteur a owl:DatatypeProperty ;
+    rdfs:label "Hauteur" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:decimal ;
+    r4t:unit "cm" ;
+    r4t:sourceOfTruth "dbo.Colis.C10" .
+r4t:Colis_poids a owl:DatatypeProperty ;
+    rdfs:label "Poids" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:decimal ;
+    r4t:unit "kg" ;
+    r4t:sourceOfTruth "dbo.Colis.C11" .
+r4t:Colis_statut_source a owl:DatatypeProperty ;
+    rdfs:label "Statut historique" ;
+    rdfs:comment "Enregistre, EnTransit, Livre, Retourne : statut importé, pas une preuve de garde." ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Colis.C19" .
+r4t:Colis_etape a owl:DatatypeProperty ;
+    rdfs:label "Étape" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_parcel.stage" ;
+    r4t:engine "progressionColis" .
+r4t:Colis_etat_controle a owl:DatatypeProperty ;
+    rdfs:label "État de contrôle" ;
+    rdfs:comment "Non contrôlé, Conforme ou Anomalie." ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_parcel.condition" .
+r4t:Colis_detenteur_confirme a owl:DatatypeProperty ;
+    rdfs:label "Dernier détenteur confirmé" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_parcel.holder" .
+r4t:Colis_eta_reference a owl:DatatypeProperty ;
+    rdfs:label "Arrivée de référence" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_parcel.reference_eta" .
+r4t:Colis_echeance_contractuelle a owl:DatatypeProperty ;
+    rdfs:label "Date limite contractuelle" ;
+    rdfs:comment "Fin du dernier jour de présentation (23:59:59 heure de Paris) en UTC naïf." ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_parcel.contract_due" ;
+    r4t:engine "appliquerContratPriseEnCharge" .
+r4t:Colis_categorie_sla a owl:DatatypeProperty ;
+    rdfs:label "Catégorie SLA" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:string ;
+    r4t:engine "categoriserColis" .
+r4t:Colis_risque_depassement a owl:DatatypeProperty ;
+    rdfs:label "Risque de dépassement" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:string ;
+    r4t:engine "evaluerRisqueRetard" .
+r4t:Colis_rupture_garde a owl:DatatypeProperty ;
+    rdfs:label "Rupture de garde" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:string ;
+    r4t:engine "detecterRupturesGarde" .
+r4t:Colis_version a owl:DatatypeProperty ;
+    rdfs:label "Version" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range xsd:integer ;
+    r4t:sourceOfTruth "dbo.r4t_parcel.version" .
+r4t:Expediteur_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Expediteur ;
+    rdfs:range xsd:integer ;
+    r4t:sourceOfTruth "dbo.Expediteurs.Id" .
+r4t:Expediteur_code_postal_enlevement a owl:DatatypeProperty ;
+    rdfs:label "Code postal d'enlèvement" ;
+    rdfs:domain r4t:Expediteur ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Expediteurs.C22" .
+r4t:Expediteur_ville_enlevement a owl:DatatypeProperty ;
+    rdfs:label "Ville d'enlèvement" ;
+    rdfs:domain r4t:Expediteur ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Expediteurs.C23" .
+r4t:Expediteur_pays_enlevement a owl:DatatypeProperty ;
+    rdfs:label "Pays d'enlèvement" ;
+    rdfs:domain r4t:Expediteur ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Expediteurs.C24" .
+r4t:Expediteur_typologie a owl:DatatypeProperty ;
+    rdfs:label "Typologie client" ;
+    rdfs:domain r4t:Expediteur ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.TypologieClients.TypologieClient" .
+r4t:Expediteur_volume_annuel_estime a owl:DatatypeProperty ;
+    rdfs:label "Colis annuels estimés" ;
+    rdfs:domain r4t:Expediteur ;
+    rdfs:range xsd:integer ;
+    r4t:unit "colis/an" ;
+    r4t:sourceOfTruth "dbo.TypologieClients.NombreColisAnnuelEstime" .
+r4t:Destinataire_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant pseudonyme" ;
+    rdfs:domain r4t:Destinataire ;
+    rdfs:range xsd:integer ;
+    r4t:sourceOfTruth "dbo.Colis.Id" .
+r4t:Destinataire_canal_prefere a owl:DatatypeProperty ;
+    rdfs:label "Canal retenu" ;
+    rdfs:domain r4t:Destinataire ;
+    rdfs:range xsd:string ;
+    r4t:engine "choisirCanal" .
+r4t:Destinataire_contact_autorise a owl:DatatypeProperty ;
+    rdfs:label "Contact autorisé (liste blanche)" ;
+    rdfs:domain r4t:Destinataire ;
+    rdfs:range xsd:boolean ;
+    r4t:engine "choisirCanal" .
+r4t:Commune_code_postal a owl:DatatypeProperty ;
+    rdfs:label "Code postal" ;
+    rdfs:domain r4t:Commune ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Colis.C16" ;
+    r4t:sourceOfTruth "dbo.Expediteurs.C22" ;
+    r4t:sourceOfTruth "dbo.Entrepots.C22" .
+r4t:Commune_nom a owl:DatatypeProperty ;
+    rdfs:label "Ville" ;
+    rdfs:domain r4t:Commune ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Colis.C17" ;
+    r4t:sourceOfTruth "dbo.Expediteurs.C23" ;
+    r4t:sourceOfTruth "dbo.Entrepots.C23" .
+r4t:Commune_pays a owl:DatatypeProperty ;
+    rdfs:label "Pays" ;
+    rdfs:domain r4t:Commune ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Colis.C18" ;
+    r4t:sourceOfTruth "dbo.Expediteurs.C24" ;
+    r4t:sourceOfTruth "dbo.Entrepots.C24" .
+r4t:Entrepot_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Entrepot ;
+    rdfs:range xsd:integer ;
+    r4t:sourceOfTruth "dbo.Entrepots.Id" .
+r4t:Entrepot_nom a owl:DatatypeProperty ;
+    rdfs:label "Nom" ;
+    rdfs:domain r4t:Entrepot ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Entrepots.C02" .
+r4t:Entrepot_adresse a owl:DatatypeProperty ;
+    rdfs:label "Adresse" ;
+    rdfs:domain r4t:Entrepot ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Entrepots.C21" .
+r4t:Entrepot_code_postal a owl:DatatypeProperty ;
+    rdfs:label "Code postal" ;
+    rdfs:domain r4t:Entrepot ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Entrepots.C22" .
+r4t:Entrepot_ville a owl:DatatypeProperty ;
+    rdfs:label "Ville" ;
+    rdfs:domain r4t:Entrepot ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Entrepots.C23" .
+r4t:Entrepot_pays a owl:DatatypeProperty ;
+    rdfs:label "Pays" ;
+    rdfs:domain r4t:Entrepot ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Entrepots.C24" .
+r4t:Entrepot_code_demonstrateur a owl:DatatypeProperty ;
+    rdfs:label "Code dépôt du démonstrateur" ;
+    rdfs:domain r4t:Entrepot ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_parcel.warehouse" ;
+    r4t:sourceOfTruth "dbo.r4t_receipt_manifest.warehouse" .
+r4t:Entrepot_est_relais a owl:DatatypeProperty ;
+    rdfs:label "Dépôt relais" ;
+    rdfs:domain r4t:Entrepot ;
+    rdfs:range xsd:boolean ;
+    r4t:engine "resoudreFlotte" .
+r4t:Camion_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Camion ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Camions.Id" ;
+    r4t:sourceOfTruth "dbo.r4t_route.truck" .
+r4t:Camion_nom a owl:DatatypeProperty ;
+    rdfs:label "Nom" ;
+    rdfs:domain r4t:Camion ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Camions.C02" .
+r4t:Camion_immatriculation a owl:DatatypeProperty ;
+    rdfs:label "Immatriculation" ;
+    rdfs:domain r4t:Camion ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.Camions.C03" .
+r4t:Camion_entrepot_rattachement a owl:DatatypeProperty ;
+    rdfs:label "Entrepôt de rattachement" ;
+    rdfs:domain r4t:Camion ;
+    rdfs:range xsd:integer ;
+    r4t:sourceOfTruth "dbo.Camions.EntrepotRattachementId" .
+r4t:Mission_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_route.id" .
+r4t:Mission_camion a owl:DatatypeProperty ;
+    rdfs:label "Camion" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_route.truck" .
+r4t:Mission_duree_prevue a owl:DatatypeProperty ;
+    rdfs:label "Durée prévue" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range xsd:integer ;
+    r4t:unit "s" ;
+    r4t:sourceOfTruth "dbo.r4t_route.duration_seconds" .
+r4t:Mission_source_itineraire a owl:DatatypeProperty ;
+    rdfs:label "Source de l'itinéraire" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_route.source" .
+r4t:Mission_demarree_le a owl:DatatypeProperty ;
+    rdfs:label "Démarrée le" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_route.started_at" .
+r4t:Mission_terminee_le a owl:DatatypeProperty ;
+    rdfs:label "Terminée le" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_route.completed_at" .
+r4t:Mission_retenue_jusqua a owl:DatatypeProperty ;
+    rdfs:label "Retenue jusqu'à" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_route.hold_until" .
+r4t:Mission_progression a owl:DatatypeProperty ;
+    rdfs:label "Progression" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range xsd:decimal ;
+    r4t:unit "s" ;
+    r4t:sourceOfTruth "dbo.r4t_route.progress_seconds" .
+r4t:Mission_retard_cumule a owl:DatatypeProperty ;
+    rdfs:label "Retard cumulé" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range xsd:integer ;
+    r4t:unit "s" ;
+    r4t:sourceOfTruth "dbo.r4t_route.delay_seconds" .
+r4t:Mission_geometrie a owl:DatatypeProperty ;
+    rdfs:label "Géométrie" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_route.geometry" .
+r4t:Mission_version a owl:DatatypeProperty ;
+    rdfs:label "Version" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range xsd:integer ;
+    r4t:sourceOfTruth "dbo.r4t_route.version" .
+r4t:Arret_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Arret ;
+    rdfs:range xsd:string ;
+    r4t:engine "resoudreFlotte" .
+r4t:Arret_rang a owl:DatatypeProperty ;
+    rdfs:label "Rang dans la mission" ;
+    rdfs:domain r4t:Arret ;
+    rdfs:range xsd:integer ;
+    r4t:engine "resoudreFlotte" .
+r4t:Arret_nature a owl:DatatypeProperty ;
+    rdfs:label "Nature" ;
+    rdfs:comment "enlevement, livraison ou relais." ;
+    rdfs:domain r4t:Arret ;
+    rdfs:range xsd:string ;
+    r4t:engine "resoudreFlotte" .
+r4t:Arret_heure_estimee a owl:DatatypeProperty ;
+    rdfs:label "Heure estimée (DEC-013)" ;
+    rdfs:domain r4t:Arret ;
+    rdfs:range xsd:dateTime ;
+    r4t:engine "resoudreFlotte" .
+r4t:Arret_creneau_debut a owl:DatatypeProperty ;
+    rdfs:label "Début de créneau" ;
+    rdfs:domain r4t:Arret ;
+    rdfs:range xsd:dateTime ;
+    r4t:engine "proposerOptionsRemise" .
+r4t:Arret_creneau_fin a owl:DatatypeProperty ;
+    rdfs:label "Fin de créneau" ;
+    rdfs:domain r4t:Arret ;
+    rdfs:range xsd:dateTime ;
+    r4t:engine "proposerOptionsRemise" .
+r4t:Trajet_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Trajet ;
+    rdfs:range xsd:string ;
+    r4t:engine "resoudreFlotte" .
+r4t:Trajet_rang a owl:DatatypeProperty ;
+    rdfs:label "Rang" ;
+    rdfs:domain r4t:Trajet ;
+    rdfs:range xsd:integer ;
+    r4t:engine "resoudreFlotte" .
+r4t:Trajet_depart_prevu a owl:DatatypeProperty ;
+    rdfs:label "Départ prévu" ;
+    rdfs:domain r4t:Trajet ;
+    rdfs:range xsd:dateTime ;
+    r4t:engine "resoudreFlotte" .
+r4t:Trajet_arrivee_prevue a owl:DatatypeProperty ;
+    rdfs:label "Arrivée prévue" ;
+    rdfs:domain r4t:Trajet ;
+    rdfs:range xsd:dateTime ;
+    r4t:engine "resoudreFlotte" .
+r4t:Trajet_probabilite a owl:DatatypeProperty ;
+    rdfs:label "Probabilité de réalisation" ;
+    rdfs:domain r4t:Trajet ;
+    rdfs:range xsd:decimal ;
+    r4t:engine "reviserCroyance" .
+r4t:Relais_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Relais ;
+    rdfs:range xsd:string ;
+    r4t:engine "resoudreFlotte" .
+r4t:Relais_heure_prevue a owl:DatatypeProperty ;
+    rdfs:label "Heure prévue" ;
+    rdfs:domain r4t:Relais ;
+    rdfs:range xsd:dateTime ;
+    r4t:engine "resoudreFlotte" .
+r4t:Relais_nombre_colis a owl:DatatypeProperty ;
+    rdfs:label "Colis échangés" ;
+    rdfs:domain r4t:Relais ;
+    rdfs:range xsd:integer ;
+    r4t:engine "resoudreFlotte" .
+r4t:Relais_confirme a owl:DatatypeProperty ;
+    rdfs:label "Confirmé par les deux camions" ;
+    rdfs:domain r4t:Relais ;
+    rdfs:range xsd:boolean .
+r4t:Passation_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant (= événement de sortie)" ;
+    rdfs:domain r4t:Passation ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_transfer.id" .
+r4t:Passation_garde_sortante a owl:DatatypeProperty ;
+    rdfs:label "Garde sortante" ;
+    rdfs:domain r4t:Passation ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_transfer.sender" .
+r4t:Passation_garde_entrante a owl:DatatypeProperty ;
+    rdfs:label "Garde entrante attendue" ;
+    rdfs:domain r4t:Passation ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_transfer.destination" .
+r4t:Passation_tournee a owl:DatatypeProperty ;
+    rdfs:label "Tournée" ;
+    rdfs:domain r4t:Passation ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_transfer.tour" .
+r4t:Passation_recue_le a owl:DatatypeProperty ;
+    rdfs:label "Reçue le" ;
+    rdfs:domain r4t:Passation ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_transfer.received_at" .
+r4t:Evenement_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Evenement ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_event.id" ;
+    r4t:sourceOfTruth "dbo.HistoriqueColis.Id" .
+r4t:Evenement_action a owl:DatatypeProperty ;
+    rdfs:label "Action" ;
+    rdfs:domain r4t:Evenement ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_event.action" ;
+    r4t:sourceOfTruth "dbo.HistoriqueColis.C19" .
+r4t:Evenement_acteur a owl:DatatypeProperty ;
+    rdfs:label "Acteur" ;
+    rdfs:domain r4t:Evenement ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_event.actor" .
+r4t:Evenement_survenu_le a owl:DatatypeProperty ;
+    rdfs:label "Survenu le" ;
+    rdfs:domain r4t:Evenement ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_event.occurred_at" ;
+    r4t:sourceOfTruth "dbo.HistoriqueColis.C28" .
+r4t:Evenement_enregistre_le a owl:DatatypeProperty ;
+    rdfs:label "Enregistré le" ;
+    rdfs:domain r4t:Evenement ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_event.recorded_at" .
+r4t:Evenement_donnees a owl:DatatypeProperty ;
+    rdfs:label "Charge utile" ;
+    rdfs:domain r4t:Evenement ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_event.data" .
+r4t:Evenement_commentaire a owl:DatatypeProperty ;
+    rdfs:label "Commentaire historique" ;
+    rdfs:comment "Texte libre, lu par DEC-008." ;
+    rdfs:domain r4t:Evenement ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.HistoriqueColis.C29" ;
+    r4t:engine "lireMotifEchec" .
+r4t:Position_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Position ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_position.id" .
+r4t:Position_sequence a owl:DatatypeProperty ;
+    rdfs:label "Séquence" ;
+    rdfs:domain r4t:Position ;
+    rdfs:range xsd:integer ;
+    r4t:sourceOfTruth "dbo.r4t_position.sequence" .
+r4t:Position_latitude a owl:DatatypeProperty ;
+    rdfs:label "Latitude" ;
+    rdfs:domain r4t:Position ;
+    rdfs:range xsd:decimal ;
+    r4t:unit "°" ;
+    r4t:sourceOfTruth "dbo.r4t_position.latitude" .
+r4t:Position_longitude a owl:DatatypeProperty ;
+    rdfs:label "Longitude" ;
+    rdfs:domain r4t:Position ;
+    rdfs:range xsd:decimal ;
+    r4t:unit "°" ;
+    r4t:sourceOfTruth "dbo.r4t_position.longitude" .
+r4t:Position_survenue_le a owl:DatatypeProperty ;
+    rdfs:label "Horodatage" ;
+    rdfs:domain r4t:Position ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_position.occurred_at" .
+r4t:Position_eta a owl:DatatypeProperty ;
+    rdfs:label "Arrivée estimée" ;
+    rdfs:domain r4t:Position ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_position.eta" .
+r4t:Position_simulee a owl:DatatypeProperty ;
+    rdfs:label "Simulée" ;
+    rdfs:domain r4t:Position ;
+    rdfs:range xsd:boolean ;
+    r4t:sourceOfTruth "dbo.r4t_position.simulated" .
+r4t:Preuve_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Preuve ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_proof.id" .
+r4t:Preuve_empreinte a owl:DatatypeProperty ;
+    rdfs:label "Empreinte SHA-256" ;
+    rdfs:domain r4t:Preuve ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_proof.digest" .
+r4t:Preuve_type_media a owl:DatatypeProperty ;
+    rdfs:label "Type de média" ;
+    rdfs:domain r4t:Preuve ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_proof.media_type" .
+r4t:Preuve_usage a owl:DatatypeProperty ;
+    rdfs:label "Usage" ;
+    rdfs:comment "deliver, fail, return ou inspect." ;
+    rdfs:domain r4t:Preuve ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_proof.purpose" .
+r4t:Preuve_utilisee_par a owl:DatatypeProperty ;
+    rdfs:label "Utilisée par l'événement" ;
+    rdfs:domain r4t:Preuve ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_proof.used_by" .
+r4t:Preuve_auteur a owl:DatatypeProperty ;
+    rdfs:label "Auteur" ;
+    rdfs:domain r4t:Preuve ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_proof.actor" .
+r4t:Preuve_creee_le a owl:DatatypeProperty ;
+    rdfs:label "Créée le" ;
+    rdfs:domain r4t:Preuve ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_proof.created_at" .
+r4t:Blocage_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Blocage ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_constraint.id" .
+r4t:Blocage_motif a owl:DatatypeProperty ;
+    rdfs:label "Motif" ;
+    rdfs:domain r4t:Blocage ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_constraint.reason" .
+r4t:Blocage_origine a owl:DatatypeProperty ;
+    rdfs:label "Origine" ;
+    rdfs:domain r4t:Blocage ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_constraint.source" .
+r4t:Blocage_actif a owl:DatatypeProperty ;
+    rdfs:label "Actif" ;
+    rdfs:domain r4t:Blocage ;
+    rdfs:range xsd:boolean ;
+    r4t:sourceOfTruth "dbo.r4t_constraint.active" .
+r4t:Blocage_cree_le a owl:DatatypeProperty ;
+    rdfs:label "Créé le" ;
+    rdfs:domain r4t:Blocage ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_constraint.created_at" .
+r4t:Exception_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Exception ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_exception.id" .
+r4t:Exception_nature a owl:DatatypeProperty ;
+    rdfs:label "Nature" ;
+    rdfs:domain r4t:Exception ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_exception.kind" .
+r4t:Exception_statut a owl:DatatypeProperty ;
+    rdfs:label "Statut" ;
+    rdfs:domain r4t:Exception ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_exception.status" .
+r4t:Exception_responsable a owl:DatatypeProperty ;
+    rdfs:label "Responsable" ;
+    rdfs:domain r4t:Exception ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_exception.owner" .
+r4t:Exception_prochaine_action a owl:DatatypeProperty ;
+    rdfs:label "Prochaine action" ;
+    rdfs:domain r4t:Exception ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_exception.next_action" .
+r4t:Exception_echeance a owl:DatatypeProperty ;
+    rdfs:label "Échéance" ;
+    rdfs:domain r4t:Exception ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_exception.due_at" .
+r4t:Exception_creee_le a owl:DatatypeProperty ;
+    rdfs:label "Créée le" ;
+    rdfs:domain r4t:Exception ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_exception.created_at" .
+r4t:Reclamation_statut_instruction a owl:DatatypeProperty ;
+    rdfs:label "Statut d'instruction" ;
+    rdfs:domain r4t:Reclamation ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_claim_instruction.status" .
+r4t:Reclamation_instructeur a owl:DatatypeProperty ;
+    rdfs:label "Instructeur" ;
+    rdfs:domain r4t:Reclamation ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_claim_instruction.assignee" .
+r4t:Reclamation_approuvee_par a owl:DatatypeProperty ;
+    rdfs:label "Approuvée par" ;
+    rdfs:domain r4t:Reclamation ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_claim_instruction.approved_by" .
+r4t:Reclamation_reponse_publiee a owl:DatatypeProperty ;
+    rdfs:label "Réponse publiée (simulée)" ;
+    rdfs:domain r4t:Reclamation ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_claim_instruction.published_response" .
+r4t:Reclamation_version a owl:DatatypeProperty ;
+    rdfs:label "Version" ;
+    rdfs:domain r4t:Reclamation ;
+    rdfs:range xsd:integer ;
+    r4t:sourceOfTruth "dbo.r4t_claim_instruction.version" .
+r4t:Reclamation_motif_classe a owl:DatatypeProperty ;
+    rdfs:label "Motif classé (DEC-006)" ;
+    rdfs:domain r4t:Reclamation ;
+    rdfs:range xsd:string ;
+    r4t:engine "trierMessageClient" .
+r4t:Reclamation_probabilite_motif a owl:DatatypeProperty ;
+    rdfs:label "Probabilité du motif" ;
+    rdfs:domain r4t:Reclamation ;
+    rdfs:range xsd:decimal ;
+    r4t:engine "trierMessageClient" .
+r4t:Indemnite_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Indemnite ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_claim_advisory.id" .
+r4t:Indemnite_montant a owl:DatatypeProperty ;
+    rdfs:label "Montant" ;
+    rdfs:domain r4t:Indemnite ;
+    rdfs:range xsd:decimal ;
+    r4t:unit "EUR" ;
+    r4t:engine "evaluerIndemnite" .
+r4t:Indemnite_avis a owl:DatatypeProperty ;
+    rdfs:label "Avis détaillé" ;
+    rdfs:domain r4t:Indemnite ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_claim_advisory.result" ;
+    r4t:engine "evaluerIndemnite" .
+r4t:Indemnite_calcule_par a owl:DatatypeProperty ;
+    rdfs:label "Demandé par" ;
+    rdfs:domain r4t:Indemnite ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_claim_advisory.actor" .
+r4t:Indemnite_calcule_le a owl:DatatypeProperty ;
+    rdfs:label "Calculé le" ;
+    rdfs:domain r4t:Indemnite ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_claim_advisory.recorded_at" .
+r4t:Manifeste_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Manifeste ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_receipt_manifest.id" .
+r4t:Manifeste_fenetre_debut a owl:DatatypeProperty ;
+    rdfs:label "Début de fenêtre" ;
+    rdfs:domain r4t:Manifeste ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_receipt_manifest.window_start" .
+r4t:Manifeste_fenetre_fin a owl:DatatypeProperty ;
+    rdfs:label "Fin de fenêtre" ;
+    rdfs:domain r4t:Manifeste ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_receipt_manifest.window_end" .
+r4t:Manifeste_attendus a owl:DatatypeProperty ;
+    rdfs:label "Colis attendus" ;
+    rdfs:domain r4t:Manifeste ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_receipt_manifest.expected" .
+r4t:Manifeste_clos_le a owl:DatatypeProperty ;
+    rdfs:label "Clos le" ;
+    rdfs:domain r4t:Manifeste ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_receipt_manifest.closed_at" .
+r4t:Manifeste_constat a owl:DatatypeProperty ;
+    rdfs:label "Constat figé" ;
+    rdfs:domain r4t:Manifeste ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_receipt_manifest.snapshot" .
+r4t:Manifeste_version a owl:DatatypeProperty ;
+    rdfs:label "Version" ;
+    rdfs:domain r4t:Manifeste ;
+    rdfs:range xsd:integer ;
+    r4t:sourceOfTruth "dbo.r4t_receipt_manifest.version" .
+r4t:DossierQualite_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:DossierQualite ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_quality_case.id" .
+r4t:DossierQualite_statut a owl:DatatypeProperty ;
+    rdfs:label "Statut" ;
+    rdfs:domain r4t:DossierQualite ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_quality_case.status" .
+r4t:DossierQualite_responsable a owl:DatatypeProperty ;
+    rdfs:label "Responsable" ;
+    rdfs:domain r4t:DossierQualite ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_quality_case.owner" .
+r4t:DossierQualite_constat a owl:DatatypeProperty ;
+    rdfs:label "Constat" ;
+    rdfs:domain r4t:DossierQualite ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_quality_case.finding" .
+r4t:DossierQualite_perimetre a owl:DatatypeProperty ;
+    rdfs:label "Périmètre" ;
+    rdfs:domain r4t:DossierQualite ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_quality_case.scope" .
+r4t:DossierQualite_cycle a owl:DatatypeProperty ;
+    rdfs:label "Cycle" ;
+    rdfs:domain r4t:DossierQualite ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_quality_case.cycle" .
+r4t:DossierQualite_echeance a owl:DatatypeProperty ;
+    rdfs:label "Échéance" ;
+    rdfs:domain r4t:DossierQualite ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_quality_case.due_at" .
+r4t:DossierQualite_version a owl:DatatypeProperty ;
+    rdfs:label "Version" ;
+    rdfs:domain r4t:DossierQualite ;
+    rdfs:range xsd:integer ;
+    r4t:sourceOfTruth "dbo.r4t_quality_case.version" .
+r4t:Imprevu_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Imprevu ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_incident.id" .
+r4t:Imprevu_contenu a owl:DatatypeProperty ;
+    rdfs:label "Contenu reçu" ;
+    rdfs:domain r4t:Imprevu ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_incident.payload" .
+r4t:Imprevu_recu_le a owl:DatatypeProperty ;
+    rdfs:label "Reçu le" ;
+    rdfs:domain r4t:Imprevu ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_incident.recorded_at" .
+r4t:Imprevu_type a owl:DatatypeProperty ;
+    rdfs:label "Type" ;
+    rdfs:domain r4t:Imprevu ;
+    rdfs:range xsd:string ;
+    r4t:engine "qualifierImprevu" .
+r4t:Imprevu_gravite a owl:DatatypeProperty ;
+    rdfs:label "Gravité" ;
+    rdfs:domain r4t:Imprevu ;
+    rdfs:range xsd:string ;
+    r4t:engine "qualifierImprevu" .
+r4t:Imprevu_confiance a owl:DatatypeProperty ;
+    rdfs:label "Confiance calibrée" ;
+    rdfs:domain r4t:Imprevu ;
+    rdfs:range xsd:decimal ;
+    r4t:engine "qualifierImprevu" .
+r4t:Corridor_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Corridor ;
+    rdfs:range xsd:string ;
+    r4t:engine "matriceImpact" .
+r4t:Corridor_distance a owl:DatatypeProperty ;
+    rdfs:label "Distance" ;
+    rdfs:domain r4t:Corridor ;
+    rdfs:range xsd:decimal ;
+    r4t:unit "km" ;
+    r4t:engine "evaluerScenarioReseau" .
+r4t:Corridor_duree_nominale a owl:DatatypeProperty ;
+    rdfs:label "Durée nominale" ;
+    rdfs:domain r4t:Corridor ;
+    rdfs:range xsd:integer ;
+    r4t:unit "min" ;
+    r4t:engine "matriceImpact" .
+r4t:Notification_cle_idempotence a owl:DatatypeProperty ;
+    rdfs:label "Clé d'idempotence" ;
+    rdfs:domain r4t:Notification ;
+    rdfs:range xsd:string ;
+    r4t:engine "planifierNotificationsTentative" .
+r4t:Notification_declencheur a owl:DatatypeProperty ;
+    rdfs:label "Événement déclencheur" ;
+    rdfs:domain r4t:Notification ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_outbox.kind" .
+r4t:Notification_canal a owl:DatatypeProperty ;
+    rdfs:label "Canal" ;
+    rdfs:domain r4t:Notification ;
+    rdfs:range xsd:string ;
+    r4t:engine "choisirCanal" .
+r4t:Notification_simulee a owl:DatatypeProperty ;
+    rdfs:label "Simulée" ;
+    rdfs:domain r4t:Notification ;
+    rdfs:range xsd:boolean ;
+    r4t:engine "planifierNotificationsTentative" .
+r4t:Notification_planifiee_le a owl:DatatypeProperty ;
+    rdfs:label "Planifiée le" ;
+    rdfs:domain r4t:Notification ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_outbox.created_at" .
+r4t:Decision_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Decision ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_claim_command.id" ;
+    r4t:sourceOfTruth "dbo.r4t_quality_command.id" ;
+    r4t:sourceOfTruth "dbo.r4t_proposal.id" .
+r4t:Decision_code a owl:DatatypeProperty ;
+    rdfs:label "Code DEC" ;
+    rdfs:domain r4t:Decision ;
+    rdfs:range xsd:string .
+r4t:Decision_acteur a owl:DatatypeProperty ;
+    rdfs:label "Acteur" ;
+    rdfs:domain r4t:Decision ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_claim_command.actor" ;
+    r4t:sourceOfTruth "dbo.r4t_quality_command.actor" ;
+    r4t:sourceOfTruth "dbo.r4t_proposal.approved_by" .
+r4t:Decision_mode a owl:DatatypeProperty ;
+    rdfs:label "Mode (règle, IA, humain)" ;
+    rdfs:domain r4t:Decision ;
+    rdfs:range xsd:string ;
+    r4t:engine "routerConfiance" .
+r4t:Decision_probabilite a owl:DatatypeProperty ;
+    rdfs:label "Probabilité" ;
+    rdfs:domain r4t:Decision ;
+    rdfs:range xsd:decimal ;
+    r4t:engine "routerConfiance" .
+r4t:Decision_resultat a owl:DatatypeProperty ;
+    rdfs:label "Résultat" ;
+    rdfs:domain r4t:Decision ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_claim_command.result" ;
+    r4t:sourceOfTruth "dbo.r4t_quality_command.result" .
+r4t:Decision_preuves a owl:DatatypeProperty ;
+    rdfs:label "Preuves citées" ;
+    rdfs:domain r4t:Decision ;
+    rdfs:range xsd:string ;
+    r4t:sourceOfTruth "dbo.r4t_claim_command.evidence" ;
+    r4t:sourceOfTruth "dbo.r4t_quality_command.evidence" .
+r4t:Decision_enregistree_le a owl:DatatypeProperty ;
+    rdfs:label "Enregistrée le" ;
+    rdfs:domain r4t:Decision ;
+    rdfs:range xsd:dateTime ;
+    r4t:sourceOfTruth "dbo.r4t_claim_command.recorded_at" ;
+    r4t:sourceOfTruth "dbo.r4t_quality_command.recorded_at" ;
+    r4t:sourceOfTruth "dbo.r4t_proposal.approved_at" .
+r4t:Question_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Question ;
+    rdfs:range xsd:string .
+r4t:Question_enonce a owl:DatatypeProperty ;
+    rdfs:label "Énoncé" ;
+    rdfs:domain r4t:Question ;
+    rdfs:range xsd:string .
+r4t:Question_adressee_a a owl:DatatypeProperty ;
+    rdfs:label "Adressée à (persona)" ;
+    rdfs:domain r4t:Question ;
+    rdfs:range xsd:string .
+r4t:Question_echeance a owl:DatatypeProperty ;
+    rdfs:label "Échéance" ;
+    rdfs:domain r4t:Question ;
+    rdfs:range xsd:dateTime .
+r4t:Question_statut a owl:DatatypeProperty ;
+    rdfs:label "Statut" ;
+    rdfs:domain r4t:Question ;
+    rdfs:range xsd:string .
+r4t:Question_reponse a owl:DatatypeProperty ;
+    rdfs:label "Réponse" ;
+    rdfs:domain r4t:Question ;
+    rdfs:range xsd:string .
+r4t:Croyance_identifiant a owl:DatatypeProperty ;
+    rdfs:label "Identifiant" ;
+    rdfs:domain r4t:Croyance ;
+    rdfs:range xsd:string ;
+    r4t:engine "reviserCroyance" .
+r4t:Croyance_variable a owl:DatatypeProperty ;
+    rdfs:label "Variable" ;
+    rdfs:domain r4t:Croyance ;
+    rdfs:range xsd:string ;
+    r4t:engine "reviserCroyance" .
+r4t:Croyance_valeur a owl:DatatypeProperty ;
+    rdfs:label "Valeur la plus probable" ;
+    rdfs:domain r4t:Croyance ;
+    rdfs:range xsd:string ;
+    r4t:engine "reviserCroyance" .
+r4t:Croyance_probabilite a owl:DatatypeProperty ;
+    rdfs:label "Probabilité" ;
+    rdfs:domain r4t:Croyance ;
+    rdfs:range xsd:decimal ;
+    r4t:engine "reviserCroyance" .
+r4t:Croyance_calibree a owl:DatatypeProperty ;
+    rdfs:label "Calibrée" ;
+    rdfs:domain r4t:Croyance ;
+    rdfs:range xsd:boolean ;
+    r4t:engine "reviserCroyance" .
+r4t:Croyance_evaluee_le a owl:DatatypeProperty ;
+    rdfs:label "Évaluée le" ;
+    rdfs:domain r4t:Croyance ;
+    rdfs:range xsd:dateTime ;
+    r4t:engine "reviserCroyance" .
+
+# Liens (owl:ObjectProperty)
+r4t:colisExpediePar a owl:ObjectProperty ;
+    rdfs:label "expédié par" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range r4t:Expediteur ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.Colis.ExpediteurId" .
+r4t:colisDestineA a owl:ObjectProperty ;
+    rdfs:label "destiné à" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range r4t:Destinataire ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.Colis.Id" .
+r4t:colisLivreDans a owl:ObjectProperty ;
+    rdfs:label "à livrer dans" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range r4t:Commune ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.Colis.C16" .
+r4t:expediteurSitueDans a owl:ObjectProperty ;
+    rdfs:label "enlèvement dans" ;
+    rdfs:domain r4t:Expediteur ;
+    rdfs:range r4t:Commune ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.Expediteurs.C22" .
+r4t:entrepotSitueDans a owl:ObjectProperty ;
+    rdfs:label "situé dans" ;
+    rdfs:domain r4t:Entrepot ;
+    rdfs:range r4t:Commune ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.Entrepots.C22" .
+r4t:colisRattacheA a owl:ObjectProperty ;
+    rdfs:label "rattaché à" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range r4t:Entrepot ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.Colis.EntrepotId" ;
+    r4t:sourceOfTruth "dbo.r4t_parcel.warehouse" .
+r4t:camionRattacheA a owl:ObjectProperty ;
+    rdfs:label "rattaché à" ;
+    rdfs:domain r4t:Camion ;
+    rdfs:range r4t:Entrepot ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.Camions.EntrepotRattachementId" .
+r4t:colisABordDe a owl:ObjectProperty ;
+    rdfs:label "à bord de" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range r4t:Camion ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_parcel.truck" .
+r4t:colisAffecteA a owl:ObjectProperty ;
+    rdfs:label "affecté à" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range r4t:Mission ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_parcel.tour" .
+r4t:missionEffectueePar a owl:ObjectProperty ;
+    rdfs:label "effectuée par" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range r4t:Camion ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_route.truck" .
+r4t:missionComporteArret a owl:ObjectProperty ;
+    rdfs:label "comporte" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range r4t:Arret ;
+    r4t:cardinality "1:N" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "resoudreFlotte" .
+r4t:arretDansCommune a owl:ObjectProperty ;
+    rdfs:label "dessert" ;
+    rdfs:domain r4t:Arret ;
+    rdfs:range r4t:Commune ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "resoudreFlotte" .
+r4t:arretAuDepot a owl:ObjectProperty ;
+    rdfs:label "au dépôt" ;
+    rdfs:domain r4t:Arret ;
+    rdfs:range r4t:Entrepot ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "resoudreFlotte" .
+r4t:colisSuitTrajet a owl:ObjectProperty ;
+    rdfs:label "suit" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range r4t:Trajet ;
+    r4t:cardinality "1:N" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "resoudreFlotte" .
+r4t:trajetDepuis a owl:ObjectProperty ;
+    rdfs:label "depuis" ;
+    rdfs:domain r4t:Trajet ;
+    rdfs:range r4t:Entrepot ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "resoudreFlotte" .
+r4t:trajetVers a owl:ObjectProperty ;
+    rdfs:label "vers" ;
+    rdfs:domain r4t:Trajet ;
+    rdfs:range r4t:Entrepot ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "resoudreFlotte" .
+r4t:trajetAssurePar a owl:ObjectProperty ;
+    rdfs:label "probablement assuré par" ;
+    rdfs:domain r4t:Trajet ;
+    rdfs:range r4t:Mission ;
+    r4t:cardinality "N:N" ;
+    r4t:probabilistic true ;
+    r4t:status "proposed" ;
+    r4t:engine "reviserCroyance" .
+r4t:relaisAuDepot a owl:ObjectProperty ;
+    rdfs:label "a lieu à" ;
+    rdfs:comment "Dépôt facultatif : un relais peut se tenir hors dépôt." ;
+    rdfs:domain r4t:Relais ;
+    rdfs:range r4t:Entrepot ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "resoudreFlotte" .
+r4t:relaisCamionCedant a owl:ObjectProperty ;
+    rdfs:label "camion cédant" ;
+    rdfs:domain r4t:Relais ;
+    rdfs:range r4t:Camion ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "resoudreFlotte" .
+r4t:relaisCamionPreneur a owl:ObjectProperty ;
+    rdfs:label "camion preneur" ;
+    rdfs:domain r4t:Relais ;
+    rdfs:range r4t:Camion ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "resoudreFlotte" .
+r4t:relaisEchange a owl:ObjectProperty ;
+    rdfs:label "échange" ;
+    rdfs:domain r4t:Relais ;
+    rdfs:range r4t:Colis ;
+    r4t:cardinality "N:N" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "resoudreFlotte" .
+r4t:relaisMaterialisePar a owl:ObjectProperty ;
+    rdfs:label "matérialisé par" ;
+    rdfs:domain r4t:Relais ;
+    rdfs:range r4t:Passation ;
+    r4t:cardinality "1:N" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" .
+r4t:passationConcerne a owl:ObjectProperty ;
+    rdfs:label "concerne" ;
+    rdfs:domain r4t:Passation ;
+    rdfs:range r4t:Colis ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_transfer.parcel_id" .
+r4t:passationVersCamion a owl:ObjectProperty ;
+    rdfs:label "vers le camion" ;
+    rdfs:comment "La destination est un camion ou un dépôt." ;
+    rdfs:domain r4t:Passation ;
+    rdfs:range r4t:Camion ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_transfer.destination" .
+r4t:passationVersEntrepot a owl:ObjectProperty ;
+    rdfs:label "vers le dépôt" ;
+    rdfs:domain r4t:Passation ;
+    rdfs:range r4t:Entrepot ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_transfer.destination" .
+r4t:passationPourMission a owl:ObjectProperty ;
+    rdfs:label "pour la mission" ;
+    rdfs:domain r4t:Passation ;
+    rdfs:range r4t:Mission ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_transfer.tour" .
+r4t:evenementConcerne a owl:ObjectProperty ;
+    rdfs:label "concerne" ;
+    rdfs:domain r4t:Evenement ;
+    rdfs:range r4t:Colis ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_event.parcel_id" ;
+    r4t:sourceOfTruth "dbo.HistoriqueColis.ColisId" .
+r4t:positionDe a owl:ObjectProperty ;
+    rdfs:label "position de" ;
+    rdfs:domain r4t:Position ;
+    rdfs:range r4t:Mission ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_position.tour" .
+r4t:preuveDe a owl:ObjectProperty ;
+    rdfs:label "prouve" ;
+    rdfs:domain r4t:Preuve ;
+    rdfs:range r4t:Colis ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_proof.parcel_id" .
+r4t:preuveJustifie a owl:ObjectProperty ;
+    rdfs:label "justifie" ;
+    rdfs:domain r4t:Preuve ;
+    rdfs:range r4t:Evenement ;
+    r4t:cardinality "1:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_proof.used_by" .
+r4t:blocageSur a owl:ObjectProperty ;
+    rdfs:label "bloque" ;
+    rdfs:domain r4t:Blocage ;
+    rdfs:range r4t:Colis ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_constraint.parcel_id" .
+r4t:exceptionSur a owl:ObjectProperty ;
+    rdfs:label "porte sur" ;
+    rdfs:domain r4t:Exception ;
+    rdfs:range r4t:Colis ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_exception.parcel_id" .
+r4t:reclamationDonneLieuA a owl:ObjectProperty ;
+    rdfs:label "donne lieu à" ;
+    rdfs:domain r4t:Reclamation ;
+    rdfs:range r4t:Indemnite ;
+    r4t:cardinality "1:N" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_claim_advisory.case_id" .
+r4t:manifesteAuDepot a owl:ObjectProperty ;
+    rdfs:label "au dépôt" ;
+    rdfs:domain r4t:Manifeste ;
+    rdfs:range r4t:Entrepot ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_receipt_manifest.warehouse" .
+r4t:manifesteAttend a owl:ObjectProperty ;
+    rdfs:label "attend" ;
+    rdfs:domain r4t:Manifeste ;
+    rdfs:range r4t:Colis ;
+    r4t:cardinality "N:N" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_receipt_manifest.expected" .
+r4t:dossierQualiteSur a owl:ObjectProperty ;
+    rdfs:label "porte sur" ;
+    rdfs:domain r4t:DossierQualite ;
+    rdfs:range r4t:Colis ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_quality_case.parcel_id" .
+r4t:imprevuConcerneEntrepot a owl:ObjectProperty ;
+    rdfs:label "concerne probablement" ;
+    rdfs:comment "Zone choisie parmi les entrepôts explicitement permis, avec un score calibré (DEC-004)." ;
+    rdfs:domain r4t:Imprevu ;
+    rdfs:range r4t:Entrepot ;
+    r4t:cardinality "N:N" ;
+    r4t:probabilistic true ;
+    r4t:status "existing" ;
+    r4t:engine "qualifierImprevu" .
+r4t:imprevuToucheCorridor a owl:ObjectProperty ;
+    rdfs:label "touche" ;
+    rdfs:domain r4t:Imprevu ;
+    rdfs:range r4t:Corridor ;
+    r4t:cardinality "N:N" ;
+    r4t:probabilistic true ;
+    r4t:status "proposed" ;
+    r4t:engine "matriceImpact" .
+r4t:imprevuAffecteMission a owl:ObjectProperty ;
+    rdfs:label "affecte" ;
+    rdfs:domain r4t:Imprevu ;
+    rdfs:range r4t:Mission ;
+    r4t:cardinality "N:N" ;
+    r4t:probabilistic true ;
+    r4t:status "proposed" ;
+    r4t:engine "matriceImpact" .
+r4t:imprevuMenaceColis a owl:ObjectProperty ;
+    rdfs:label "menace" ;
+    rdfs:domain r4t:Imprevu ;
+    rdfs:range r4t:Colis ;
+    r4t:cardinality "N:N" ;
+    r4t:probabilistic true ;
+    r4t:status "proposed" ;
+    r4t:engine "matriceImpact" .
+r4t:corridorDepuis a owl:ObjectProperty ;
+    rdfs:label "depuis" ;
+    rdfs:domain r4t:Corridor ;
+    rdfs:range r4t:Entrepot ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "matriceImpact" .
+r4t:corridorVers a owl:ObjectProperty ;
+    rdfs:label "vers" ;
+    rdfs:domain r4t:Corridor ;
+    rdfs:range r4t:Entrepot ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "matriceImpact" .
+r4t:missionEmprunte a owl:ObjectProperty ;
+    rdfs:label "emprunte" ;
+    rdfs:domain r4t:Mission ;
+    rdfs:range r4t:Corridor ;
+    r4t:cardinality "N:N" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "resoudreFlotte" .
+r4t:colisProbablementA a owl:ObjectProperty ;
+    rdfs:label "probablement au dépôt" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range r4t:Entrepot ;
+    r4t:cardinality "N:N" ;
+    r4t:probabilistic true ;
+    r4t:status "proposed" ;
+    r4t:engine "reviserCroyance" .
+r4t:colisProbablementABord a owl:ObjectProperty ;
+    rdfs:label "probablement à bord de" ;
+    rdfs:domain r4t:Colis ;
+    rdfs:range r4t:Camion ;
+    r4t:cardinality "N:N" ;
+    r4t:probabilistic true ;
+    r4t:status "proposed" ;
+    r4t:engine "reviserCroyance" .
+r4t:notificationPourDestinataire a owl:ObjectProperty ;
+    rdfs:label "informe" ;
+    rdfs:domain r4t:Notification ;
+    rdfs:range r4t:Destinataire ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:engine "planifierNotificationsTentative" .
+r4t:notificationPourExpediteur a owl:ObjectProperty ;
+    rdfs:label "informe" ;
+    rdfs:domain r4t:Notification ;
+    rdfs:range r4t:Expediteur ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:engine "planifierNotificationsEta" .
+r4t:notificationDeclencheePar a owl:ObjectProperty ;
+    rdfs:label "déclenchée par" ;
+    rdfs:domain r4t:Notification ;
+    rdfs:range r4t:Evenement ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "existing" ;
+    r4t:sourceOfTruth "dbo.r4t_outbox.payload" .
+r4t:decisionPorteSur a owl:ObjectProperty ;
+    rdfs:label "porte sur" ;
+    rdfs:domain r4t:Decision ;
+    rdfs:range r4t:Colis ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" .
+r4t:decisionTranche a owl:ObjectProperty ;
+    rdfs:label "tranche" ;
+    rdfs:domain r4t:Decision ;
+    rdfs:range r4t:Question ;
+    r4t:cardinality "1:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" .
+r4t:decisionFondeeSur a owl:ObjectProperty ;
+    rdfs:label "fondée sur" ;
+    rdfs:domain r4t:Decision ;
+    rdfs:range r4t:Croyance ;
+    r4t:cardinality "N:N" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" .
+r4t:decisionProduit a owl:ObjectProperty ;
+    rdfs:label "produit" ;
+    rdfs:domain r4t:Decision ;
+    rdfs:range r4t:Evenement ;
+    r4t:cardinality "1:N" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" .
+r4t:questionSur a owl:ObjectProperty ;
+    rdfs:label "porte sur" ;
+    rdfs:domain r4t:Question ;
+    rdfs:range r4t:Colis ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" .
+r4t:questionSouleveePar a owl:ObjectProperty ;
+    rdfs:label "soulevée par" ;
+    rdfs:domain r4t:Question ;
+    rdfs:range r4t:Imprevu ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" .
+r4t:croyanceSur a owl:ObjectProperty ;
+    rdfs:label "porte sur" ;
+    rdfs:domain r4t:Croyance ;
+    rdfs:range r4t:Colis ;
+    r4t:cardinality "N:1" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "reviserCroyance" .
+r4t:croyanceAlimenteePar a owl:ObjectProperty ;
+    rdfs:label "alimentée par" ;
+    rdfs:domain r4t:Croyance ;
+    rdfs:range r4t:Preuve ;
+    r4t:cardinality "N:N" ;
+    r4t:probabilistic false ;
+    r4t:status "proposed" ;
+    r4t:engine "inspecterEmballage" .
+
+# Liens probabilistes réifiés (un type d'objet par lien, porteur de r4t:probability)
+r4t:LienTrajetAssurePar a owl:Class ;
+    rdfs:subClassOf r4t:LienProbabiliste ;
+    rdfs:label "Lien probabiliste « probablement assuré par »" ;
+    rdfs:comment "Trajet probablement assuré par Mission avec une probabilité p fixée par reviserCroyance." ;
+    r4t:status "proposed" ;
+    r4t:engine "reviserCroyance" .
+r4t:LienTrajetAssurePar_source a owl:ObjectProperty ;
+    rdfs:label "source" ;
+    rdfs:domain r4t:LienTrajetAssurePar ;
+    rdfs:range r4t:Trajet .
+r4t:LienTrajetAssurePar_cible a owl:ObjectProperty ;
+    rdfs:label "cible" ;
+    rdfs:domain r4t:LienTrajetAssurePar ;
+    rdfs:range r4t:Mission .
+r4t:LienImprevuConcerneEntrepot a owl:Class ;
+    rdfs:subClassOf r4t:LienProbabiliste ;
+    rdfs:label "Lien probabiliste « concerne probablement »" ;
+    rdfs:comment "Imprevu concerne probablement Entrepot avec une probabilité p fixée par qualifierImprevu." ;
+    r4t:status "existing" ;
+    r4t:engine "qualifierImprevu" .
+r4t:LienImprevuConcerneEntrepot_source a owl:ObjectProperty ;
+    rdfs:label "source" ;
+    rdfs:domain r4t:LienImprevuConcerneEntrepot ;
+    rdfs:range r4t:Imprevu .
+r4t:LienImprevuConcerneEntrepot_cible a owl:ObjectProperty ;
+    rdfs:label "cible" ;
+    rdfs:domain r4t:LienImprevuConcerneEntrepot ;
+    rdfs:range r4t:Entrepot .
+r4t:LienImprevuToucheCorridor a owl:Class ;
+    rdfs:subClassOf r4t:LienProbabiliste ;
+    rdfs:label "Lien probabiliste « touche »" ;
+    rdfs:comment "Imprevu touche Corridor avec une probabilité p fixée par matriceImpact." ;
+    r4t:status "proposed" ;
+    r4t:engine "matriceImpact" .
+r4t:LienImprevuToucheCorridor_source a owl:ObjectProperty ;
+    rdfs:label "source" ;
+    rdfs:domain r4t:LienImprevuToucheCorridor ;
+    rdfs:range r4t:Imprevu .
+r4t:LienImprevuToucheCorridor_cible a owl:ObjectProperty ;
+    rdfs:label "cible" ;
+    rdfs:domain r4t:LienImprevuToucheCorridor ;
+    rdfs:range r4t:Corridor .
+r4t:LienImprevuAffecteMission a owl:Class ;
+    rdfs:subClassOf r4t:LienProbabiliste ;
+    rdfs:label "Lien probabiliste « affecte »" ;
+    rdfs:comment "Imprevu affecte Mission avec une probabilité p fixée par matriceImpact." ;
+    r4t:status "proposed" ;
+    r4t:engine "matriceImpact" .
+r4t:LienImprevuAffecteMission_source a owl:ObjectProperty ;
+    rdfs:label "source" ;
+    rdfs:domain r4t:LienImprevuAffecteMission ;
+    rdfs:range r4t:Imprevu .
+r4t:LienImprevuAffecteMission_cible a owl:ObjectProperty ;
+    rdfs:label "cible" ;
+    rdfs:domain r4t:LienImprevuAffecteMission ;
+    rdfs:range r4t:Mission .
+r4t:LienImprevuMenaceColis a owl:Class ;
+    rdfs:subClassOf r4t:LienProbabiliste ;
+    rdfs:label "Lien probabiliste « menace »" ;
+    rdfs:comment "Imprevu menace Colis avec une probabilité p fixée par matriceImpact." ;
+    r4t:status "proposed" ;
+    r4t:engine "matriceImpact" .
+r4t:LienImprevuMenaceColis_source a owl:ObjectProperty ;
+    rdfs:label "source" ;
+    rdfs:domain r4t:LienImprevuMenaceColis ;
+    rdfs:range r4t:Imprevu .
+r4t:LienImprevuMenaceColis_cible a owl:ObjectProperty ;
+    rdfs:label "cible" ;
+    rdfs:domain r4t:LienImprevuMenaceColis ;
+    rdfs:range r4t:Colis .
+r4t:LienColisProbablementA a owl:Class ;
+    rdfs:subClassOf r4t:LienProbabiliste ;
+    rdfs:label "Lien probabiliste « probablement au dépôt »" ;
+    rdfs:comment "Colis probablement au dépôt Entrepot avec une probabilité p fixée par reviserCroyance." ;
+    r4t:status "proposed" ;
+    r4t:engine "reviserCroyance" .
+r4t:LienColisProbablementA_source a owl:ObjectProperty ;
+    rdfs:label "source" ;
+    rdfs:domain r4t:LienColisProbablementA ;
+    rdfs:range r4t:Colis .
+r4t:LienColisProbablementA_cible a owl:ObjectProperty ;
+    rdfs:label "cible" ;
+    rdfs:domain r4t:LienColisProbablementA ;
+    rdfs:range r4t:Entrepot .
+r4t:LienColisProbablementABord a owl:Class ;
+    rdfs:subClassOf r4t:LienProbabiliste ;
+    rdfs:label "Lien probabiliste « probablement à bord de »" ;
+    rdfs:comment "Colis probablement à bord de Camion avec une probabilité p fixée par reviserCroyance." ;
+    r4t:status "proposed" ;
+    r4t:engine "reviserCroyance" .
+r4t:LienColisProbablementABord_source a owl:ObjectProperty ;
+    rdfs:label "source" ;
+    rdfs:domain r4t:LienColisProbablementABord ;
+    rdfs:range r4t:Colis .
+r4t:LienColisProbablementABord_cible a owl:ObjectProperty ;
+    rdfs:label "cible" ;
+    rdfs:domain r4t:LienColisProbablementABord ;
+    rdfs:range r4t:Camion .

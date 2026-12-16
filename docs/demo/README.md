@@ -8,8 +8,10 @@
 |---|---|
 | [`lea-fil-dor.md`](lea-fil-dor.md) | Chronologie prête à projeter (diapositive du plan B) : une ligne par étape, avec l'heure, le rôle de l'acteur, la décision, la version de la règle ou du modèle et la preuve, puis l'encadré « Ce que montre ce dossier ». |
 | [`lea-fil-dor.json`](lea-fil-dor.json) | Dossier de preuve complet du colis `DEMO-LEA-0001` (FR-022) : événements à deux horodatages, preuves (empreintes SHA-256), décisions (décideur, version, confiance, seuil, résultat, validation humaine), messages simulés, positions simulées, et la trace qui permet de tout rejouer. |
+| [`palantir/croyance-zara-360.json`](palantir/croyance-zara-360.json) | Croyance v1 (où est le colis, qui le détient, avec quelle certitude) du colis n° 360 du grand compte Zara, cité dans sa menace de résiliation : événements réels de l'historique puis silence simulé jusqu'au 17/12, anomalie croissante et question au quai de l'entrepôt 6. Généré par [`tools/demo_croyance.py`](../../tools/demo_croyance.py) ; méthode : [croyance colis](../croyance-colis.md). |
+| [`palantir/croyance-sans-nouvelles.json`](palantir/croyance-sans-nouvelles.json) | Colis Zara n° 710 muet après une remise non confirmée (simulée) : incertitude à +1 h, +3 h, +5 h, question au quai de Lyon, puis réponse « oui, étagère B » qui rétablit la certitude. |
 
-Ces deux fichiers sont générés : ne pas les modifier à la main.
+Ces fichiers sont générés : ne pas les modifier à la main.
 
 ## Lancer
 

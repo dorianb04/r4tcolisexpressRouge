@@ -1,0 +1,206 @@
+{
+ "case": "a10-negation",
+ "origin": "hand-made: plausible answers written by the team, NOT a model output. Live Microsoft-Decision-1.1 call refused on 2026-12-16 (HTTP 401 PermissionDenied, missing data action Microsoft.CognitiveServices/accounts/AIServices/providers/action).",
+ "question_version": "impact-questions.v1",
+ "response_shape": "documented shape, unverified live: noul {type, noul}; score {type, score, probabilities[level index]}; choice {type, choice, probabilities{label}}",
+ "response": {
+  "model": "microsoft-decision-1.1",
+  "answers": {
+   "type": {
+    "type": "choice",
+    "choice": "road",
+    "probabilities": {
+     "road": 0.91,
+     "weather": 0.01,
+     "vehicle": 0.03,
+     "warehouse": 0.01,
+     "other": 0.04
+    }
+   },
+   "severity": {
+    "type": "score",
+    "score": 0.49,
+    "probabilities": [
+     0.58,
+     0.36,
+     0.05,
+     0.01
+    ]
+   },
+   "duration": {
+    "type": "choice",
+    "choice": "2h_6h",
+    "probabilities": {
+     "moins_2h": 0.22,
+     "2h_6h": 0.61,
+     "plus_6h": 0.05,
+     "inconnue": 0.12
+    }
+   },
+   "lyo_mrs_affected": {
+    "type": "noul",
+    "noul": 0.02
+   },
+   "lyo_mrs_delay": {
+    "type": "score",
+    "score": 0.042,
+    "probabilities": [
+     0.97,
+     0.02,
+     0.008,
+     0.002
+    ]
+   },
+   "mrs_lyo_affected": {
+    "type": "noul",
+    "noul": 0.02
+   },
+   "mrs_lyo_delay": {
+    "type": "score",
+    "score": 0.042,
+    "probabilities": [
+     0.97,
+     0.02,
+     0.008,
+     0.002
+    ]
+   },
+   "par_lyo_affected": {
+    "type": "noul",
+    "noul": 0.02
+   },
+   "par_lyo_delay": {
+    "type": "score",
+    "score": 0.042,
+    "probabilities": [
+     0.97,
+     0.02,
+     0.008,
+     0.002
+    ]
+   },
+   "lyo_par_affected": {
+    "type": "noul",
+    "noul": 0.02
+   },
+   "lyo_par_delay": {
+    "type": "score",
+    "score": 0.042,
+    "probabilities": [
+     0.97,
+     0.02,
+     0.008,
+     0.002
+    ]
+   },
+   "par_trs_affected": {
+    "type": "noul",
+    "noul": 0.17
+   },
+   "par_trs_delay": {
+    "type": "score",
+    "score": 0.24,
+    "probabilities": [
+     0.81,
+     0.15,
+     0.03,
+     0.01
+    ]
+   },
+   "trs_par_affected": {
+    "type": "noul",
+    "noul": 0.74
+   },
+   "trs_par_delay": {
+    "type": "score",
+    "score": 0.97,
+    "probabilities": [
+     0.21,
+     0.63,
+     0.14,
+     0.02
+    ]
+   },
+   "par_brg_affected": {
+    "type": "noul",
+    "noul": 0.09
+   },
+   "par_brg_delay": {
+    "type": "score",
+    "score": 0.095,
+    "probabilities": [
+     0.93,
+     0.05,
+     0.015,
+     0.005
+    ]
+   },
+   "trs_brg_affected": {
+    "type": "noul",
+    "noul": 0.02
+   },
+   "trs_brg_delay": {
+    "type": "score",
+    "score": 0.042,
+    "probabilities": [
+     0.97,
+     0.02,
+     0.008,
+     0.002
+    ]
+   },
+   "isy_par_affected": {
+    "type": "noul",
+    "noul": 0.02
+   },
+   "isy_par_delay": {
+    "type": "score",
+    "score": 0.042,
+    "probabilities": [
+     0.97,
+     0.02,
+     0.008,
+     0.002
+    ]
+   },
+   "brg_lyo_affected": {
+    "type": "noul",
+    "noul": 0.02
+   },
+   "brg_lyo_delay": {
+    "type": "score",
+    "score": 0.042,
+    "probabilities": [
+     0.97,
+     0.02,
+     0.008,
+     0.002
+    ]
+   },
+   "v_ga007aa_unavailable": {
+    "type": "noul",
+    "noul": 0.02
+   },
+   "v_ga012ab_unavailable": {
+    "type": "noul",
+    "noul": 0.02
+   },
+   "v_ga021ac_unavailable": {
+    "type": "noul",
+    "noul": 0.03
+   },
+   "v_ga033ad_unavailable": {
+    "type": "noul",
+    "noul": 0.02
+   },
+   "v_ga044ae_unavailable": {
+    "type": "noul",
+    "noul": 0.02
+   },
+   "v_ga055af_unavailable": {
+    "type": "noul",
+    "noul": 0.02
+   }
+  }
+ }
+}
