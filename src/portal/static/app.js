@@ -6,6 +6,8 @@ let clientMap;
 let selectedClaim, claimRequest = 0;
 let selectedReceipt, receiptRequest = 0, receiptOffset = 0;
 let selectedQuality, qualityRequest = 0, qualityOffset = 0;
+let scanAttempt = 0, scanStream;
+const scanFormats = ["qr_code", "code_128", "ean_13", "data_matrix"];
 let sessionController = new AbortController();
 const photoUrls = new Set();
 const profiles = [
@@ -36,6 +38,7 @@ const node = (tag, text, className) => {
   return result;
 };
 const date = value => value ? new Date(value).toLocaleString("fr-FR") : "Non calculable";
+const dueDate = value => value ? `${new Date(value).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long", year: "numeric" })} (présentation au plus tard ce jour)` : "Non calculable";
 const message = text => {
   el("message").textContent = text;
   if (text) el("message").scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -70,6 +73,7 @@ function resetSession() {
   clearInterval(poll); clearPhotoUrls(); pendingProposals.clear();
   disposeClientMap();
   document.querySelectorAll("dialog[data-proof-dialog]").forEach(dialog => dialog.close());
+  closeScanner(); el("scan-open").hidden = true;
   token = identity = selected = undefined;
   updateWorkshopNavigation();
   el("parcels").replaceChildren(); delete el("parcels").dataset.snapshot;
@@ -186,6 +190,7 @@ async function connected() {
   el("claims").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
   el("receipts").hidden = !identity.roles.some(r => ["Tour", "Workshop"].includes(r));
   el("quality").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
+  el("scan-open").hidden = !identity.roles.some(r => ["Workshop", "Driver", "Tour"].includes(r));
   setView("parcels");
   if (poll) clearInterval(poll);
   await refresh();
@@ -566,7 +571,7 @@ async function detail(id, preserveForm = false) {
   for (const [label, value] of [
     ["Étape", parcel.stage], ["Contrôle", parcel.condition],
     ["Créneau de référence", date(parcel.reference_eta)], ["Estimation", date(parcel.eta)],
-    ["Échéance contractuelle", date(parcel.contract_due)], ["Fiabilité", parcel.eta_status],
+    ["Échéance contractuelle", dueDate(parcel.contract_due)], ["Fiabilité", parcel.eta_status],
     ["Retard prévisionnel", parcel.delay_minutes === null ? "Non calculable" : `${parcel.delay_minutes} min`],
     ["Garde confirmée", parcel.holder || "Information restreinte"],
   ]) { const fact = node("div"); fact.append(node("dt", label), node("dd", value)); facts.append(fact); }
@@ -594,6 +599,7 @@ async function detail(id, preserveForm = false) {
   history.open = !identity.roles.some(r => ["Workshop", "Driver", "Tour"].includes(r));
   history.append(node("summary", `Historique · ${parcel.events.length} événement(s)`), timeline);
   target.append(information, history);
+  return parcel;
 }
 async function refreshClaims(preserveForm) {
   const cases = await request("operations", "/operations/claims");
@@ -946,6 +952,8 @@ function actions(target, parcel) {
       if (sequence !== assessmentSequence || !form.isConnected) return;
       const result = await request("operations", `/operations/parcels/${encodeURIComponent(parcel.id)}/proofs/${proof.id}/assessment`, {});
       if (sequence !== assessmentSequence || !form.isConnected) return;
+      if (result?.model_version !== "microsoft-decision-1.1" || !Number.isFinite(result.confidence))
+        throw new Error("Analyse Decision-1.1 requise ; choisissez à nouveau la photo.");
       assessment = result;
       analysisStatus.textContent = result.condition
         ? `État proposé : ${result.condition} · score du modèle ${Math.round(result.confidence * 100)} %. Vérifiez la photo avant d'envoyer.`
@@ -1314,6 +1322,41 @@ async function deliveryMap(target, parcel) {
     }
   }
 }
+function contractAlerts(alerts) {
+  const box = node("section");
+  box.setAttribute("aria-label", "Alertes contractuelles");
+  box.append(node("h3", "Alertes contractuelles — avis du moteur de règles, à valider"));
+  const unpicked = alerts.unpicked.parcels;
+  box.append(node("p", alerts.unpicked.explanation, unpicked.length ? "alert" : "help"));
+  for (const item of unpicked) box.append(node("p", `Non enlevé · ${item.parcel_id} · ${item.warehouse ?? "dépôt inconnu"} — ${item.explanation}`, "alert"));
+  if (alerts.unpicked.not_evaluated) box.append(node("p", `${alerts.unpicked.not_evaluated} colis sans événement enregistré : ancienneté non évaluable.`, "help"));
+  if (!alerts.deadline_risks.length) box.append(node("p", "Aucun colis à risque de dépassement de sa date limite contractuelle.", "help"));
+  for (const risk of alerts.deadline_risks) {
+    const line = node("p", undefined, risk.status === "at_risk" ? "alert" : "help");
+    line.append(node("strong", `${risk.parcel_id} · ${risk.status_label}`),
+      document.createTextNode(` — ${risk.explanation} Décision proposée : ${risk.actions.join(" ")}`));
+    box.append(line);
+  }
+  return box;
+}
+function custodyAlerts(custody) {
+  const box = node("section");
+  box.setAttribute("aria-label", "Ruptures de garde");
+  box.append(node("h3", "Où est le colis ? Ruptures de garde — avis du moteur de règles, à vérifier"));
+  box.append(node("p", custody.explanation, custody.parcels.length ? "alert" : "help"));
+  if (custody.parcels.length) {
+    const list = node("ul");
+    for (const item of custody.parcels) {
+      const entry = node("li", undefined, item.severity === "high" ? "alert" : "help");
+      entry.append(node("strong", `Gravité ${item.severity_label} · ${item.pattern_label} · ${item.parcel_id}`),
+        document.createTextNode(` — ${item.explanation} Dernier détenteur : ${item.holder ?? "inconnu"} ; lieu : ${item.place ?? "inconnu"} ; dernier événement : ${item.last_event ?? "non renseigné"}, ${date(item.last_event_at_utc)}. Actions proposées : ${item.actions.join(" ")}`));
+      list.append(entry);
+    }
+    box.append(list);
+  }
+  if (custody.not_evaluated) box.append(node("p", `${custody.not_evaluated} colis en cours sans événement de garde enregistré : rupture non évaluable.`, "help"));
+  return box;
+}
 function drawNetwork(data) {
   const root = el("network"); root.replaceChildren(node("h3", "Les flux, d'un coup d'œil"));
   const stages = node("div", undefined, "network-stages");
@@ -1322,6 +1365,8 @@ function drawNetwork(data) {
   }
   root.append(node("p", "Colis actuellement dans chaque étape", "help"), stages);
   if (data.returned || data.unreconciled) root.append(node("p", `${data.returned} retourné(s) · ${data.unreconciled} parcours à réconcilier`, "alert"));
+  if (data.alerts) root.append(contractAlerts(data.alerts));
+  if (data.alerts?.custody) root.append(custodyAlerts(data.alerts.custody));
   const viewport = node("div", undefined, "network-viewport");
   viewport.tabIndex = 0; viewport.setAttribute("aria-label", "Graphe des ateliers et camions, défilement horizontal possible");
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -1385,6 +1430,90 @@ function drawFixture(routes, target = el("map")) {
   }
   target.replaceChildren(svg);
 }
+function scanStatus(text) {
+  if (el("scan-status").textContent !== text) el("scan-status").textContent = text;
+}
+function stopScanner() {
+  scanAttempt++;
+  if (scanStream) scanStream.getTracks().forEach(track => track.stop());
+  scanStream = undefined;
+  const video = el("scan-video");
+  video.pause(); video.srcObject = null; video.hidden = true;
+}
+function closeScanner() {
+  stopScanner();
+  if (el("scan-dialog").open) el("scan-dialog").close();
+}
+function scanFallback(attempt, text) {
+  if (attempt !== scanAttempt) return;
+  scanStatus(`${text} Saisissez la référence imprimée sous le code.`);
+  el("scan-input").focus();
+}
+async function openScannedParcel(id) {
+  const previous = selected;
+  let parcel;
+  try { parcel = await detail(id); } catch (error) { if (selected === id) selected = previous; throw error; }
+  if (!parcel || selected !== id) return;
+  setView("detail");
+  const target = el("detail");
+  const primary = [...target.querySelectorAll(".action .primary-action")]
+    .find(control => !control.disabled && !control.closest("details:not([open])"));
+  const inspection = !parcel.blocked && target.querySelector(".action > .inspection-panel");
+  const proposal = primary?.textContent || (inspection ? "contrôle photo de l'emballage" : "");
+  const parts = [`Colis ${id} ouvert par scan.`];
+  if (parcel.blocked) parts.push("Remise interdite : traiter le blocage avant de poursuivre.");
+  if (proposal) parts.push(`Action proposée : ${proposal}. Vérifiez puis confirmez vous-même : rien n'a été enregistré.`);
+  else if (!parcel.blocked) parts.push("Aucune opération proposée pour l'instant : consultez le dossier.");
+  el("message").textContent = parts.join(" ");
+  (primary || target).focus();
+}
+async function openScanner() {
+  const dialog = el("scan-dialog");
+  stopScanner();
+  const attempt = scanAttempt;
+  el("scan-manual").reset(); scanStatus("");
+  if (!dialog.open) dialog.showModal();
+  el("scan-title").focus();
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)
+    return scanFallback(attempt, "Caméra indisponible : elle exige une page HTTPS et un navigateur compatible.");
+  let formats = [];
+  try {
+    if ("BarcodeDetector" in window)
+      formats = (await BarcodeDetector.getSupportedFormats()).filter(format => scanFormats.includes(format));
+  } catch { formats = []; }
+  if (!formats.length)
+    return scanFallback(attempt, "Lecture automatique non prise en charge par ce navigateur (Safari sur iPhone, Firefox ou ordinateur, par exemple).");
+  if (attempt !== scanAttempt) return;
+  scanStatus("Ouverture de la caméra arrière…");
+  let stream, detector;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+  } catch (error) {
+    return scanFallback(attempt, ["NotAllowedError", "SecurityError"].includes(error?.name)
+      ? "Accès à la caméra refusé : autorisez-le dans le navigateur pour scanner."
+      : ["NotFoundError", "OverconstrainedError"].includes(error?.name) ? "Aucune caméra utilisable détectée."
+        : "Caméra indisponible, peut-être utilisée par une autre application.");
+  }
+  if (attempt !== scanAttempt) { stream.getTracks().forEach(track => track.stop()); return; }
+  scanStream = stream;
+  const video = el("scan-video");
+  video.srcObject = stream; video.hidden = false;
+  try { await video.play(); detector = new BarcodeDetector({ formats }); } catch {
+    if (attempt !== scanAttempt) return;
+    stopScanner(); return scanFallback(scanAttempt, "Aperçu de la caméra impossible.");
+  }
+  if (attempt !== scanAttempt) return;
+  scanStatus("Caméra active : visez le code du colis.");
+  while (attempt === scanAttempt) {
+    let codes = [];
+    try { codes = await detector.detect(video); } catch { codes = []; }
+    if (attempt !== scanAttempt) return;
+    const id = codes.map(code => parseParcelCode(code.rawValue)).find(Boolean);
+    if (id) { closeScanner(); return openScannedParcel(id); }
+    if (codes.length) scanStatus("Code lu, mais ce n'est pas une référence de colis acceptée. Visez l'étiquette du colis.");
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+}
 async function boot() {
   config = await (await fetch("/config")).json();
   el("network-link").hidden = !config.network_demo;
@@ -1394,6 +1523,24 @@ async function boot() {
   setView("parcels");
   for (const control of el("mobile-nav").querySelectorAll("button"))
     control.onclick = () => setView(control.dataset.view);
+  el("scan-open").onclick = () => act(openScanner);
+  el("scan-close").onclick = closeScanner;
+  el("scan-dialog").addEventListener("close", () => {
+    stopScanner();
+    if (!el("scan-open").hidden) el("scan-open").focus();
+  });
+  el("scan-manual").onsubmit = event => {
+    event.preventDefault();
+    act(async () => {
+      const id = parseParcelCode(el("scan-input").value);
+      if (!id) {
+        scanStatus("Référence non reconnue. Formats acceptés : DEMO-001, identifiant de suivi à 36 caractères ou lien de suivi.");
+        el("scan-input").focus(); return;
+      }
+      closeScanner(); await openScannedParcel(id);
+    });
+  };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) closeScanner(); });
   el("logout").onclick = () => act(async () => {
     if (config.auth_mode === "password") await request("identity", "/identity/logout", {});
     if (authClient && account) await authClient.logoutPopup({ account });

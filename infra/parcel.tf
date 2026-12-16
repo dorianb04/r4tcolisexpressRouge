@@ -143,6 +143,27 @@ resource "azurerm_role_assignment" "operations_vision" {
   principal_type       = "ServicePrincipal"
 }
 
+resource "azurerm_role_definition" "parcel_decision_inference" {
+  count             = var.parcel_enabled ? 1 : 0
+  name              = format("r4t-decision-inference-%s", local.resource_suffix_short)
+  scope             = local.resource_group_id
+  description       = "Call Foundry provider inference without keys or administration"
+  assignable_scopes = [local.resource_group_id]
+
+  permissions {
+    actions      = []
+    data_actions = ["Microsoft.CognitiveServices/accounts/AIServices/providers/action"]
+  }
+}
+
+resource "azurerm_role_assignment" "operations_decision" {
+  count              = var.parcel_enabled ? 1 : 0
+  scope              = azurerm_cognitive_account.foundry.id
+  role_definition_id = azurerm_role_definition.parcel_decision_inference[0].role_definition_resource_id
+  principal_id       = azurerm_user_assigned_identity.parcel["operations"].principal_id
+  principal_type     = "ServicePrincipal"
+}
+
 resource "azurerm_role_assignment" "migrator_maps" {
   count                = var.parcel_enabled ? 1 : 0
   scope                = azurerm_maps_account.this.id
@@ -263,6 +284,7 @@ resource "azurerm_container_app" "parcel" {
     azurerm_role_assignment.parcel_acr,
     azurerm_role_assignment.password_reader,
     azurerm_role_assignment.operations_vision,
+    azurerm_role_assignment.operations_decision,
   ]
 }
 

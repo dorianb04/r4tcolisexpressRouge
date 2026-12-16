@@ -111,6 +111,15 @@ INDEMNITY_STATUSES = ("due", "not_due", "to_validate", "out_of_window", "to_revi
 HUMAN_INDEMNITY_STATUSES = frozenset({"to_validate", "out_of_window", "to_review"})
 RISK_STATUSES = ("on_time", "at_limit", "at_risk", "unknown")
 
+# Custody-gap patterns (FR-004 extension), from the most specific to the least specific.
+CUSTODY_PATTERN_LABELS = {
+    "handover_unconfirmed": "remise non confirmée",
+    "left_on_truck": "colis resté dans le camion",
+    "silent_transit": "transit muet",
+}
+CUSTODY_PATTERNS = tuple(CUSTODY_PATTERN_LABELS)
+CUSTODY_SEVERITY_LABELS = {"high": "élevée", "medium": "moyenne"}
+
 FIELD_LABELS = {
     "pickup_at": "heure de prise en charge effective",
     "dimensions": "dimensions du colis",
@@ -163,6 +172,10 @@ HYPOTHESES = {
     "HYP-R08": (
         "Une tentative « Accès impossible », « Adresse incorrecte » ou « Autre » ne prouve pas la "
         "présentation à l'adresse de livraison : décision humaine."
+    ),
+    "HYP-R09": (
+        "Seuils de rupture de garde proposés par l'équipe et calibrés sur l'historique, à "
+        "confirmer avec l'exploitation ; âge compté depuis l'heure métier du dernier événement."
     ),
 }
 

@@ -1,0 +1,242 @@
+{
+  "_comment": "Faits fictifs du fil d'or « Le colis de Léa » (Opération Blizzard). Horloge figée, identifiants fixes, aucune donnée réelle (NFR-006) : contacts en @example.invalid, rôles et non personnes, aucun nom de chauffeur (NFR-007). Lu par tools/scenario_lea.py.",
+  "scenario": {
+    "id": "lea-fil-dor",
+    "version": "scenario-lea-2026-12-16.v1",
+    "title": "Le colis de Léa — Opération Blizzard",
+    "fictitious": true
+  },
+  "warehouses": {
+    "PAR": "Entrepôt Paris",
+    "LYO": "Entrepôt Lyon",
+    "MRS": "Entrepôt Marseille",
+    "TRS": "Entrepôt Tours",
+    "BOU": "Entrepôt Bourges",
+    "ISY": "Entrepôt Issy-les-Moulineaux"
+  },
+  "parcel": {
+    "parcel_id": "DEMO-LEA-0001",
+    "label": "R4T-DEMO-LEA-0001",
+    "flow": "C2C",
+    "sender": {
+      "display": "Jeanne, expéditrice à Tours (personnage fictif)",
+      "email": "jeanne@example.invalid",
+      "kind": "individual"
+    },
+    "recipient": {
+      "display": "Léa, destinataire à Lyon (personnage fictif)",
+      "email": "lea@example.invalid",
+      "kind": "individual",
+      "expected_date": "2026-12-24",
+      "expected_date_source": "récit de la démonstration : Léa attend son cadeau pour Noël"
+    },
+    "declared_cm": [50, 40, 30],
+    "measured_cm": [50, 40, 30],
+    "weight_kg": 9,
+    "distance_km": 446.6,
+    "distance_source": "Azure Maps, itinéraire le plus court en voiture, de Tours à Lyon (fait du projet)",
+    "pickup_country": "FR",
+    "delivery_country": "FR",
+    "destination_warehouse": "LYO"
+  },
+  "pickup": {
+    "event_time": "2026-12-14T10:00:00+01:00",
+    "recorded_time": "2026-12-14T10:00:07+01:00",
+    "warehouse": "TRS",
+    "location": "Entrepôt Tours, comptoir d'expédition",
+    "source": "scan de l'étiquette et mesure sur un terminal fictif (TRS-QUAI-03)",
+    "actor_role": "agent de quai, entrepôt de Tours"
+  },
+  "vehicle": {
+    "vehicle_id": "VAN-TRS-01",
+    "model": "Renault Master (fiche du client)",
+    "payload_kg": 1040,
+    "volume_m3": 3.65,
+    "source": "AC-022, fiche Renault Master"
+  },
+  "tour_plan": {
+    "tour_id": "TOUR-TRS-LYO-20261217",
+    "kind": "navette entre les entrepôts de Tours et de Lyon",
+    "origin": "TRS",
+    "destination": "LYO",
+    "service_date": "2026-12-17",
+    "departure": "2026-12-17T06:00:00+01:00",
+    "departure_recorded": "2026-12-17T06:00:03+01:00",
+    "planned_arrival": "2026-12-17T11:00:00+01:00",
+    "proposed_at": "2026-12-16T16:00:00+01:00",
+    "proposed_recorded_at": "2026-12-16T16:00:02+01:00",
+    "validated_at": "2026-12-16T16:05:00+01:00",
+    "validated_recorded_at": "2026-12-16T16:05:01+01:00",
+    "validator_role": "superviseur du dépôt de Tours",
+    "assignment_version": "scenario-lea-tour-assignment.v1",
+    "assignment_note": "Affectation déterministe du scénario (par date limite, puis premier colis qui rentre) : ce n'est pas l'optimiseur réel des tournées."
+  },
+  "companions": [
+    {
+      "parcel_id": "DEMO-TRS-0002",
+      "measured_cm": [30, 20, 10],
+      "weight_kg": 2,
+      "pickup_at": "2026-12-16T09:00:00+01:00",
+      "sender_kind": "business",
+      "recipient_kind": "individual",
+      "client_parcels_last_12_months": 40
+    },
+    {
+      "parcel_id": "DEMO-TRS-0003",
+      "measured_cm": [80, 60, 50],
+      "weight_kg": 35,
+      "pickup_at": "2026-12-15T11:00:00+01:00",
+      "sender_kind": "individual",
+      "recipient_kind": "individual"
+    },
+    {
+      "parcel_id": "DEMO-TRS-0004",
+      "measured_cm": [120, 80, 100],
+      "weight_kg": 180,
+      "pickup_at": "2026-12-16T15:30:00+01:00",
+      "sender_kind": "business",
+      "recipient_kind": "business"
+    },
+    {
+      "parcel_id": "DEMO-TRS-0005",
+      "measured_cm": [120, 100, 110],
+      "weight_kg": 1100,
+      "pickup_at": "2026-12-16T15:45:00+01:00",
+      "sender_kind": "business",
+      "recipient_kind": "business"
+    }
+  ],
+  "telemetry": {
+    "tick_minutes": 30,
+    "replay_seconds_per_position": 30,
+    "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+    "polyline_note": "Repères approximatifs, arrondis au centième de degré ; seule la distance totale de 446,6 km vient d'Azure Maps.",
+    "polyline": [
+      {"name": "Entrepôt Tours", "km": 0.0, "lat": 47.39, "lon": 0.69},
+      {"name": "Vierzon", "km": 116.0, "lat": 47.22, "lon": 2.07},
+      {"name": "Entrepôt Bourges", "km": 151.5, "lat": 47.08, "lon": 2.40},
+      {"name": "Moulins", "km": 254.0, "lat": 46.57, "lon": 3.33},
+      {"name": "Roanne", "km": 355.3, "lat": 46.04, "lon": 4.07},
+      {"name": "Entrepôt Lyon", "km": 446.6, "lat": 45.76, "lon": 4.84}
+    ],
+    "legs": [
+      {
+        "leg": "A",
+        "step": 3,
+        "tour_id": "TOUR-TRS-LYO-20261217",
+        "phase": "aller vers Lyon, jusqu'à la sortie qui suit la décision",
+        "start": "2026-12-17T06:00:00+01:00",
+        "end": "2026-12-17T08:00:00+01:00",
+        "from_km": 0.0,
+        "to_km": 180.0
+      },
+      {
+        "leg": "B",
+        "step": 5,
+        "tour_id": "TOUR-TRS-LYO-20261217",
+        "phase": "repli vers l'entrepôt de Bourges (replanification approuvée, version 2)",
+        "start": "2026-12-17T08:00:00+01:00",
+        "end": "2026-12-17T08:30:00+01:00",
+        "from_km": 180.0,
+        "to_km": 151.5
+      },
+      {
+        "leg": "C",
+        "step": 8,
+        "tour_id": "TOUR-BOU-LYO-20261221",
+        "phase": "nouvelle navette de Bourges à Lyon, à la réouverture annoncée",
+        "start": "2026-12-21T06:00:00+01:00",
+        "end": "2026-12-21T09:30:00+01:00",
+        "from_km": 151.5,
+        "to_km": 446.6
+      }
+    ]
+  },
+  "incident": {
+    "qualified_at": "2026-12-17T07:42:03+01:00",
+    "validated_at": "2026-12-17T07:46:00+01:00",
+    "validated_recorded_at": "2026-12-17T07:46:01+01:00",
+    "validator_role": "responsable de la tour de contrôle"
+  },
+  "forecast_rule": "Hypothèse du scénario : livraison le jour ouvré qui suit l'arrivée à l'entrepôt de Lyon (calendrier du moteur de règles). Le vrai recalcul relève du service de tournées.",
+  "replanning": {
+    "proposed_by": "proposition de démonstration (fixture) : ce n'est pas l'optimiseur réel",
+    "version_label": "scenario-lea-replanning.v1",
+    "decider_role": "responsable de la tour de contrôle",
+    "proposals": [
+      {
+        "version": 1,
+        "proposed_at": "2026-12-17T07:48:00+01:00",
+        "summary": "Contourner le secteur fermé par un itinéraire de délestage, sur des routes secondaires non déneigées.",
+        "explanation": "Arrivée estimée à l'entrepôt de Lyon le vendredi 18/12 à 16 h, sans garantie : les routes de délestage ne sont pas déneigées.",
+        "arrival_at_destination": "2026-12-18T16:00:00+01:00",
+        "new_tour_id": null,
+        "decision": {
+          "approved": false,
+          "decided_at": "2026-12-17T07:50:00+01:00",
+          "comment": "Refusée : pas de détour sous le blizzard, la sécurité prime."
+        }
+      },
+      {
+        "version": 2,
+        "proposed_at": "2026-12-17T07:52:00+01:00",
+        "summary": "Faire demi-tour vers l'entrepôt de Bourges, y mettre les colis à l'abri, puis repartir par une nouvelle navette le lundi 21/12 à 6 h, à la réouverture annoncée.",
+        "explanation": "Arrivée à l'entrepôt de Lyon le lundi 21/12 à 9 h 30 ; aucun camion ne reste dans la zone du blizzard.",
+        "arrival_at_destination": "2026-12-21T09:30:00+01:00",
+        "new_tour_id": "TOUR-BOU-LYO-20261221",
+        "decision": {
+          "approved": true,
+          "decided_at": "2026-12-17T07:55:00+01:00",
+          "comment": "Approuvée : colis à l'abri à Bourges. Le colis à risque de dépassement est signalé dans son propre dossier."
+        }
+      }
+    ],
+    "applied_at": "2026-12-17T07:55:05+01:00",
+    "secured_at_fallback": {
+      "event_time": "2026-12-17T08:30:00+01:00",
+      "recorded_time": "2026-12-17T08:31:10+01:00",
+      "location": "Entrepôt Bourges, quai d'accueil"
+    }
+  },
+  "notification": {
+    "notified_at": "2026-12-17T07:56:00+01:00",
+    "reason": "meteo",
+    "relay_city": "Lyon",
+    "choice": {
+      "chosen_at": "2026-12-17T19:42:00+01:00",
+      "recorded_time": "2026-12-17T19:42:01+01:00",
+      "option_id": "relay-RP-LYO-01",
+      "channel_note": "choix fait depuis la page de suivi simulée"
+    }
+  },
+  "side_example": {
+    "parcel_id": "DEMO-CREERCOLIS-0001",
+    "purpose": "Un colis créé par dbo.CreerColis porte une adresse réelle de l'entreprise cliente, codée en dur : aucune notification ne doit partir (AC-019).",
+    "recipient_email": "client@r4tcolisexpress.example.com",
+    "recipient_email_note": "Substitut de l'adresse réelle codée en dur par dbo.CreerColis : l'adresse réelle n'est jamais recopiée dans le dépôt (NFR-006). Tout domaine hors de la liste blanche est bloqué de la même façon."
+  },
+  "delivery": {
+    "departure": {
+      "event_time": "2026-12-21T06:00:00+01:00",
+      "recorded_time": "2026-12-21T06:00:04+01:00",
+      "location": "Entrepôt Bourges"
+    },
+    "arrival": {
+      "event_time": "2026-12-21T09:30:00+01:00",
+      "recorded_time": "2026-12-21T09:31:12+01:00",
+      "location": "Entrepôt Lyon, quai d'arrivée"
+    },
+    "relay_handover": {
+      "event_time": "2026-12-22T14:10:00+01:00",
+      "recorded_time": "2026-12-22T14:10:09+01:00",
+      "actor_role": "livreur du dernier kilomètre (rôle, sans nom)",
+      "photo_fixture": "photo-remise-relais.svg"
+    },
+    "collection": {
+      "event_time": "2026-12-22T17:45:00+01:00",
+      "recorded_time": "2026-12-22T17:45:03+01:00",
+      "actor_role": "point relais fictif, lors de la remise à la destinataire"
+    },
+    "closed_at": "2026-12-22T17:46:00+01:00"
+  }
+}
