@@ -85,6 +85,10 @@ def create_app(component, settings=None, engine=None):
                     else tables + [t for t in identity_tables if t is not Credential.__table__]
                 )
             for table in tables:
+                if table.name == "r4t_claim_instruction" and component not in {"operations", "tracking"}:
+                    continue
+                if table.name == "r4t_claim_command" and component != "operations":
+                    continue
                 session.execute(select(1).select_from(table).limit(1))
         return {"status": "ready", "component": component}
 

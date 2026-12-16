@@ -7,13 +7,16 @@ from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
+from sqlalchemy.exc import OperationalError
 
 from operations.main import build_app
+from parcel_core.app import create_app
 from parcel_core.auth import demo_token
 from parcel_core.database import (
     Access,
     ClaimCommand,
+    ClaimInstruction,
     Constraint,
     ExceptionCase,
     Outbox,
@@ -372,3 +375,57 @@ def test_new_table_grants_are_minimal_and_audit_is_append_only(monkeypatch):
         "GRANT SELECT, INSERT ON OBJECT::dbo.[r4t_claim_command] TO [r4t-operations]",
         "GRANT SELECT ON OBJECT::dbo.[r4t_claim_instruction] TO [r4t-tracking]",
     }
+
+
+@pytest.mark.parametrize("component,readable", [
+    ("operations", {"r4t_claim_instruction", "r4t_claim_command"}),
+    ("tracking", {"r4t_claim_instruction"}),
+    ("mobility", set()),
+    ("collector", set()),
+    ("simulator", set()),
+])
+def test_readiness_only_reads_claim_tables_granted_to_its_component(claims, component, readable):
+    observed = set()
+
+    def enforce_grants(connection, cursor, statement, parameters, context, executemany):
+        for table in ("r4t_claim_instruction", "r4t_claim_command"):
+            if table in statement:
+                observed.add(table)
+                if table not in readable:
+                    raise OperationalError(statement, parameters, PermissionError("SELECT denied"))
+
+    event.listen(claims.engine, "before_cursor_execute", enforce_grants)
+    try:
+        client = TestClient(create_app(component, claims.settings, claims.engine))
+        response = client.get("/readyz")
+        assert response.status_code == 200, response.text
+        assert observed == readable
+    finally:
+        event.remove(claims.engine, "before_cursor_execute", enforce_grants)
+
+
+@pytest.mark.parametrize("component,table", [
+    ("operations", ClaimInstruction.__table__),
+    ("operations", ClaimCommand.__table__),
+    ("tracking", ClaimInstruction.__table__),
+])
+@pytest.mark.parametrize("failure", ["missing", "denied"])
+def test_readiness_still_fails_explicitly_for_required_claim_table(
+    claims, component, table, failure,
+):
+    def deny_required(connection, cursor, statement, parameters, context, executemany):
+        if table.name in statement:
+            raise OperationalError(statement, parameters, PermissionError("SELECT denied"))
+
+    if failure == "missing":
+        table.drop(claims.engine)
+    else:
+        event.listen(claims.engine, "before_cursor_execute", deny_required)
+    try:
+        client = TestClient(create_app(component, claims.settings, claims.engine))
+        response = client.get("/readyz")
+        assert response.status_code == 503
+        assert response.json() == {"detail": "Persistance indisponible"}
+    finally:
+        if failure == "denied":
+            event.remove(claims.engine, "before_cursor_execute", deny_required)
