@@ -240,15 +240,39 @@ les demandes d'indemnisation, le graphe des remises et le parcours GPS simulé.
 Les compteurs de tournée distinguent les colis à charger, à livrer, bloqués,
 en retour et livrés ; la fin du tracé ne vaut jamais preuve de livraison.
 
-Douze images ont été construites dans l'ACR existant, sans remplacer le digest
-de `r4t-api`. **Elles ne constituent pas une release déployable validée :**
-le migrateur a ensuite reçu un verrou anti-réplication des données
-d'authentification ; sa reconstruction a été bloquée avant soumission par un
-refus ARM `AuthorizationFailed` (403) sur le registre et son groupe de ressources.
+Douze images ont initialement été construites dans l'ACR existant, sans remplacer
+le digest de `r4t-api`. Le migrateur a ensuite reçu un verrou anti-réplication des
+données d'authentification ; sa reconstruction a d'abord été bloquée avant
+soumission par un refus ARM `AuthorizationFailed` (403) sur le registre et son
+groupe de ressources.
 Ne pas déployer l'ancienne image `r4t-migrator:journey-ee1abfc`, qui précède ce
 verrou. Les portails ont aussi été corrigés depuis ces builds pour signaler
 explicitement l'échec du fond Azure Maps. Les comptes SQL temporaires n'ont pas
 été initialisés.
+
+**Reprise du 16 décembre après le 403 :** les lectures ARM et du backend
+canonique sont de nouveau autorisées. Six nouvelles images issues du `main`
+`9d4f520e1f460653c33f55c6402dad0fa3559d67` ont été publiées dans
+`crdevswcr4tclxp0f36.azurecr.io` ; les runs sont `Succeeded` et leurs digests
+distants sont confirmés :
+
+| Image | Run ACR | Digest |
+|---|---|---|
+| `r4t-migrator` | `dtf` | `sha256:94ed5567794ef5900e824fd77ff9b86cc4f5ddc9699c83c82eedfef0f9367df0` |
+| `r4t-suivi` | `dtg` | `sha256:9eb76a36cab0f385fdfce15f51e2ffb1fd32ddcfa00ee68f43a620b0e6311524` |
+| `r4t-tour` | `dth` | `sha256:09f3d10ad6fe7bf91171d5c4fb3ae9388e1e1902b530bbd93c043bdcbc5acaf8` |
+| `r4t-terrain` | `dtj` | `sha256:c5bdd86276e1d4c3db227b23ebc8d63e2b1b4c60295eec78f14914580bf99599` |
+| `r4t-loading-api` | `dtm` | `sha256:fde9c9e1f2534f35dfca3287dab092280db09faa47050feb0da17fd9b1e382d4` |
+| `r4t-loading-web` | `dtk` | `sha256:dc26a13a941be5fcac062c5dc4df238f379d91037dbbcd3ca857482746fc925f` |
+
+Cette reprise corrige le migrateur et actualise les portails et le chargement ;
+**une publication ACR ne constitue pas un déploiement des applications**.
+L'API IA n'avait aucun push à rejouer : son image existante
+`r4t-api@sha256:e24742d552f0e29e90748e69aa0cd4dc774e886c7a2afb0697c39b10875c3132`
+est conservée. Les incréments uniquement locaux d'autres branches ne sont pas
+inclus implicitement dans ces images. L'exclusion de réplication des tables
+d'authentification reste à vérifier ; le retour des droits ARM/ACR ne l'atteste
+pas et ne justifie pas de passer ce verrou à `true`.
 
 **Aucun `terraform apply`, aucune création de table ou de compte dans Fabric
 n'a été exécuté pour cette release.** Le contrôle SQL en lecture seule a confirmé
@@ -258,9 +282,10 @@ Les anciens plans binaires préparatoires sont à régénérer, jamais à réapp
 
 Prérequis de reprise :
 
-1. Rétablir l'accès ARM/ACR autorisé, sans changer de compte pour contourner un
-   refus. Reconstruire le migrateur protégé et les portails corrigés, puis épingler tous
-   les composants par digest en conservant la clé `api` de la release IA.
+1. L'accès ARM/ACR et les six publications ci-dessus sont désormais confirmés.
+   Épingler tous les composants par digest en conservant la clé `api` de la
+   release IA ; ne pas réutiliser l'ancien migrateur non protégé. Les droits
+   d'écriture sur les autres services ne sont pas prouvés par ces builds.
 2. Relire le backend canonique et un nouveau plan. Maintenir hors périmètre les
    modifications Eventstream/carte et les changements IA non justifiés ; aucun
    remplacement ou effacement du socle existant n'est accepté implicitement.
