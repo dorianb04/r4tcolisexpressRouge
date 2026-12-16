@@ -36,6 +36,7 @@ const node = (tag, text, className) => {
   return result;
 };
 const date = value => value ? new Date(value).toLocaleString("fr-FR") : "Non calculable";
+const dueDate = value => value ? `${new Date(value).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long", year: "numeric" })} (présentation au plus tard ce jour)` : "Non calculable";
 const message = text => {
   el("message").textContent = text;
   if (text) el("message").scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -566,7 +567,7 @@ async function detail(id, preserveForm = false) {
   for (const [label, value] of [
     ["Étape", parcel.stage], ["Contrôle", parcel.condition],
     ["Créneau de référence", date(parcel.reference_eta)], ["Estimation", date(parcel.eta)],
-    ["Échéance contractuelle", date(parcel.contract_due)], ["Fiabilité", parcel.eta_status],
+    ["Échéance contractuelle", dueDate(parcel.contract_due)], ["Fiabilité", parcel.eta_status],
     ["Retard prévisionnel", parcel.delay_minutes === null ? "Non calculable" : `${parcel.delay_minutes} min`],
     ["Garde confirmée", parcel.holder || "Information restreinte"],
   ]) { const fact = node("div"); fact.append(node("dt", label), node("dd", value)); facts.append(fact); }
@@ -1315,6 +1316,23 @@ async function deliveryMap(target, parcel) {
     }
   }
 }
+function contractAlerts(alerts) {
+  const box = node("section");
+  box.setAttribute("aria-label", "Alertes contractuelles");
+  box.append(node("h3", "Alertes contractuelles — avis du moteur de règles, à valider"));
+  const unpicked = alerts.unpicked.parcels;
+  box.append(node("p", alerts.unpicked.explanation, unpicked.length ? "alert" : "help"));
+  for (const item of unpicked) box.append(node("p", `Non enlevé · ${item.parcel_id} · ${item.warehouse ?? "dépôt inconnu"} — ${item.explanation}`, "alert"));
+  if (alerts.unpicked.not_evaluated) box.append(node("p", `${alerts.unpicked.not_evaluated} colis sans événement enregistré : ancienneté non évaluable.`, "help"));
+  if (!alerts.deadline_risks.length) box.append(node("p", "Aucun colis à risque de dépassement de sa date limite contractuelle.", "help"));
+  for (const risk of alerts.deadline_risks) {
+    const line = node("p", undefined, risk.status === "at_risk" ? "alert" : "help");
+    line.append(node("strong", `${risk.parcel_id} · ${risk.status_label}`),
+      document.createTextNode(` — ${risk.explanation} Décision proposée : ${risk.actions.join(" ")}`));
+    box.append(line);
+  }
+  return box;
+}
 function drawNetwork(data) {
   const root = el("network"); root.replaceChildren(node("h3", "Les flux, d'un coup d'œil"));
   const stages = node("div", undefined, "network-stages");
@@ -1323,6 +1341,7 @@ function drawNetwork(data) {
   }
   root.append(node("p", "Colis actuellement dans chaque étape", "help"), stages);
   if (data.returned || data.unreconciled) root.append(node("p", `${data.returned} retourné(s) · ${data.unreconciled} parcours à réconcilier`, "alert"));
+  if (data.alerts) root.append(contractAlerts(data.alerts));
   const viewport = node("div", undefined, "network-viewport");
   viewport.tabIndex = 0; viewport.setAttribute("aria-label", "Graphe des ateliers et camions, défilement horizontal possible");
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
