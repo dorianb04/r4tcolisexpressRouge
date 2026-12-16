@@ -146,7 +146,7 @@ def test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof(de
     assert demo.detail(actor="chauffeur")["stage"] == "Livré"
 
 
-def test_real_journey_queries_use_sql_server_compatible_bit_predicates(demo):
+def test_real_journey_queries_use_sql_server_compatible_predicates_and_ordering(demo):
     statements = []
 
     def record(connection, clause, multiparams, params, execution_options):
@@ -155,10 +155,12 @@ def test_real_journey_queries_use_sql_server_compatible_bit_predicates(demo):
     event.listen(demo.engine, "before_execute", record)
     try:
         demo.load()
+        assert demo.get("/tracking/parcels").status_code == 200
     finally:
         event.remove(demo.engine, "before_execute", record)
     assert statements
     assert not any(" IS 1" in statement or " IS 0" in statement for statement in statements)
+    assert any("ORDER BY CASE WHEN" in statement for statement in statements)
 
 
 def test_inspection_can_attach_an_optional_private_photo_without_reusing_another_proof(demo):
@@ -800,3 +802,33 @@ def test_apim_contracts_match_the_routes_that_will_run_in_the_containers():
             (root / "infra" / "api" / f"{name}.openapi.json").read_text(encoding="utf-8")
         )
         assert actual == published, f"Regenerate the APIM contract for {name}"
+
+
+def test_apim_preserves_numeric_bounds_and_fixed_coordinate_pairs():
+    root = Path(__file__).resolve().parents[2]
+    normalize = runpy.run_path(str(root / "tools" / "export_parcel_openapi.py"))["apim_schema"]
+    assert normalize({"exclusiveMinimum": 0.0, "exclusiveMaximum": 100}) == {
+        "minimum": 0.0, "exclusiveMinimum": True, "maximum": 100, "exclusiveMaximum": True,
+    }
+    assert normalize({"minimum": 5, "exclusiveMinimum": 0}) == {"minimum": 5}
+    pair = {"type": "array", "prefixItems": [{"type": "number"}] * 2,
+            "minItems": 2, "maxItems": 2}
+    assert normalize(pair) == {
+        "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2,
+    }
+    assert "prefixItems" in pair
+    with pytest.raises(ValueError, match="homogeneous"):
+        normalize({"prefixItems": [{"type": "string"}, {"type": "number"}], "maxItems": 2})
+
+
+def test_apim_binary_upload_uses_openapi_30_format_without_31_annotation():
+    root = Path(__file__).resolve().parents[2]
+    normalize = runpy.run_path(str(root / "tools" / "export_parcel_openapi.py"))["apim_schema"]
+    upload = {
+        "type": "string", "format": "binary",
+        "contentMediaType": "application/octet-stream", "title": "File",
+    }
+    assert normalize(upload) == {"type": "string", "format": "binary", "title": "File"}
+    assert "contentMediaType" in upload
+    with pytest.raises(ValueError, match="binary upload"):
+        normalize({"type": "string", "contentMediaType": "image/png"})
