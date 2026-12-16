@@ -44,6 +44,7 @@ export interface DeclaredReturn {
     length_cm: number; width_cm: number; height_cm: number; weight_kg: number;
     ready_date: string; latest_date: string; fragile: boolean; can_rotate: boolean;
     transport_authorized: true;
+    pickup_point?: RouteStop | null;
   };
 }
 export interface MapRoute {
@@ -145,6 +146,14 @@ export interface SimulationPlan {
   };
   result: {
     automatic?: AutomaticPlanning;
+    pickup_insertion?: {
+      source_plan_id: string; source_plan_version: number; return_id: string; truck_id: string | null;
+      max_detour_m: number; detour_m: number; delta_distance_m: number;
+      baseline_distance_m: number; distance_m: number; delta_driving_seconds: number;
+      same_delivery_stop: boolean; live_availability_confirmed: false; limitations: string[];
+      operations: { source_stop: number; delivery_ids: string[]; collection_ids: string[];
+        load_before_kg: number; load_after_kg: number }[];
+    };
     fleet?: { routes: { truck_id: string; selected_ids: string[] }[] };
     decisions?: { id: string; selected: boolean; truck_id?: string; priority: number;
       facts: { label: string; value: string | null }[]; reason: string;

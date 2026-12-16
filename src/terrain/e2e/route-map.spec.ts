@@ -146,6 +146,8 @@ async function openRoute(page: Page, options: {
   savedPlan?: SimulationPlan;
   declaredReturns?: DeclaredReturn[];
   returnReadFails?: boolean;
+  pickupAccepted?: boolean;
+  customPickup?: boolean;
   routeGeometry?: number[][];
 } = {}) {
   let routeCalls = 0;
@@ -166,7 +168,7 @@ async function openRoute(page: Page, options: {
     } });
     if (path === "/api/catalog") return intercepted.fulfill({ json: { robots: [robot], vehicles: [vehicle], can_approve: false } });
     if (path.startsWith("/api/budgets/")) return intercepted.fulfill({ json: { budget: null } });
-    if (path === `/api/plans/${plan.id}`) return intercepted.fulfill({ json: {
+    if (path === `/api/plans/${savedPlan.id}`) return intercepted.fulfill({ json: {
       ...savedPlan, request: { ...savedPlan.request, ...(options.missingStops ? { route_stops: null } : {}) },
     } });
     if (path === "/api/orders/demo") return intercepted.fulfill({ json: {
@@ -175,7 +177,10 @@ async function openRoute(page: Page, options: {
     if (path === "/api/returns") {
       if (intercepted.request().method() === "POST") {
         expect(intercepted.request().postDataJSON()).toEqual({
-          lot_id: "AUTO-TEST", reference: "RET-UI-EXPLICIT", stop: 1,
+          lot_id: "AUTO-TEST", reference: "RET-UI-EXPLICIT", stop: options.customPickup ? 4 : 1,
+          ...(options.customPickup ? { pickup_point: {
+            stop: 4, name: "Domicile fourni", longitude: 2.39, latitude: 48.87,
+          } } : {}),
           length_cm: 20, width_cm: 20, height_cm: 20, weight_kg: 2,
           ready_date: plan.request.service_date, latest_date: plan.request.service_date,
           fragile: false, can_rotate: false, transport_authorized: true,
@@ -213,7 +218,36 @@ async function openRoute(page: Page, options: {
           source_plan_version: plan.version } };
       return intercepted.fulfill({ json: savedPlan });
     }
-    if (path === `/api/plans/${plan.id}/route`) {
+    if (path === `/api/plans/${savedPlan.id}/pickup-proposal`) {
+      expect(intercepted.request().postDataJSON()).toEqual({
+        version: savedPlan.version, return_id: "HOME-RETURN", max_detour_m: 2000,
+      });
+      if (!options.pickupAccepted) return intercepted.fulfill({ json: {
+        status: "alternative-date-to-confirm", detail: "Détour supérieur au seuil demandé.",
+        reasons: ["Détour mesuré : 3000 m, seuil choisi : 2000 m."],
+        alternative: { date: "2026-12-19", within_declared_window: false,
+          detail: "Prochain passage du calendrier connu ; disponibilité camion à confirmer." },
+      } });
+      const point = declared.find(item => item.id === "HOME-RETURN")!.declaration.pickup_point!;
+      savedPlan = { ...savedPlan, id: "c5094df7-686d-4caf-9bd9-3dc2e7ae08af",
+        request: { ...savedPlan.request, route_stops: [...plan.request.route_stops!, point] },
+        result: { ...savedPlan.result, automatic: { ...automatic,
+          source_stops: [...plan.request.route_stops!, point],
+          source_stop_ids: { "1": 1, "2": 2, "3": 3, "4": 4 },
+          returns: [{ id: "HOME-RETURN", reference: "RET-HOME", stop: 4, source_stop: 4,
+            weight_kg: 2, status: "proposed-shared-collection", appointment_confirmed: false }],
+        }, pickup_insertion: {
+          source_plan_id: plan.id, source_plan_version: plan.version, return_id: "HOME-RETURN",
+          truck_id: null, max_detour_m: 2000, detour_m: 2000, delta_distance_m: 2000,
+          baseline_distance_m: 3200, distance_m: 5200, delta_driving_seconds: 200,
+          same_delivery_stop: false, live_availability_confirmed: false, limitations: [],
+          operations: [{ source_stop: 4, delivery_ids: [], collection_ids: ["HOME-RETURN"],
+            load_before_kg: 0, load_after_kg: 2 }],
+        } },
+      };
+      return intercepted.fulfill({ json: { status: "proposed", plan: savedPlan } });
+    }
+    if (path === `/api/plans/${savedPlan.id}/route`) {
       expect(intercepted.request().method()).toBe("POST");
       expect(url.search).toBe(savedPlan.truck_id
         ? `?truck_id=${encodeURIComponent(savedPlan.truck_id)}` : "");
@@ -339,6 +373,26 @@ test("a return requires explicit authorization, survives rereading and reserves 
   await expect(page.getByRole("region", { name: "Choix automatique" })).toContainText("1 retour(s)");
   expect(state.automaticCalls()).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(state.errors).toEqual([]);
+});
+
+test("a home pickup declaration persists the fixed coordinates supplied by the requester", async ({ page }) => {
+  const state = await openRoute(page, { startEmpty: true, customPickup: true });
+  const panel = page.locator(".return-declaration");
+  await panel.getByText("Intégrer un retour à la tournée", { exact: true }).click();
+  await panel.getByRole("button", { name: "Lire les arrêts du lot source" }).click();
+  await panel.getByLabel("Référence sans donnée personnelle").fill("RET-UI-EXPLICIT");
+  await panel.getByLabel("Point de collecte", { exact: true }).selectOption("custom");
+  await panel.getByLabel("Adresse ou nom du point", { exact: true }).fill("Domicile fourni");
+  await panel.getByLabel("Longitude de collecte", { exact: true }).fill("2.39");
+  await panel.getByLabel("Latitude de collecte", { exact: true }).fill("48.87");
+  for (const label of ["Longueur (cm)", "Largeur (cm)", "Hauteur (cm)"])
+    await panel.getByLabel(label, { exact: true }).fill("20");
+  await panel.getByLabel("Poids (kg)", { exact: true }).fill("2");
+  await panel.getByRole("checkbox", { name: /Collecte autorisée sur cette période/ }).check();
+  await panel.getByRole("button", { name: "Déclarer le retour" }).click();
+  await expect(panel.getByRole("status")).toContainText("choisissez un détour maximal");
+  expect(state.declarations()).toBe(1);
   expect(state.errors).toEqual([]);
 });
 
@@ -614,6 +668,46 @@ test("linked fictitious clients expose monetary score contributions and syntheti
   await expect(individual).toContainText("Aucun signal déclaré");
   expect(state.calls()).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(state.errors).toEqual([]);
+});
+
+for (const accepted of [true, false]) test(`home pickup ${accepted ? "inserts the measured detour" : "offers a known alternative date"}`, async ({ page }) => {
+  const saved = { ...plan, result: { ...plan.result, automatic: { ...automatic,
+    source_stop_ids: { "1": 1, "2": 2, "3": 3 } } } };
+  const home: DeclaredReturn = { id: "HOME-RETURN", declaration: {
+    lot_id: "AUTO-TEST", reference: "RET-HOME", stop: 4, length_cm: 20, width_cm: 20,
+    height_cm: 20, weight_kg: 2, ready_date: "2026-12-17", latest_date: "2026-12-17",
+    fragile: false, can_rotate: true, transport_authorized: true,
+    pickup_point: { stop: 4, name: "Domicile fourni", longitude: 2.39, latitude: 48.87 },
+  } };
+  const changedGeometry = [...geometry.slice(0, -1), [2.39, 48.87], geometry.at(-1)!];
+  const state = await openRoute(page, { savedPlan: saved, declaredReturns: [home],
+    pickupAccepted: accepted, routeGeometry: changedGeometry });
+  const marker = page.locator(".route-pin").filter({ hasText: "Domicile fourni" });
+  await expect(marker).toHaveAttribute("data-traced-stop", "false");
+  await marker.click();
+  const study = page.getByRole("region", { name: "Détail arrêt 4", exact: true })
+    .getByRole("button", { name: "Chercher une tournée pour RET-HOME", exact: true });
+  await expect(study).toBeDisabled();
+  await page.getByLabel("Détour maximal accepté (m)", { exact: true }).fill("2000");
+  await study.click();
+  if (accepted) {
+    await expect(page).toHaveURL(/plan=c5094df7-686d-4caf-9bd9-3dc2e7ae08af/);
+    await expect(page.getByText("Nouvelle proposition d’enlèvement", { exact: false })).toBeVisible();
+    const newPoint = page.locator(".route-pin").filter({ hasText: "Domicile fourni" });
+    await expect(newPoint).toHaveAttribute("data-traced-stop", "true");
+    await expect(page.locator(".route-canvas")).toHaveAttribute("data-route-geometry", JSON.stringify(changedGeometry));
+    await newPoint.click();
+    await expect(page.getByRole("region", { name: "Détail arrêt 4", exact: true })).toContainText("0 livraison(s), puis 1 collecte(s)");
+    expect(state.calls()).toBe(1);
+  } else {
+    await expect(page.getByRole("status").filter({ hasText: "Date alternative à confirmer" }))
+      .toContainText("2026-12-19");
+    await expect(page.getByRole("status").filter({ hasText: "Date alternative à confirmer" }))
+      .toContainText("Hors période demandée");
+    await expect(page).toHaveURL(new RegExp(`plan=${plan.id}`));
+    expect(state.calls()).toBe(0);
+  }
   expect(state.errors).toEqual([]);
 });
 

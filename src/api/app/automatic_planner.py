@@ -22,7 +22,7 @@ class NoLoadableCandidate(ValueError):
     pass
 
 
-def solve_order(matrix: RoadMatrix, stops: list[int]) -> list[int]:
+def solve_order(matrix: RoadMatrix, stops: list[int], *, by_distance: bool = False) -> list[int]:
     visits = [0, *sorted(stops)]
     if not stops or 0 in stops or len(set(visits)) != len(visits):
         raise ValueError("Arrets invalides pour le solveur.")
@@ -35,7 +35,7 @@ def solve_order(matrix: RoadMatrix, stops: list[int]) -> list[int]:
     def cost(origin, destination):
         i = source_index[visits[manager.IndexToNode(origin)]]
         j = source_index[visits[manager.IndexToNode(destination)]]
-        return matrix.duration_s[i][j]
+        return matrix.distance_m[i][j] if by_distance else matrix.duration_s[i][j]
 
     callback = routing.RegisterTransitCallback(cost)
     routing.SetArcCostEvaluatorOfAllVehicles(callback)
@@ -111,12 +111,14 @@ def automatic_plan(
     mode: str | None = None,
     *, deadline: float | None = None, refine: bool = True,
     customer_snapshot: dict | None = None,
+    required_return_ids: set[str] | None = None,
+    route_by_distance: bool = False,
 ) -> tuple[dict, dict]:
     mode = mode or catalog.default_mode
     customers = customer_snapshot if customer_snapshot is not None else client_context(source)
     business_values = customers["values_cents"] if customers else None
-    source_stops = sorted({parcel["stop"] for parcel in source["parcels"]})
-    initial_order = solve_order(matrix, source_stops)
+    required_return_ids = required_return_ids or set()
+    source_stops = {parcel["stop"] for parcel in source["parcels"]}
     robots = [robot.model_dump() for robot in catalog.robots]
     deadline = deadline if deadline is not None else monotonic() + 5
     eligible_returns, invalid_returns = [], []
@@ -136,6 +138,12 @@ def automatic_plan(
     eligible_returns.sort(key=lambda item: (item["body"].latest_date, item["id"]))
     if len(eligible_returns) > 8:
         raise ValueError("Au plus huit retours eligibles par proposition ; scinder le lot.")
+    required_returns = [item for item in eligible_returns if item["id"] in required_return_ids]
+    if {item["id"] for item in required_returns} != required_return_ids:
+        raise ValueError("Collecte demandee absente ou hors de sa periode autorisee.")
+    source_stops.update(item["body"].stop for item in required_returns)
+    initial_order = solve_order(matrix, sorted(source_stops),
+                                by_distance=bool(business_values) or route_by_distance)
     candidates = []
     resource_pairs = list(product(robots, catalog.vehicles))
     per_candidate_seconds = min(0.9, 4 / len(resource_pairs),
@@ -143,6 +151,11 @@ def automatic_plan(
 
     def evaluate(robot: dict, vehicle: dict, order: list[int], returns: list[dict]):
         if monotonic() >= deadline:
+            return None
+        if any(item["body"].weight_kg > robot["max_kg"]
+               or max(item["body"].length_cm, item["body"].width_cm,
+                      item["body"].height_cm) > robot["max_side_cm"]
+               or item["body"].fragile and not robot["fragile"] for item in returns):
             return None
         ranks = {stop: index for index, stop in enumerate(order, 1)}
         compartment = _return_bay(returns, ranks, vehicle)
@@ -156,9 +169,11 @@ def automatic_plan(
                       deadline=min(deadline, monotonic() + per_candidate_seconds))
         included_ranks = {placement["stop"] for placement in result["placements"]}
         if (not included_ranks or not result["load_order"] or not result["unload_order"]
-                or any(ranks[item["body"].stop] not in included_ranks for item in returns)):
+                or any(item["id"] not in required_return_ids
+                       and ranks[item["body"].stop] not in included_ranks for item in returns)):
             return None
-        source_order = [stop for stop in order if ranks[stop] in included_ranks]
+        return_stops = {item["body"].stop for item in returns}
+        source_order = [stop for stop in order if ranks[stop] in included_ranks or stop in return_stops]
         road = matrix.tour(source_order)
         road["source_order"] = source_order
         for segment in road["segments"]:
@@ -186,7 +201,7 @@ def automatic_plan(
             break
         evaluated_pairs += 1
         vehicle = vehicle_model.model_dump()
-        current = evaluate(robot, vehicle, initial_order, [])
+        current = evaluate(robot, vehicle, initial_order, required_returns)
         if current is not None:
             baselines.append(current)
     # Compare every profile before spending the remaining budget on refinements.
@@ -195,16 +210,17 @@ def automatic_plan(
         vehicle = current["vehicle"]
         # One road-order refinement, then repack ALL orders; never reorder a loaded plan.
         retained = current["road"]["source_order"]
-        refined = solve_order(matrix, retained)
+        refined = solve_order(matrix, retained, by_distance=bool(business_values) or route_by_distance)
         refined += [stop for stop in initial_order if stop not in refined]
         if refined != initial_order:
-            alternative = evaluate(robot, vehicle, refined, [])
+            alternative = evaluate(robot, vehicle, refined, current["returns"])
             if alternative and alternative["score"] > current["score"]:
                 current = alternative
-        accepted = []
+        accepted = current["returns"]
         for item in eligible_returns:
             body = item["body"]
-            if (body.stop not in current["road"]["source_order"] or body.weight_kg > robot["max_kg"]
+            if (item["id"] in {value["id"] for value in accepted}
+                    or body.stop not in current["road"]["source_order"] or body.weight_kg > robot["max_kg"]
                     or max(body.length_cm, body.width_cm, body.height_cm) > robot["max_side_cm"]
                     or body.fragile and not robot["fragile"]):
                 continue
@@ -282,7 +298,9 @@ def automatic_plan(
     result["limitations"] += [
         "Profils alternatifs pour une seule tournee, pas une affectation globale des 22 camions reels.",
         "Matrice routiere en trafic historique, sans prevision meteo ni blocage politique invente.",
-        "Retours proposes seulement aux arrets deja livres, dans un compartiment separe reserve.",
+        ("Collecte demandee integree a l'ordre routier et au compartiment separe reserve."
+         if required_return_ids else
+         "Retours optionnels proposes aux arrets deja livres, dans un compartiment separe reserve."),
         "Charge retour entiere reservee des le depart : conservateur, pas une preuve d'optimum.",
         "Aucun creneau horaire, gratuite contractuelle, collecte ou reduction de CO2 n'est garanti.",
         "Churn, satisfaction, cout complet et effets causaux inconnus restent non chiffres.",
