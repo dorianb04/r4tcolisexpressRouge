@@ -17,6 +17,13 @@ from tracking.main import build_app as tracking_app
 def apim_schema(value):
     if isinstance(value, dict):
         value = dict(value)
+        if "contentMediaType" in value:
+            if (
+                value.get("type") != "string" or value.get("format") != "binary"
+                or value["contentMediaType"] != "application/octet-stream"
+            ):
+                raise ValueError("APIM requires an OpenAPI 3.0 binary upload schema")
+            del value["contentMediaType"]
         union = value.get("anyOf", [])
         if len(union) == 2 and {"type": "null"} in union:
             branch = next(item for item in union if item != {"type": "null"})
