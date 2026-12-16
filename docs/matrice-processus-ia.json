@@ -1,7 +1,7 @@
 {
-  "snapshot": "2026-12-16T05:26:00+01:00",
+  "snapshot": "2026-12-16T06:04:00+01:00",
   "reviewed_main": "9d4f520e1f460653c33f55c6402dad0fa3559d67",
-  "reviewed_local": "17add798b003bb211915e75aa9306ba54f87d4e1",
+  "reviewed_local": "1486c33595c912d92466a0b56b2e0f6c77148c01",
   "specifications": "specifications-metier/README.md",
   "targeted_updates": [
     {
@@ -58,6 +58,11 @@
       "source": "R6",
       "at": "2026-12-16T05:26:00+01:00",
       "processes": [22]
+    },
+    {
+      "source": "R7",
+      "at": "2026-12-16T06:04:00+01:00",
+      "processes": [6, 15, 16, 22, 23]
     }
   ],
   "semantics": {
@@ -138,7 +143,7 @@
       "priority": "",
       "reason": "",
       "evidence": "R5 local de9bb41 + contrat 2c4b040 : manifeste dépôt/fenêtre figé, attendus/reçus/absents/inattendus, clôture immuable et péremption si réception tardive. 33 tests P06 inclus dans 827 tests repassés ici. Navigateur intégré : A/B attendus, A/C reçus ; B absent et C inattendu ; réception ultérieure B autorisée, snapshot inchangé et avertissement périmé. Accès dépôt explicites et tous colis recontrôlés, DOM privé effacé pour client. Mesures/contrôles restent inconnus, aucune conformité, quarantaine, levée ou garde déduite. Migration/grants préparés seulement, pas de cloud.",
-      "sources": "S3/S6/R1/R2/R5"
+      "sources": "S3/S6/R1/R2/R5/R7"
     },
     {
       "id": 7,
@@ -228,7 +233,7 @@
       "priority": "P1",
       "reason": "DOSSIER",
       "evidence": "R3 local 67d2c65 : cycle borné d'instruction factuelle implémenté, accès explicites, attribution, faits serveur, réponse gabarit, revue Tour distincte, communication simulée, confirmation du demandeur initial et clôture factuelle ou transmission. Indemnisation séparée reste à décider, jamais payée/soldée. 39 nouveaux tests dont 11 readiness inclus dans 754 tests repassés ici. E2E complet rapporté par l'enfant ; attribution et confidentialité client rejouées dans le navigateur intégré. Ni IA rédactionnelle ni 46 mails évalués, aucun envoi/cloud.",
-      "sources": "S4/U1/R1/R2/R3"
+      "sources": "S4/U1/R1/R2/R3/R7"
     },
     {
       "id": 16,
@@ -237,8 +242,8 @@
       "status": "V",
       "priority": "P2",
       "reason": "RÈGLES",
-      "evidence": "R4 local 61e2252 : bibliothèque r4t_rules reliée au dossier P15 par avis consultatif privé versionné/idempotent. Sources serveur et hypothèses simulées distinctes, incomplet bloquant sans prix/profil/exclusions, pas de grille comme facture ; calcul et audit n'autorisent ni paiement ni accord client. 794 tests complets repassés puis 79 ciblés après correction compteur UI. Navigateur intégré : avis vide incomplet, P15v0 inchangé, historique0->1 immédiatement et un seul avis après rejeu. Cas803centimesB2C=4,02EUR conditionnels et péremption exercés par enfant. Aucun circuit financier complet, identité Finance ou déploiement.",
-      "sources": "S1/S4/S5/R1/R2/R4"
+      "evidence": "R4 puis R7 local 55b2ee9 : r4t_rules relié au dossier P15 par avis privé versionné/idempotent. Sources serveur et hypothèses distinctes, incomplet sans prix/profil/exclusions, pas de grille comme facture. Historique immédiat et rejeu exercés. Navigateur intégré sur scénario reproductible : vide incomplet, hypothèses803centimesB2C=4,02EUR conditionnels, prix8,03EUR hypothétique, deux avis et P15v0 inchangé. Résumé sans injonction de paiement ; JSON moteur original intact dans audit replié explicitement non autoritatif. 872 tests complets repassés sur intégration finale1486c33. Preuves financières toujours incomplètes ; aucun accord, circuit financier, identité Finance ou déploiement.",
+      "sources": "S1/S4/S5/R1/R2/R4/R7"
     },
     {
       "id": 17,
@@ -298,7 +303,7 @@
       "priority": "",
       "reason": "",
       "evidence": "R6 local b7a78bb + contrat 8103bf1 + test 17add79 : dossier privé sourcé, hypothèse, action/critère prédéfinis, exécution et vérification distincte, résultats inconnu/échoué/réussi, clôture par contrôleur et réouverture auditée. 25 tests dédiés ; 852 tests complets repassés ici puis ciblés après ajout test de sortie refusée malgré clôture. Enfant : 9 contrôles Edge réels avec API FastAPI interceptée et seed standard ; captures desktop/360 inspectées ici. Parent : création, clôture prématurée refusée, purge DOM et API refusée client via lanceur standard HTTP local. Aucun confinement, levée Constraint, mutation réclamation, assurance ou conformité légale ; migrations/grants préparés non exécutés cloud.",
-      "sources": "S3/S4/R1/R6"
+      "sources": "S3/S4/R1/R6/R7"
     },
     {
       "id": 23,
@@ -308,7 +313,7 @@
       "priority": "P1",
       "reason": "RÉSEAU / CO2",
       "evidence": "R3 local 67d2c65 : comparateur déterministe public synthétique, 24 colis, même horizon et demande, référence/mutualisation/hub, capacités/service, trajets vides, coûts partiels, facteurs et matrice versionnés. 32 tests dédiés repassés ; oracle HTTP et parcours navigateur intégrés vérifiés. Calculateur v2 rend les comparatifs null et UI Non comparable si référence ou alternative inéligible, y compris à 900 kg. Décisions navigateur simulées seulement. Routes uniquement locales, packaging cloud non fait ; aucun gain réel, bilan certifié ou optimum.",
-      "sources": "S1/S2/R1/R3"
+      "sources": "S1/S2/R1/R3/R7"
     },
     {
       "id": 24,

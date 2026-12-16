@@ -1,6 +1,6 @@
 # R4T — Matrice des processus : impact, effort et réalisation
 
-> Revue du 16 décembre 2026 à 05 h 26 +01:00 (R6). Base `main` : `9d4f520e1f460653c33f55c6402dad0fa3559d67` ; incréments intégrés **localement** jusqu'à `17add79`. Les constats cloud restent attribués au bilan de reprise, sans nouvelle lecture Azure ici. Photographie, pas suivi en temps réel ; ces incréments ne sont pas publiés sur GitHub.
+> Revue du 16 décembre 2026 à 06 h 04 +01:00 (R7). Base `main` : `9d4f520e1f460653c33f55c6402dad0fa3559d67` ; incréments intégrés **localement** jusqu'à `1486c33595c912d92466a0b56b2e0f6c77148c01`. Les constats cloud restent attribués au bilan de reprise, sans nouvelle lecture Azure ici. Photographie, pas suivi en temps réel ; ces incréments ne sont pas publiés sur GitHub.
 >
 > **06, 15, 16, 22 et 23 sont bleus après implémentation et recette locale bornées.** Pour 06, le rapprochement ne remplace ni mesure ni contrôle physique. Pour 15, la clôture factuelle ne solde jamais l'indemnisation. Pour 16, un avis calculé n'est ni un accord financier ni un paiement. Pour 22, le cycle qualité ne démontre ni conformité légale ni levée d'un blocage colis. Pour 23, le comparateur reste fictif et local.
 >
@@ -30,7 +30,7 @@ Les quatre quadrants adaptent le principe d'une matrice marketing sans reprendre
 | **C** | Ambre | Code partiel ou gestes adjacents présents, mais processus métier à construire/recetter. Ne prouve pas qu'une session y travaille actuellement. |
 | **N** | Gris | Parcours métier augmenté non démontré dans le périmètre examiné. Peut être spécifié, exister en legacy ou bénéficier de primitives techniques adjacentes. Pas une preuve d'absence universelle. |
 
-**Bilan R6 : 0 parcours complet vérifié, 12 sous-parcours exercés, 0 partiel à recetter, 12 parcours non démontrés.** Ces nombres décrivent la preuve disponible, pas un pourcentage d'avancement. Les 24 fiches de spécification restent des brouillons à valider ; elles n'améliorent pas automatiquement la couleur de réalisation.
+**Bilan R7 : 0 parcours complet vérifié, 12 sous-parcours exercés, 0 partiel à recetter, 12 parcours non démontrés.** Ces nombres décrivent la preuve disponible, pas un pourcentage d'avancement. Les 24 fiches de spécification restent des brouillons à valider ; elles n'améliorent pas automatiquement la couleur de réalisation.
 
 Le niveau V ne signifie jamais « conformité obtenue », « prêt pour la production » ou « résultat économique démontré ». Les vérifications locales de tests rapportées par les autres sessions sont attribuées à ces sessions ; elles n'ont pas toutes été rejouées ici.
 
@@ -86,6 +86,17 @@ Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motif
 | 24 | SI, données et gouvernance | V | Socle partiel ; publication API IA rapportée par le bilan, readiness 503 historique. API métier non déployées, ARM/ACR 403, CD désactivée. Restauration non exercée. |
 
 ## Sources et niveau de preuve
+
+### R7 — Consolidation et scénario reproductible à 06 h 04
+
+- Cinq incréments P06/P15/P16/P22/P23 intégrés, plus un scénario local opt-in `9a3bf29` et le correctif du harnais Windows `1486c33`. **872 tests Python complets passent ici**, contrat compris ; Ruff ciblé passe. Les trois échecs initiaux de nettoyage venv Windows ont été reproduits puis corrigés en arrêtant l'arbre du seul PID du lanceur testé et en vérifiant la fermeture TCP bornée. Aucun test ignoré pour obtenir ce résultat.
+- [Commande portable et six étapes de démonstration](architecture-technique-colis.md#scénario-hackathon-reproductible-strictement-local) : base inexistante obligatoire, preuves isolées, quatre colis fictifs datés relativement au lancement ; aucune requête cloud ni remise à zéro implicite. Les défauts historiques du lanceur restent inchangés. Le scénario facilite une recette ; il ne rend aucun processus supplémentaire complet.
+- Ici, navigateur sur le vrai serveur HTTP et SQLite fichier isolé : Client voit uniquement `DEMO-001` livré avec retard fictif et crée sa demande ; Support ouvre le dossier P15 v0, obtient un avis incomplet sans hypothèses puis 4,02 € conditionnels avec prix hypothétique 8,03 € ; Atelier retrouve exactement `002` reçu, `003` absent et `004` inattendu. Le cycle P15 complet et le contrôle qualité distinct sont aussi couverts par les tests et les recettes des propriétaires, pas présentés comme une nouvelle recette cloud.
+- Stabilisation P16 `55b2ee9` : résumé neutre et conditionnel sans injonction de versement ; JSON original du moteur conservé dans un audit **replié, explicitement non autoritatif**. Vérification du vrai JavaScript après actualisation forcée : deux avis visibles, deux audits fermés, P15 inchangé. Aucune facture, délégation financière ou règle de calcul modifiée.
+- Les recettes des propriétaires comprennent le contrôle qualité « Inconnu », la séparation exécutant/contrôleur et le refus de sortie après clôture d'un écart lorsque le colis reste bloqué. Aucun contrôle réussi préfabriqué dans le scénario. La recette intégrée ne démontre ni SQL Server/Fabric, APIM/TLS, Entra réel ou notification externe.
+- Ports de recette attribués libérés au contrôle de 06 h 04 ; relance automatique supprimée à cette heure, travail et preuves conservés. [Le hub d'exploitation](exploitation.md#7-orchestration-locale-après-le-bilan) décrit les incréments, les limites de migration et les accès restant bloqués. Aucun push, build, déploiement, nouvelle ressource Azure ou écriture de schéma cloud pendant cette orchestration.
+
+**R7 complète R3 à R6 sans modifier les couleurs : 12 sous-parcours locaux exercés ne sont pas 12 processus complets ni 12 services en production.**
 
 ### R6 — Cycle qualité intégré à 05 h 26
 
