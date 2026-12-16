@@ -3,17 +3,38 @@ import struct
 from datetime import date, datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import CheckConstraint, Column, Date, ForeignKey, Integer, MetaData, String, Table, UnicodeText
-from sqlalchemy import create_engine, delete, event, insert, select, update
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    Date,
+    ForeignKey,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    UnicodeText,
+    create_engine,
+    delete,
+    event,
+    insert,
+    select,
+    update,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import StaticPool
 
+from .emissions import VehicleEnergyProfile, default_energy_profiles
 from .models import PACKING_VERSION, POLICY_VERSION, DailyBudgetRequest
 
 metadata = MetaData()
 lots = Table(
     "TransportSimulationLots", metadata,
     Column("id", String(64), primary_key=True),
+    Column("payload", UnicodeText, nullable=False),
+)
+energy_profiles = Table(
+    "TransportSimulationVehicleEnergyProfiles", metadata,
+    Column("vehicle_id", String(64), primary_key=True),
     Column("payload", UnicodeText, nullable=False),
 )
 plans = Table(
@@ -72,11 +93,38 @@ class Store:
             self.credential = credential
         if initialize:
             metadata.create_all(self.engine)
+            self.seed_energy_profiles()
 
     def check(self):
         with self.engine.connect() as conn:
-            for table in (plans, reservations, budgets):
+            for table in (plans, reservations, budgets, energy_profiles):
                 conn.execute(select(next(iter(table.c))).limit(1))
+
+    def seed_energy_profiles(self):
+        """Explicit insert-only defaults; never overwrite a configured vehicle."""
+        for profile in default_energy_profiles():
+            try:
+                with self.engine.begin() as conn:
+                    exists = conn.execute(select(energy_profiles.c.vehicle_id).where(
+                        energy_profiles.c.vehicle_id == profile.vehicle_id)).first()
+                    if exists is None:
+                        conn.execute(insert(energy_profiles).values(
+                            vehicle_id=profile.vehicle_id, payload=profile.model_dump_json()))
+            except IntegrityError:
+                # Another initializer may have inserted this exact key.
+                if self.energy_profile(profile.vehicle_id) is None:
+                    raise
+
+    def energy_profile(self, vehicle_id: str) -> VehicleEnergyProfile | None:
+        with self.engine.connect() as conn:
+            row = conn.execute(select(energy_profiles.c.payload).where(
+                energy_profiles.c.vehicle_id == vehicle_id)).first()
+        if row is None:
+            return None
+        profile = VehicleEnergyProfile.model_validate_json(row.payload)
+        if profile.vehicle_id != vehicle_id:
+            raise ValueError("Identifiant de profil energetique incoherent en base.")
+        return profile
 
     def read_lot(self, identifier: str) -> dict | None:
         with self.engine.connect() as conn:
@@ -173,14 +221,43 @@ class Store:
         # Live shared state is intentionally separate from the immutable result.
         return {**data, "execution": self.execution_context(conn, data)}
 
-    def create(self, owner: str, request: dict, result: dict) -> dict:
+    def create(self, owner: str, request: dict, result: dict, emissions: dict | None = None) -> dict:
         data = {"id": str(uuid4()), "version": 0, "status": "proposed",
                 "request": request, "result": result, "loaded": [],
                 "events": [self.audit("proposed", owner)]}
+        if emissions is not None:
+            data["emissions"] = emissions
         with self.engine.begin() as conn:
             conn.execute(insert(plans).values(
                 id=data["id"], owner=owner, version=0,
                 payload=json.dumps(data, ensure_ascii=False)))
+            return self.with_execution(conn, data)
+
+    def save_emissions(
+        self, identifier: str, owner: str, version: int, emissions: dict,
+    ) -> dict | None:
+        with self.engine.begin() as conn:
+            row = conn.execute(select(plans.c.payload).where(
+                plans.c.id == identifier, plans.c.owner == owner)).first()
+            if row is None:
+                return None
+            data = json.loads(row.payload)
+            if data["version"] != version:
+                raise Conflict("Version obsolete : rechargez le plan avant de recalculer le CO2.")
+            data["version"] += 1
+            data["emissions"] = emissions
+            data["events"].append({
+                **self.audit("emissions-estimated", owner),
+                "calculation_version": emissions["calculation_version"],
+                "profile_version": (emissions.get("profile") or {}).get("version"),
+                "distance_method": emissions["distance_method"],
+                "total_distance_km": emissions["total_distance_km"],
+            })
+            changed = conn.execute(update(plans).where(
+                plans.c.id == identifier, plans.c.owner == owner, plans.c.version == version,
+            ).values(version=data["version"], payload=json.dumps(data, ensure_ascii=False)))
+            if changed.rowcount != 1:
+                raise Conflict("Plan modifie simultanement : rechargez avant de recalculer le CO2.")
             return self.with_execution(conn, data)
 
     @staticmethod

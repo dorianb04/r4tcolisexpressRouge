@@ -1,11 +1,13 @@
 from datetime import timedelta
 
 from fastapi import Request
-from sqlalchemy import select
+from sqlalchemy import select, true
 
 from parcel_core.access import get_parcel, visible_parcels
 from parcel_core.app import Caller, Database, create_app
 from parcel_core.database import (
+    Access,
+    ClaimInstruction,
     Constraint,
     ExceptionCase,
     Incident,
@@ -16,12 +18,12 @@ from parcel_core.database import (
     Transfer,
     now,
 )
-from parcel_core.journey import STAGE_INDEX, STAGES, delay_basis, progress
+from parcel_core.journey import STAGE_INDEX, STAGES, delay_basis, progress, receipt_destination
 
 
-def describe(session, parcel):
+def describe(session, parcel, *, public=False):
     constraints = session.scalars(
-        select(Constraint).where(Constraint.parcel_id == parcel.id, Constraint.active.is_(True))
+        select(Constraint).where(Constraint.parcel_id == parcel.id, Constraint.active == true())
     ).all()
     position = (
         session.scalar(
@@ -66,7 +68,7 @@ def describe(session, parcel):
         )
         if fresh and parcel.reference_eta
         else None,
-        "constraints": [{"reference": c.id, "reason": c.reason} for c in constraints],
+        "constraints": [] if public else [{"reference": c.id, "reason": c.reason} for c in constraints],
         "exceptions": [
             {
                 "id": c.id,
@@ -92,15 +94,17 @@ def build_app(settings=None, engine=None):
     @app.get("/tracking/parcels")
     def parcels(principal: Caller, session: Database):
         return [
-            describe(session, p)
-            for p in session.scalars(visible_parcels(session, principal).order_by("id").limit(200))
+            describe(session, p, public=bool(principal.roles.intersection({"Client", "Sender"})))
+            for p in session.scalars(visible_parcels(session, principal).order_by(
+                (Parcel.stage == "À réconcilier").asc(), Parcel.id,
+            ).limit(200))
         ]
 
     @app.get("/tracking/parcels/{parcel_id}")
     def parcel(parcel_id: str, principal: Caller, session: Database):
         entity = get_parcel(session, principal, parcel_id)
-        result = describe(session, entity)
         public = bool(principal.roles.intersection({"Client", "Sender"}))
+        result = describe(session, entity, public=public)
         titles = {
             "receive": "Réception confirmée",
             "inspect": "Contrôle effectué",
@@ -125,6 +129,24 @@ def build_app(settings=None, engine=None):
         claim = next(
             (case for case in result["exceptions"] if case["kind"] == "Indemnisation"), None
         )
+        if claim:
+            instruction = session.get(ClaimInstruction, claim["id"])
+            claim = {
+                **claim,
+                "financial_status": claim["status"],
+                "financial_next_action": claim["next_action"],
+            }
+            claim.update(
+                status=instruction.status if instruction else "À instruire",
+                next_action=instruction.next_action if instruction else claim["next_action"],
+                response=instruction.published_response if instruction else None,
+                simulated=True,
+                version=instruction.version if instruction else 0,
+                can_confirm_resolution=any(
+                    event.action == "delay-claim" and event.actor == principal.subject
+                    for event in events
+                ) and instruction is not None and instruction.status == "Réponse simulée",
+            )
         basis = delay_basis(entity, latest_position, events)
         result["delay_claim"] = {"available": bool(basis) and claim is None, "basis": basis,
                                  "request": claim}
@@ -156,6 +178,16 @@ def build_app(settings=None, engine=None):
                 "trace": [[point.longitude, point.latitude] for point in reversed(points)],
             }
         if not public:
+            pending = session.scalars(select(Transfer).where(
+                Transfer.parcel_id == parcel_id, Transfer.received_at.is_(None),
+            )).all()
+            destination = receipt_destination(entity, pending)
+            result["can_receive"] = bool(
+                destination and principal.roles.intersection({"Workshop", "Tour"})
+                and ("Tour" in principal.roles or session.get(
+                    Access, (principal.subject, "warehouse", destination),
+                ))
+            )
             result.update(
                 holder=entity.holder,
                 warehouse=entity.warehouse,
@@ -177,7 +209,7 @@ def build_app(settings=None, engine=None):
     def network(principal: Caller, session: Database):
         principal.require("Tour", "Support")
         entities = session.scalars(select(Parcel).order_by(Parcel.id)).all()
-        blocked = set(session.scalars(select(Constraint.parcel_id).where(Constraint.active.is_(True))))
+        blocked = set(session.scalars(select(Constraint.parcel_id).where(Constraint.active == true())))
         delayed = set(session.scalars(select(ExceptionCase.parcel_id).where(
             ExceptionCase.kind == "Retard", ExceptionCase.status != "Résolu",
         )))

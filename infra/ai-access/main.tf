@@ -124,6 +124,7 @@ resource "azuread_service_principal" "api" {
 }
 
 resource "azuread_application_federated_identity_credential" "api" {
+  #checkov:skip=CKV_AZURE_249:Not a GitHub Actions trust: the issuer is this tenant's Entra ID and the subject is pinned to the API managed identity (managed identity as federated credential, no secret).
   application_id = azuread_application.api.id
   display_name   = "r4t-api-managed-identity"
   audiences      = ["api://AzureADTokenExchange"]

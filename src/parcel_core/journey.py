@@ -5,7 +5,17 @@ from datetime import timedelta
 from parcel_core.database import now
 
 STAGES = ("Expédition", "Prise en charge", "Préparation", "Acheminement", "Livraison")
-STAGE_INDEX = {"Prise en charge": 1, "Préparation": 2, "Acheminement": 3, "Livré": 4}
+STAGE_INDEX = {"Expédition": 0, "Prise en charge": 1, "Préparation": 2, "Acheminement": 3, "Livré": 4}
+
+
+def receipt_destination(parcel, pending_transfers):
+    if parcel.truck or parcel.tour or len(pending_transfers) > 1:
+        return None
+    if parcel.stage == "Prise en charge" and not pending_transfers:
+        return parcel.warehouse
+    if parcel.stage == "Préparation" and pending_transfers and not pending_transfers[0].tour:
+        return pending_transfers[0].destination
+    return None
 
 
 def progress(parcel, events, *, blocked=False):
