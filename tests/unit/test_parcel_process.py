@@ -817,3 +817,16 @@ def test_apim_preserves_numeric_bounds_and_fixed_coordinate_pairs():
     assert "prefixItems" in pair
     with pytest.raises(ValueError, match="homogeneous"):
         normalize({"prefixItems": [{"type": "string"}, {"type": "number"}], "maxItems": 2})
+
+
+def test_apim_binary_upload_uses_openapi_30_format_without_31_annotation():
+    root = Path(__file__).resolve().parents[2]
+    normalize = runpy.run_path(str(root / "tools" / "export_parcel_openapi.py"))["apim_schema"]
+    upload = {
+        "type": "string", "format": "binary",
+        "contentMediaType": "application/octet-stream", "title": "File",
+    }
+    assert normalize(upload) == {"type": "string", "format": "binary", "title": "File"}
+    assert "contentMediaType" in upload
+    with pytest.raises(ValueError, match="binary upload"):
+        normalize({"type": "string", "contentMediaType": "image/png"})
