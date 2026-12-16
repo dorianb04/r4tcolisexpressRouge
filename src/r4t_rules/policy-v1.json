@@ -55,7 +55,12 @@
     "human_validation_above_cents": 2000
   },
   "alerts": {
-    "unpicked_after_hours": 24
+    "unpicked_after_hours": 24,
+    "custody": {
+      "handover_ack_hours": 4,
+      "left_on_truck_grace_minutes": 30,
+      "silent_transit_hours": 6
+    }
   },
   "tariff_grid": {
     "status": "configured",

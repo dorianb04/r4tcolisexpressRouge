@@ -13,6 +13,9 @@ datée dans [`docs/client/`](client/README.md) :
   l'article 6 du SLA (DEC-008) ;
 - les **alertes** : colis non enlevés au-delà de 24 heures (FR-004) et risque de dépassement après
   un imprévu (FR-013) ;
+- les **ruptures de garde** (« où est le colis ? ») : remise non confirmée, colis resté dans le
+  camion après sa tournée, transit muet (FR-004, extension), détaillées dans
+  [Alertes de rupture de garde](#alertes-de-rupture-de-garde) ;
 - le **taux de respect du SLA** par catégorie et par mois, et les totaux d'indemnités (FR-023),
   pour le futur tableau de bord.
 
@@ -71,6 +74,9 @@ pour distinguer cet objectif de ce qui a réellement été intégré et exercé.
 | Validation humaine au-delà de 20 € | Spécification, paramètres versionnés | `indemnity.human_validation_above_cents` | DEC-002 |
 | Prix du transport issu de la grille fictive | Spécification, HYP-002 | `tariff_grid` | AC-014 |
 | Alerte « colis non enlevé » au-delà de 24 heures | Spécification, paramètres versionnés | `alerts.unpicked_after_hours` | FR-004, AC-006 |
+| Remise non confirmée au-delà de 4 heures | Proposition de l'équipe (HYP-R09) | `alerts.custody.handover_ack_hours` | FR-004 (extension) |
+| Colis resté dans le camion plus de 30 minutes après la fin de sa tournée | Proposition de l'équipe (HYP-R09) | `alerts.custody.left_on_truck_grace_minutes` | FR-004 (extension) |
+| Transit muet au-delà de 6 heures, seuil calibré par le [rejeu](backtest-garde.md) | Proposition de l'équipe (HYP-R09) | `alerts.custody.silent_transit_hours` | FR-004 (extension) |
 | Risque de dépassement : écart en jours ouvrés, décision proposée | Spécification | — | FR-013, AC-024 |
 | Taux de respect mensuel par catégorie, engagement d'au moins 95 % | SLA art. 7 | `sla.compliance_target_percent` | FR-023, AC-027 |
 
@@ -84,6 +90,7 @@ pour distinguer cet objectif de ce qui a réellement été intégré et exercé.
 | `resolve_profile`, `estimate_exposure`, `indemnity_amount` | profil et prix | taux unique retenu, indemnité exposée |
 | `high_volume_window(date de prise en charge)` | date de prise en charge | période `[début, prise en charge)` sur laquelle l'appelant compte les colis du client |
 | `unpicked_parcels(RegisteredParcel..., as_of)` | enregistrement, prise en charge, annulation | `UnpickedReport`, du plus ancien au plus récent |
+| `custody_gaps(CustodyParcel..., as_of)` | dernier événement de garde, détenteur et lieu, remise ouverte (`Handover`), camion, tournée terminée, tentative enregistrée | `CustodyReport` : une alerte par colis, de la plus grave à la plus ancienne |
 | `assess_deadline_risk(s)(RiskRequest)` | date limite, date prévisionnelle, faits d'exposition | `RiskResult` : statut, écart, décision proposée |
 | `monthly_compliance(ComplianceParcel..., month, as_of, indemnities)` | catégorie, prise en charge réputée, date limite, première présentation prouvée (livré, absent, refus, endommagé), exclusion confirmée | `ComplianceReport` par catégorie et totaux d'indemnités |
 
@@ -146,6 +153,7 @@ spécification ; les `HYP-Rxx` sont propres au moteur et restent **à confirmer 
 | HYP-R06 | Taux de respect de l'article 7 | colis rattachés au mois de leur prise en charge réputée ; « livrés dans le délai » lu comme « présentés dans le délai » (art. 2 et 5) ; colis exclus neutralisés (retirés du numérateur et du dénominateur, comptés à part) ; colis en attente ou non calculables encadrés par une borne basse et une borne haute |
 | HYP-R07 | Arrondi | centime le plus proche, demi-centime vers le haut ; plafond tronqué au centime inférieur |
 | HYP-R08 | Tentative dans le délai avec le résultat « Accès impossible », « Adresse incorrecte » ou « Autre » | la présentation à l'adresse n'est pas prouvée et l'empêchement peut venir du Client ou non : décision humaine, jamais un refus automatique |
+| HYP-R09 | Seuils des ruptures de garde (remise 4 h, fin de tournée + 30 min, transit muet 6 h) | proposés par l'équipe, le transit muet calibré sur l'historique ; âge compté depuis l'heure métier (`occurred_at`) du dernier événement de garde ; à confirmer avec l'exploitation |
 
 Questions ouvertes, sans valeur inventée :
 
@@ -274,6 +282,7 @@ Réponse 200, abrégée :
 | `operations.main.apply_command`, action `receive` depuis l'étape « Prise en charge » | `compute_deadline` (DEC-001, FR-003) | si `contract_due` est vide : calcul avec l'heure `occurred_at` de la commande ; entrée `to_record()` dans `ParcelEvent.data["_contract"]` ; idempotent (rejeu, transfert suivant ou date déjà connue : aucun recalcul) |
 | `parcel_core.manage.seed` | `compute_deadline` | échéances des colis `DEMO-001` à `DEMO-003` depuis des faits fictifs et une prise en charge datée de l'initialisation (colis de Léa : 50 × 40 × 30 cm, Tours → Lyon, 15 jours ouvrés) ; distance `mobility.maps.route_distance_km` (Azure Maps) si disponible, sinon distance déclarée ; entrées imprimées par `python -m parcel_core.manage seed` |
 | `tracking.main` : `GET /tracking/network`, champ `alerts` (rôles Tour et Support) | `unpicked_parcels` (FR-004, AC-006) et `assess_deadline_risks` (FR-013, AC-024) | colis non enlevés au-delà de 24 h ; colis `at_risk`, `at_limit` ou `unknown` (reçus sans date limite), avec explication, écart en jours ouvrés et décision proposée |
+| `tracking.main` : `GET /tracking/network`, champ `alerts.custody` (mêmes rôles) | `custody_gaps` (FR-004, extension) | ruptures de garde des colis en « Préparation » ou « Acheminement », voir [Alertes de rupture de garde](#alertes-de-rupture-de-garde) |
 
 Conventions :
 
@@ -303,6 +312,132 @@ Limites assumées de cette première intégration :
 - Les données synthétiques `seed-global` et le scénario hackathon gardent leurs
   échéances fictives, choisies pour leurs scénarios de retard.
 
+## Alertes de rupture de garde
+
+> « Où est le colis ? » · module `src/r4t_rules/custody.py` · FR-004 (extension) · paramètres
+> `alerts.custody`, ajoutés le 16/12/2026 à la politique v1 · résultats du rejeu :
+> [`backtest-garde.md`](backtest-garde.md).
+
+**Pourquoi.** Dans la base du client, 283 colis sur 4 302 sont « Perdu » (6,6 %) : 240 perdus en
+transit (`EnTransit` → `Perdu`), déclarés 14 heures après leur dernier événement, et 43 perdus
+avant leur prise en charge (`Enregistre` → `Perdu`). Le système existant ne connaît qu'un statut,
+sans détenteur ni preuve de remise : personne ne sait qui a eu le colis en dernier. Le démonstrateur
+tient une chaîne de garde (un `holder` à tout instant, remise en deux temps `release` puis
+`receive` ou `load`, événements à deux horodatages, preuves, manifestes de réception). Ces alertes
+détectent une rupture de cette chaîne **avant** qu'un colis soit déclaré perdu.
+
+### Règles
+
+Une alerte par colis, le motif le plus précis l'emporte : un colis en remise ouverte n'est jugé
+que sur sa remise ; un colis sur un camion dont la tournée est terminée, sur la fin de tournée
+(sauf tentative enregistrée) ; tout autre colis en garde, sur son silence. Seuils stricts
+(« au-delà de »), âges calculés en UTC.
+
+| Motif | Condition dans le démonstrateur | Seuil (`alerts.custody`) | Gravité |
+|---|---|---|---|
+| Remise non confirmée | `Transfer` ouvert par `release`, sans `receive` ni `load` qui le clôt | `handover_ack_hours` : 4 h | élevée : maillon manquant constaté |
+| Colis resté dans le camion | colis sur un camion dont la tournée est terminée (`Route.completed_at`), sans `deliver`, `fail` ni `return` depuis le `load` | `left_on_truck_grace_minutes` : 30 min après la fin | élevée : maillon manquant constaté |
+| Transit muet | colis en « Préparation » ou « Acheminement » sans événement de garde | `silent_transit_hours` : 6 h | moyenne : silence anormal, maillon peut-être seulement en retard |
+
+Chaque alerte donne le colis, le dernier détenteur connu et le lieu, le dernier événement et son
+heure, l'âge, la gravité, une explication en français et trois actions déterministes : contacter
+le dernier détenteur ; vérifier la réception chez le destinataire de la remise, le camion et sa
+tournée, ou le manifeste de réception du dépôt ; puis laisser l'humain décider de la suite. La
+décision proposée est toujours `contact_last_holder` et `requires_human` est vrai : **la règle ne
+déclare jamais un colis perdu** (NFR-013) et la lecture des alertes ne modifie aucun colis.
+`CustodyReport.to_record()` produit l'entrée du journal (`rule: r4t_rules.custody`, seuils,
+alertes, nombre par motif, HYP-R09).
+
+### Seuils proposés
+
+- **Remise : 4 heures.** Dans le démonstrateur, chaque remise est locale : chargement à quai du
+  dépôt vers le camion, ou navette entre dépôts de la région de Tours. Une sortie validée que
+  personne n'a confirmée après une demi-vacation laisse le colis sans détenteur confirmé.
+  L'historique n'enregistre aucune remise : ce seuil n'est pas rejouable.
+- **Fin de tournée : 30 minutes.** Le temps de décharger et de saisir la dernière livraison ou
+  tentative (photo de preuve, puis commande) à l'arrivée ; évite une alerte au moment même où la
+  tournée simulée se termine. L'historique n'enregistre aucune tournée : seuil non rejouable.
+- **Transit muet : 6 heures**, calibré par le [rejeu](backtest-garde.md) des 4 302 colis. Toute
+  valeur sous 14 heures signale les 240 pertes en transit avant leur déclaration, avec une avance
+  de `14 h − seuil`. La part de colis livrés aussi alertés est de 97,9 % sous 6 heures, puis
+  stable à 85,9 % de 6 à 13 heures ; à 14 heures, plus aucune perte n'est signalée à temps.
+  6 heures est donc le plus petit seuil de ce palier : l'avance la plus grande (8 heures) pour le
+  taux de fausses alertes le plus bas. C'est aussi le silence médian d'une étape en transit d'un
+  colis livré.
+
+### Ce que dit le rejeu
+
+| Seuil du transit muet | Pertes en transit signalées | Avance médiane | Colis livrés aussi alertés | Colis retournés alertés |
+|---|---|---|---|---|
+| 4 h | 240 / 240 | 10 h | 97,9 % | 84,8 % |
+| **6 h (retenu)** | **240 / 240** | **8 h** | **85,9 %** | **84,8 %** |
+| 8 h | 240 / 240 | 6 h | 85,9 % | 84,8 % |
+| 12 h | 240 / 240 | 2 h | 85,9 % | 0 % |
+| 14 h | 0 / 240 | — | 85,9 % | 0 % |
+
+Lecture honnête de ces chiffres :
+
+- **Les pertes en transit auraient toutes été signalées, 8 heures avant leur déclaration.** Les
+  durées de l'historique sont très régulières (toutes ces pertes sont déclarées exactement
+  14 heures après le dernier événement) : l'avance est la même pour chaque perte.
+- **Le silence seul ne distingue pas un colis lent d'un colis perdu.** Dans l'historique, la moitié
+  des étapes en transit des colis livrés dure plus de 6 heures, et beaucoup dépassent les
+  14 heures au bout desquelles l'exploitation déclarait la perte (de 16 à 230 heures entre prise en
+  charge et mise en livraison, de 8 à 184 heures avant une nouvelle présentation). Aucun seuil
+  unique n'atteint un taux de fausses alertes acceptable : 1 720 colis livrés sur 2 003 auraient
+  déclenché au moins une alerte (2 781 alertes). Ces colis étaient réellement sans trace pendant
+  des heures, mais la vérification se serait révélée inutile.
+- **Le transit muet est donc un filet de sécurité, pas le signal principal.** Le signal principal
+  est la chaîne de garde du démonstrateur : une remise non reçue ou un colis encore à bord après
+  la tournée sont des maillons manquants constatés, pas des soupçons. Ces deux motifs ne sont pas
+  rejouables sur l'historique ; leur efficacité reste à mesurer sur l'usage du démonstrateur.
+- **Pertes avant prise en charge : aucune n'aurait été signalée par l'alerte de 24 heures**
+  (0 sur 43), car elles ont été déclarées 0 à 3 heures après l'enregistrement. Ce qui manque à
+  l'historique est la preuve de prise en charge : dans le démonstrateur, la première réception au
+  dépôt (`receive`) est la prise en charge ; avant elle, le colis n'est pas sous la garde de R4T.
+- **À la fin de l'extraction**, 625 colis en transit seraient en alerte « transit muet » et 276
+  colis attendraient leur prise en charge depuis plus de 24 heures (FR-004) : à vérifier avec le
+  client (enregistrements abandonnés ou coupure de l'extraction).
+
+### Branchement dans la tour de contrôle
+
+`parcel_core.contract.custody_facts` construit les faits depuis les tables du démonstrateur :
+`Parcel` (étape, détenteur, dépôt, camion, tournée), `ParcelEvent` (dernière commande de garde
+par heure métier : `receive`, `inspect`, `release`, `load`, `fail`, `deliver`, `return`),
+`Transfer` (remises ouvertes, datées par leur événement `release`, de même identifiant) et
+`Route.completed_at`. `tower_alerts` ajoute le champ `custody` aux `alerts` de
+`GET /tracking/network` : seuils, explication, colis en garde sans événement (`not_evaluated`) et
+alertes. Mêmes rôles (Tour, Support), **aucune nouvelle route** : le contrat APIM est inchangé.
+Le portail affiche la section « Où est le colis ? » dans la vue de la tour, après les alertes
+contractuelles : chaque ligne donne la gravité en toutes lettres, le motif, le colis, le dernier
+détenteur, le lieu, le dernier événement et les actions proposées, sans information portée par la
+seule couleur.
+
+### Rejouer l'historique
+
+L'extraction (sortie `sqlcmd` des événements, en lecture seule) reste **hors du dépôt** ; le
+rapport ne contient que des agrégats et l'empreinte SHA-256 de l'extraction.
+
+```powershell
+python tools/backtest_custody.py <chemin>\evenements.psv          # régénère docs/backtest-garde.md
+python tools/backtest_custody.py <chemin>\evenements.psv --output - --thresholds 4,6,8,12
+```
+
+### Limites
+
+- Aucun calendrier d'exploitation (nuits, week-ends, horaires des dépôts) : un colis qui attend
+  la nuit au dépôt déclenchera le transit muet ; à affiner dans une version 2.
+- Une remise entre dépôts éloignés (ligne longue distance) demanderait un seuil par liaison ;
+  4 heures vaut pour les remises locales du démonstrateur.
+- Après une tentative non aboutie, le démonstrateur n'a pas de commande de retour au dépôt : le
+  colis reste à bord et apparaît en transit muet 6 heures après la tentative. C'est une vraie
+  rupture du processus, à corriger dans les commandes.
+- Les seuils sont des propositions (HYP-R09) à recalibrer sur les premières semaines d'usage :
+  c'est un paramètre de la politique, pas du code (NFR-009). Ajouter des paramètres sans modifier
+  les existants laisse la politique en v1 ; changer une valeur demande une politique v2.
+- Pas de chemin dédié dans `r4t_rules.api` : les alertes passent par la réponse existante de la
+  tour.
+
 ## Lancer les tests
 
 Depuis la racine du dépôt, comme la CI (Python 3.12) :
@@ -323,6 +458,10 @@ python -m venv ..\venv-regles
 - `tests/unit/test_parcel_contract.py` : branchement dans le démonstrateur (prise en
   charge, idempotence, donnée inconnue, 17 h 00, `seed`, alertes AC-006 et AC-024,
   rôles autorisés).
+- `tests/unit/test_rules_custody.py`, `tests/unit/test_parcel_custody.py` et
+  `tests/unit/test_backtest_custody.py` : ruptures de garde (bornes des trois seuils, priorité des
+  motifs, changement d'heure, idempotence, aucune perte déclarée), par l'API de suivi, et rejeu
+  sur une petite extraction en ligne.
 
 `zoneinfo` a besoin du paquet `tzdata` sous Windows et dans les images minimales :
 `src/r4t_rules/requirements.txt` l'installe, comme la CI le fait pour chaque
