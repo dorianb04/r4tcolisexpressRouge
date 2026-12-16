@@ -43,7 +43,7 @@ def test_synthetic_oracle_counts_full_paths_empty_returns_costs_and_service():
 
 
 @pytest.mark.parametrize("difference", ["count", "mass", "deadline", "horizon"])
-def test_ac001_demand_or_period_changes_refuse_comparison(difference):
+def test_network_demand_or_period_changes_refuse_comparison(difference):
     def change(data):
         alternative = data["scenarios"][1]
         if difference == "count":
@@ -59,7 +59,7 @@ def test_ac001_demand_or_period_changes_refuse_comparison(difference):
         compare(mutate(fixture(), change))
 
 
-def test_ac002_1100_kg_segment_cannot_fit_1000_kg_or_be_retained():
+def test_network_1100_kg_segment_cannot_fit_1000_kg_or_be_retained():
     def change(data):
         for scenario in data["scenarios"]:
             scenario["demand"][0]["mass_kg"] = Decimal(180)
@@ -74,7 +74,7 @@ def test_ac002_1100_kg_segment_cannot_fit_1000_kg_or_be_retained():
         assert item.unserved_count == 24
 
 
-def test_ac003_100_km_loaded_and_100_empty_are_60_not_30_kgco2e():
+def test_network_100_km_loaded_and_100_empty_are_60_not_30_kgco2e():
     reference = compare(fixture()).evaluations[0]
     vehicle = [trip for trip in reference.trips if trip.vehicle_id == "V1"]
     assert [trip.empty for trip in vehicle] == [False, True]
@@ -84,7 +84,7 @@ def test_ac003_100_km_loaded_and_100_empty_are_60_not_30_kgco2e():
     assert vehicle[1].distance_source.method == "synthetic-matrix"
 
 
-def test_ac004_degraded_reference_keeps_diagnostics_without_comparative_gains():
+def test_network_degraded_reference_keeps_diagnostics_without_comparative_gains():
     def change(data):
         # Reference only serves half the demand; alternatives retain all 24 parcels.
         data["scenarios"][0]["trips"] = data["scenarios"][0]["trips"][:2]
@@ -141,7 +141,7 @@ def test_infeasible_reference_blocks_gains_even_when_every_parcel_is_on_time():
         assert item.cost_saving_eur is None
 
 
-def test_ac005_revision_binds_inputs_results_and_calculator_without_mutating_previous():
+def test_network_revision_binds_inputs_results_and_calculator_without_mutating_previous():
     first = compare(fixture())
     decision = {"revision": first.revision, "scenario": "S1", "outcome": "retain"}
     second = compare(fixture(Parameters(factor_value=Decimal("0.4"))))
@@ -155,7 +155,7 @@ def test_ac005_revision_binds_inputs_results_and_calculator_without_mutating_pre
 
 
 @pytest.mark.parametrize("missing", ["absent", "incompatible"])
-def test_ac006_missing_compatible_factor_yields_incomplete_not_zero(missing):
+def test_network_missing_compatible_factor_yields_incomplete_not_zero(missing):
     def change(data):
         if missing == "absent":
             data["factors"] = []

@@ -4,16 +4,38 @@ from decimal import Decimal
 import pytest
 from app.auth import Auth, Principal
 from app.emissions import calculate_emissions, default_energy_profiles
+from app.init_store import initialize_store
 from app.main import create_app
 from app.store import Store, energy_profiles
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, inspect, select, update
 
 
 def propose(client, payload, vehicle="van-demo"):
     response = client.post("/api/plans", json={**payload, "vehicle_id": vehicle})
     assert response.status_code == 201
     return response.json()
+
+
+def test_deployment_initializer_seeds_only_missing_profiles_without_identity_tables(
+    tmp_path, monkeypatch,
+):
+    url = "sqlite:///" + str(tmp_path / "simulation.db")
+    monkeypatch.setenv("R4T_SIMULATION_DB_URL", url)
+    initialize_store()
+    store = Store(url)
+    try:
+        profile = store.energy_profile("van-demo").model_copy(update={"version": "reviewed-v2"})
+        with store.engine.begin() as connection:
+            connection.execute(update(energy_profiles).where(
+                energy_profiles.c.vehicle_id == "van-demo",
+            ).values(payload=profile.model_dump_json()))
+        initialize_store()
+        assert store.energy_profile("van-demo").version == "reviewed-v2"
+        assert store.energy_profile("compact-demo").consumption_l_per_100km == 7
+        assert not any(name.startswith("r4t_login_") for name in inspect(store.engine).get_table_names())
+    finally:
+        store.engine.dispose()
 
 
 def test_missing_coordinates_are_explicit_then_known_round_trip_is_calculated_and_saved(local, payload):

@@ -155,6 +155,7 @@ def grant_sql_permissions(engine, client_ids):
                 "TransportSimulationPlans": "SELECT, INSERT, UPDATE",
                 "TransportSimulationDailyBudgets": "SELECT, INSERT, UPDATE",
                 "TransportSimulationReservations": "SELECT, INSERT, DELETE",
+                "TransportSimulationVehicleEnergyProfiles": "SELECT",
             }.items():
                 connection.execute(text(f"GRANT {verbs} ON OBJECT::dbo.[{table}] TO [r4t-loading]"))
             if "identity" in client_ids:
@@ -267,7 +268,7 @@ def main():
     parser.add_argument(
         "command",
         choices=["prepare-auth-schema", "prepare-receipt-schema", "prepare-quality-schema",
-                 "migrate-business", "seed-global", "migrate", "seed",
+                 "prepare-loading-schema", "migrate-business", "seed-global", "migrate", "seed",
                  "import-existing", "rotate-accounts"],
     )
     args = parser.parse_args()
@@ -276,6 +277,10 @@ def main():
     engine = engine_for(settings)
     if args.command == "migrate-business":
         migrate(engine, password_auth=False)
+    elif args.command == "prepare-loading-schema":
+        from app.init_store import initialize_store
+
+        initialize_store()
     elif args.command == "seed-global":
         from parcel_core.demo_data import seed_global
 

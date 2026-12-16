@@ -50,7 +50,7 @@ variable "parcel_migration_command" {
   type        = string
   default     = "migrate"
   validation {
-    condition     = contains(["prepare-auth-schema", "prepare-receipt-schema", "prepare-quality-schema", "migrate-business", "seed-global", "migrate", "seed", "import-existing", "rotate-accounts"], var.parcel_migration_command)
+    condition     = contains(["prepare-auth-schema", "prepare-receipt-schema", "prepare-quality-schema", "prepare-loading-schema", "migrate-business", "seed-global", "migrate", "seed", "import-existing", "rotate-accounts"], var.parcel_migration_command)
     error_message = "Unsupported data job command."
   }
 }
@@ -320,6 +320,7 @@ resource "azurerm_container_app_job" "migrator" {
           R4T_DEMO_BINDINGS               = jsonencode(var.parcel_demo_bindings)
           R4T_PASSWORD_MIRRORING_EXCLUDED = tostring(var.parcel_password_mirroring_excluded)
           PROOFS_BLOB_ENDPOINT            = azurerm_storage_account.proofs.primary_blob_endpoint
+          R4T_SIMULATION_DB_URL           = var.loading_enabled ? local.loading_sql_url : ""
           R4T_SQL_CLIENT_IDS = jsonencode(merge(
             { for key, identity in azurerm_user_assigned_identity.parcel : key => identity.client_id },
             { for key in ["simulator", "collector"] : key => azurerm_user_assigned_identity.workload[key].client_id },
