@@ -24,6 +24,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 r4t_ai = ["*.json", "prompts/*.txt"]
 r4t_notify = ["*.json"]
+r4t_ontology = ["*.json"]
 r4t_rules = ["*.json"]
 
 [tool.pytest.ini_options]
