@@ -228,7 +228,11 @@ def main(argv=None) -> int:
                 print(f"[{now:%H:%M:%S}Z] {step.__name__} en échec : {str(detail)[-300:]}",
                       file=sys.stderr, flush=True)
         if rows and not args.dry_run:
-            publish(rows, args.sqlcmd, now.strftime("%Y-%m-%dT%H:%M:%S"), prune=True)
+            try:
+                publish(rows, args.sqlcmd, now.strftime("%Y-%m-%dT%H:%M:%S"), prune=True)
+            except subprocess.CalledProcessError as error:
+                print(f"[{now:%H:%M:%S}Z] publication en échec (code {error.returncode}), nouvel essai au cycle suivant",
+                      file=sys.stderr, flush=True)
         print(f"[{now:%H:%M:%S}Z] {len(rows)} instantanés en {time.perf_counter() - started:.1f} s", flush=True)
         if args.loop <= 0:
             return 0
