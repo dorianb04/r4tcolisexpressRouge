@@ -131,3 +131,68 @@ def test_login_validation_does_not_echo_credentials(local):
     response = api.post("/api/identity/login", json={"username": "atelier", "password": password})
     assert response.status_code == 422
     assert password not in response.text
+
+
+def test_local_workshop_selection_uses_shared_session_and_retains_role_limits(
+        local, payload, monkeypatch):
+    _, store = local
+    session = "r4t_demo_workshop_session"
+    previous = "r4t_demo_previous_session"
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.path)
+        if request.url.path == "/demo/session/atelier":
+            assert request.headers["Authorization"] == f"Bearer {previous}"
+            return httpx.Response(200, json={
+                "access_token": session, "token_type": "Bearer", "expires_in": 900})
+        assert request.url.path == "/identity/whoami"
+        assert request.headers["Authorization"] == f"Bearer {session}"
+        return httpx.Response(200, json={"subject": "demo-workshop", "roles": ["Workshop"]})
+
+    configure(monkeypatch, handler)
+    monkeypatch.setenv("R4T_SIMULATION_LOCAL_PROFILE_SWITCHER", "1")
+    with TestClient(create_app(store), base_url="http://127.0.0.1") as api:
+        assert api.get("/api/config").json()["local_profile_switcher"] is True
+        response = api.post("/api/identity/workshop", headers={
+            "Authorization": f"Bearer {previous}", "Origin": "http://127.0.0.1"})
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-store"
+        headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+        assert api.get("/api/catalog", headers=headers).json()["can_approve"] is False
+        plan = api.post("/api/plans", json=payload, headers=headers).json()
+        assert store.get(plan["id"], "password:demo-workshop") is not None
+        assert api.post(f"/api/plans/{plan['id']}/approve", json={"version": 0},
+                        headers=headers).status_code == 403
+        count = len(calls)
+        assert api.post("/api/identity/workshop", headers={
+            "Origin": "https://other.example"}).status_code == 403
+        assert api.post("/api/identity/workshop", headers={
+            "Host": "other.example"}).status_code == 403
+        assert api.post("/api/identity/workshop/chauffeur").status_code == 404
+        assert len(calls) == count
+    with TestClient(create_app(store), base_url="http://127.0.0.1",
+                    client=("192.0.2.1", 1234)) as remote:
+        assert remote.post("/api/identity/workshop").status_code == 403
+
+
+@pytest.mark.parametrize("environment,enabled", [("local", "0"), ("dev", "1")])
+def test_workshop_shortcut_is_absent_unless_explicitly_local(
+        local, monkeypatch, environment, enabled):
+    _, store = local
+    configure(monkeypatch, lambda request: pytest.fail("No shared login should be attempted"))
+    monkeypatch.setenv("R4T_ENVIRONMENT", environment)
+    monkeypatch.setenv("R4T_SIMULATION_LOCAL_PROFILE_SWITCHER", enabled)
+    if environment == "dev":
+        monkeypatch.setenv("R4T_SIMULATION_IDENTITY_URL", "https://gateway.azure-api.net/identity")
+    with TestClient(create_app(store)) as api:
+        assert api.get("/api/config").json()["local_profile_switcher"] is False
+        assert api.post("/api/identity/workshop").status_code == 404
+
+
+def test_local_workshop_selection_has_no_fallback_when_shared_service_fails(monkeypatch):
+    configure(monkeypatch, lambda request: httpx.Response(503))
+    monkeypatch.setenv("R4T_SIMULATION_LOCAL_PROFILE_SWITCHER", "1")
+    with pytest.raises(HTTPException) as error:
+        Auth().workshop_login(None)
+    assert error.value.status_code == 503
