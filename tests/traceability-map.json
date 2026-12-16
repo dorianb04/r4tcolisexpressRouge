@@ -28,6 +28,14 @@
     "ids": ["DEC-004"],
     "why": "« Route fermée à Lyon » est rattachée à la zone LYO, et le routage suit les seuils de DEC-004 : automatique dès 0,85, validation humaine de 0,60 à 0,85, décision humaine sous 0,60."
   },
+  "tests/unit/test_impact.py::test_noul_confidence_is_max_p_with_inclusive_policy_thresholds": {
+    "ids": ["DEC-004"],
+    "why": "Matrice d'impact : chaque corridor est routé avec les seuils de DEC-004 sur la confiance max(p, 1 − p) du noul (0,85 automatique, 0,60 à 0,85 validation humaine, sous 0,60 décision humaine)."
+  },
+  "tests/unit/test_impact.py::test_one_request_asks_every_corridor_and_only_concerned_vehicles": {
+    "ids": ["FR-011"],
+    "why": "Un imprévu en texte libre est qualifié (type, gravité, durée) et chaque corridor et véhicule concerné est évalué dans une seule requête Decision-1.1 ; les tournées et colis touchés restent à relier par le solveur."
+  },
   "tests/unit/test_http.py::test_optimizer_proposal_is_explained_not_applied": {
     "ids": ["DEC-005"],
     "why": "Par l'API, une proposition de l'optimiseur est expliquée sans être appliquée (execution_authorized faux), même si elle réclame une application immédiate."

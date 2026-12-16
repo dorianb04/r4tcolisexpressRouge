@@ -563,7 +563,15 @@
       "automated_criteria": [
         "AC-009"
       ],
-      "direct_tests": []
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_impact.py::test_one_request_asks_every_corridor_and_only_concerned_vehicles",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "FR-012",
@@ -1885,6 +1893,13 @@
             "cartographie"
           ],
           "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_impact.py::test_noul_confidence_is_max_p_with_inclusive_policy_thresholds",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
         }
       ]
     },
@@ -2618,6 +2633,22 @@
       "found": true
     },
     {
+      "test": "tests/unit/test_impact.py::test_noul_confidence_is_max_p_with_inclusive_policy_thresholds",
+      "ids": [
+        "DEC-004"
+      ],
+      "why": "Matrice d'impact : chaque corridor est routé avec les seuils de DEC-004 sur la confiance max(p, 1 − p) du noul (0,85 automatique, 0,60 à 0,85 validation humaine, sous 0,60 décision humaine).",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_impact.py::test_one_request_asks_every_corridor_and_only_concerned_vehicles",
+      "ids": [
+        "FR-011"
+      ],
+      "why": "Un imprévu en texte libre est qualifié (type, gravité, durée) et chaque corridor et véhicule concerné est évalué dans une seule requête Decision-1.1 ; les tournées et colis touchés restent à relier par le solveur.",
+      "found": true
+    },
+    {
       "test": "tests/unit/test_parcel_process.py::test_command_replay_conflict_old_version_and_old_event",
       "ids": [
         "FR-005"
@@ -3108,6 +3139,38 @@
       "links": [
         {
           "id": "DEC-005",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_impact.py::test_noul_confidence_is_max_p_with_inclusive_policy_thresholds",
+      "path": "tests/unit/test_impact.py",
+      "name": "test_noul_confidence_is_max_p_with_inclusive_policy_thresholds",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "DEC-004",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_impact.py::test_one_request_asks_every_corridor_and_only_concerned_vehicles",
+      "path": "tests/unit/test_impact.py",
+      "name": "test_one_request_asks_every_corridor_and_only_concerned_vehicles",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-011",
           "sources": [
             "cartographie"
           ],
