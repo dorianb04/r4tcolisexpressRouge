@@ -8,10 +8,11 @@ import { fileURLToPath } from 'node:url';
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'rayfin', 'connectors', 'colis');
 const metadata = JSON.parse(readFileSync(join(dir, 'metadata.json'), 'utf8'));
 const TABLES = ['Colis', 'Expediteurs', 'TypologieClients', 'HistoriqueColis', 'Camions', 'Entrepots',
-  'r4t_tour_snapshot', 'r4t_tour_answer', 'r4t_incident'];
+  'r4t_tour_snapshot', 'r4t_tour_answer', 'r4t_incident',
+  'r4t_position', 'r4t_transfer', 'r4t_event', 'r4t_parcel', 'r4t_route'];
 
 // Data minimisation (read-only entities): recipient identity/contact columns are not exposed.
-const OMIT = { Colis: ['C12', 'C13', 'C14', 'C15'], Expediteurs: ['C05', 'C06'] };
+const OMIT = { Colis: ['C12', 'C13', 'C14', 'C15'], Expediteurs: ['C05', 'C06'], r4t_event: ['data'] };
 
 const pascal = (s) => s.split(/[_\s]+/u).filter(Boolean).map((p) => p[0].toUpperCase() + p.slice(1)).join('');
 const camel = (s) => { const p = pascal(s); return p[0].toLowerCase() + p.slice(1); };

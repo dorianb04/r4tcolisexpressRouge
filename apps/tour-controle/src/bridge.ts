@@ -68,9 +68,49 @@ async function snapshots(c: Awaited<ReturnType<typeof createClient>>) {
   return { rows: [...latest.values()], get };
 }
 
+// SQL datetime columns hold UTC without offset: never let the browser read them as local time.
+const utc = (v: unknown): string | null => {
+  if (v == null) return null;
+  if (v instanceof Date) return v.toISOString();
+  const s = String(v);
+  return new Date(/[zZ]|[+-]\d\d:?\d\d$/u.test(s) ? s : `${s}Z`).toISOString();
+};
+const STALE_MS = 2 * 60_000;
+
+async function live() {
+  const c = await client();
+  const [positions, transfers] = await Promise.all([
+    c.connectors.colis.R4tPosition
+      .select(['id', 'tour', 'truck', 'sequence', 'latitude', 'longitude', 'occurredAt', 'eta', 'simulated'])
+      .orderBy({ occurredAt: 'desc' }).first(500).execute(),
+    c.connectors.colis.R4tTransfer.select(['id', 'parcelId', 'sender', 'destination', 'tour', 'receivedAt'])
+      .where({ receivedAt: { isNull: true } }).first(500).execute(),
+  ]);
+  const now = Date.now();
+  const latest = new Map<string, (typeof positions)[number]>();
+  for (const p of positions) if (!latest.has(p.truck)) latest.set(p.truck, p);
+  return {
+    lu_a: new Date(now).toISOString(),
+    positions: [...latest.values()].map((p) => {
+      const at = utc(p.occurredAt)!;
+      const ageMs = now - Date.parse(at);
+      return {
+        truck: p.truck, tour: p.tour, sequence: p.sequence, latitude: p.latitude, longitude: p.longitude,
+        occurred_at: at, eta: utc(p.eta), simule: Boolean(p.simulated), age_s: Math.round(ageMs / 1000),
+        perimee: ageMs > STALE_MS,
+        libelle: ageMs > STALE_MS
+          ? `position indisponible depuis ${Math.round(ageMs / 60_000)} min (dernier créneau ${at.slice(11, 16)} UTC)`
+          : `${p.simulated ? 'simulé' : 'réel'} · il y a ${Math.round(ageMs / 1000)} s`,
+      };
+    }),
+    transferts_ouverts: transfers.map((t) => ({ ...t, receivedAt: utc(t.receivedAt) })),
+    source_direct: 'dbo.r4t_position / dbo.r4t_transfer (connecteur Rayfin, lecture directe)',
+  };
+}
+
 async function etat() {
   const c = await client();
-  const [snap, colis, incidents, journal] = await Promise.all([
+  const [snap, colis, incidents, journal, direct, evenements] = await Promise.all([
     snapshots(c),
     c.connectors.colis.Colis.select(['id', 'expediteurId', 'entrepotId', 'camionId', 'c19'])
       .where({ c19: { in: ACTIVE } }).first(10000).execute(),
@@ -79,6 +119,9 @@ async function etat() {
     c.connectors.colis.R4tTourAnswer
       .select(['id', 'questionId', 'variable', 'answer', 'answeredAt', 'answeredByName', 'answeredByRole', 'policyRef'])
       .orderBy({ id: 'desc' }).first(50).execute(),
+    live(),
+    c.connectors.colis.R4tEvent.select(['id', 'parcelId', 'action', 'actor', 'occurredAt'])
+      .orderBy({ occurredAt: 'desc' }).first(30).execute(),
   ]);
   const comptes = snap.get('comptes', 'a-risque');
   const politique = snap.get('politique', 'active');
@@ -97,7 +140,10 @@ async function etat() {
     incidents: incidents.length
       ? { source: 'dbo.r4t_incident (API des coachs)', items: incidents }
       : { source: 'imprévu de démonstration — API des coachs non raccordée (P0-12)', items: [] },
-    journal,
+    journal: journal.map((j) => ({ ...j, answeredAt: utc(j.answeredAt) })),
+    ...direct,
+    evenements: evenements.map((e) => ({ ...e, occurredAt: utc(e.occurredAt) })),
+    fraicheur: { snapshots_as_of: asOf ? utc(asOf) : null, lu_a: direct.lu_a, alerte_apres_s: 300 },
   };
 }
 
@@ -112,6 +158,7 @@ const fn = async <T>(call: (c: Awaited<ReturnType<typeof createClient>>) => Prom
 const source = {
   nom: 'rayfin',
   etat: () => etat(),
+  live: () => live(),
   imprevu: () => Promise.reject(new Error('Lecture Decision-1.1 en direct : passer par le publieur (tools/publier_tour.py).')),
   repondre: (questionId: string, reponse: string) =>
     fn((c) => c.functions.repondreQuestion.invoke({ questionId, reponse })),

@@ -10,6 +10,7 @@ services:
     allowedRedirectUris:
       - http://localhost:5173
       - http://127.0.0.1:5173
+      - https://green-hover-aa4c03682a-swedencentral.webapp.fabricapps.net
   data:
     enabled: true
     dialect: mssql
