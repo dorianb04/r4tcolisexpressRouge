@@ -195,11 +195,24 @@ def test_real_launcher_keeps_defaults_and_scenario_offline_isolation(tmp_path, s
                 assert len(manifests) == (1 if scenario else 0)
                 assert client.get("/operations/claims", headers=headers).json() == []
         finally:
-            process.terminate()
+            if process.poll() is None:
+                if sys.platform == "win32":
+                    # The venv redirector owns a separate interpreter running the server.
+                    subprocess.run(
+                        ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                        check=True, capture_output=True, text=True, timeout=10,
+                    )
+                else:
+                    process.terminate()
             process.wait(timeout=10)
-    with socket.socket() as connection:
-        connection.settimeout(1)
-        assert connection.connect_ex(("127.0.0.1", port)) != 0
+    deadline = time.monotonic() + 5
+    while True:
+        with socket.socket() as connection:
+            connection.settimeout(0.2)
+            if connection.connect_ex(("127.0.0.1", port)) != 0:
+                break
+        assert time.monotonic() < deadline, f"Owned demo server still listening on {port}"
+        time.sleep(0.1)
     database = tmp_path / "new.db" if scenario else tmp_path / ".local" / "parcels.db"
     engine = engine_for(Settings(database_url="sqlite:///" + str(database)))
     try:
