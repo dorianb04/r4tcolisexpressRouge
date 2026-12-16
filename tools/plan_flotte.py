@@ -59,7 +59,8 @@ def summary(title: str, plan: dict) -> str:
         f" | valeur des comptes protégée : {_euros(k['account_value_protected_eur'])}",
         f"{k['km']:.0f} km ({_euros(k['km_cost_eur'])}) | {k['co2_kg']:.0f} kg CO₂e | remplissage "
         f"max moyen {k['fill_rate_m3']:.0%} | {k['vans_active']} camions actifs, "
-        f"{k['vans_reserve']} en réserve",
+        f"{k['vans_reserve']} en réserve | retenus pour la réouverture : {k['held_for_reopening']} | "
+        f"avis proactifs à la relation client : {k['proactive_notices']}",
     ]
     fifo = k.get("baseline_fifo")
     if fifo:
@@ -86,7 +87,8 @@ def summary(title: str, plan: dict) -> str:
             f"{account['parcels_active']} actifs (FIFO : {fifo_account.get('parcels_planned', '—')})"
             f" ; valeur protégée {_euros(account['value_protected_eur'])} sur "
             f"{_euros(account['retention_value_eur'])} ; gain "
-            f"{_euros(account.get('gain_vs_fifo_eur', 0.0))}")
+            f"{_euros(account.get('gain_vs_fifo_eur', 0.0))} ; retenus pour la réouverture : "
+            f"{account.get('held_for_reopening', 0)}")
     by_id = {p["parcel_id"]: p for p in plan["parcels"]}
     for parcel_id in SPOTLIGHT:
         parcel = by_id.get(parcel_id)

@@ -199,7 +199,7 @@ def test_confidence_routes_of_the_impact_matrix(solver):
     base = solver.plan(jobs(), vans, AS_OF, computed_at=AS_OF)
 
     def with_route(route):
-        corridor = {"corridor": "Tours>Lyon", "p_affected": 0.95, "delay_levels": SNOW,
+        corridor = {"corridor": "Tours>Lyon", "p_affected": 0.75, "delay_levels": SNOW,
                     "route": route}
         return solver.plan(jobs(), vans, AS_OF, impact=impact([corridor]), computed_at=AS_OF)
 

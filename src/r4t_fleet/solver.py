@@ -594,7 +594,7 @@ class FleetSolver:
                                 "l'amplitude (incident) : le colis reste sous la garde du dépôt "
                                 "et repart à la réouverture (vague suivante)."),
                         eta=eta.isoformat(), expected_penalty_eur=round(pen, 2),
-                        p_on_time=round(p, 4) if p is not None else None,
+                        p_on_time=round(p, 4) if p is not None else None, held_for_reopening=True,
                         next_leg=legs[0].kind, legs=[
                             {"kind": leg.kind, "corridor": leg.corridor,
                              "wave": ctx.wave(1 + index).date().isoformat()}
@@ -959,6 +959,26 @@ class FleetSolver:
                 **{key: round(value, 2) if isinstance(value, float) else value
                    for key, value in stats.items()},
             })
+        # Corridor closed today: hold at the depot, rank for the reopening by value at stake.
+        held = sorted((e for e in parcels if e.get("held_for_reopening")),
+                      key=lambda e: (-e["value_at_stake_eur"], e["parcel_id"]))
+        for rank, entry in enumerate(held, 1):
+            entry["reopening_rank"] = rank
+        notices = 0
+        for entry in parcels:
+            account = self._accounts.get(entry["account_id"])
+            if account and entry["status"] != "planned":
+                notices += 1
+                when = (entry["eta"] or "")[:10] or "à confirmer"
+                entry["proactive_notice"] = {
+                    "to_role": "Relation client",
+                    "message": (f"Compte à risque {account.name} : le colis {entry['parcel_id']} "
+                                f"ne part pas dans cette vague ; arrivée estimée {when}. "
+                                "Prévenir le client avant sa relance (aucun envoi automatique)."),
+                }
+        for account in accounts:
+            account["held_for_reopening"] = sum(
+                1 for e in held if e["account_id"] == account["account_id"])
         active = [m for m in missions if m["kind"] != "reserve"]
         km = sum(m["km"] for m in missions)
         cap = self.policy["van"]["capacity_m3"]
@@ -975,6 +995,8 @@ class FleetSolver:
             "expected_retention_loss_eur": round(retention_loss, 2),
             "expected_value_lost_eur": round(penalty + retention_loss, 2),
             "account_value_protected_eur": round(protected, 2),
+            "held_for_reopening": len(held),
+            "proactive_notices": notices,
             "km": round(km, 1),
             "km_cost_eur": round(km * self.policy["cost_eur_per_km"], 2),
             "co2_kg": round(sum(m["co2_kg"] for m in missions), 2),
@@ -1060,26 +1082,30 @@ class FleetSolver:
         return outcomes, value_gap, km_gap
 
     def _what_if(self, parcels, vans, as_of, impact, previous, plan, variable=None):
-        """Decision 5: ONE closed question, on the human_validates variable whose answer moves
-        the plan the most (value of information). A caller may force the variable.
+        """Decision 5: ONE closed question, on the uncertain variable whose answer moves the
+        plan the most (value of information). A caller may force the variable.
 
-        Ties: variables the impact matrix already asks about, then the probability closest
-        to 0.5, then the name.
+        Candidates: corridor ``p_affected`` / vehicle ``p_unavailable`` variables that the
+        impact matrix asks humans about, or ``human_validates`` entries whose probability is
+        in the uncertain band [0,60 ; 0,85). Ties: asked first, then closest to 0.5, then name.
         """
         asked = [q.get("variable") for q in impact.questions]
+        band = self.policy["uncertain_band"]
         candidates = []
         for section, entries in (("corridors", impact.corridors), ("vehicles", impact.vehicles)):
             for key, entry in sorted(entries.items()):
-                if entry.route != "human_validates":
-                    continue
                 attribute = "p_unavailable" if section == "vehicles" and entry.p_unavailable > 0 \
                     else "p_affected"
                 name = f"{section}[{key}].{attribute}"
+                probability = getattr(entry, attribute)
+                uncertain = (entry.route == "human_validates"
+                             and band[0] <= probability < band[1])
                 if variable and name != variable:
                     continue
-                candidates.append((0 if name in asked else 1,
-                                   abs(getattr(entry, attribute) - 0.5), name,
-                                   getattr(entry, attribute)))
+                if not variable and name not in asked and not uncertain:
+                    continue
+                candidates.append((0 if name in asked else 1, abs(probability - 0.5), name,
+                                   probability))
         if not candidates:
             return None
         evaluated = []

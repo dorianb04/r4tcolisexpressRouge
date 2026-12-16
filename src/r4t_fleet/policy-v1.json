@@ -47,6 +47,7 @@
   "stability_bonus_eur": 0.5,
   "age_tiebreak_eur_per_day": 0.001,
   "what_if_min_stake_eur": 1.0,
+  "uncertain_band": [0.60, 0.85],
   "retention": {
     "weight": 0.10,
     "acquisition_cost_eur": {"business": 500, "individual": 40},
