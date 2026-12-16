@@ -266,7 +266,7 @@ test("route tab preserves client order and makes missing Maps access explicit", 
   const selectedStops = [...new Set(plan.result.placements.map((p: { stop: number }) => p.stop))];
   await page.getByRole("button", { name: "Trajet", exact: true }).click();
   const panel = page.getByRole("region", { name: "Simulation du trajet" });
-  await expect(panel.getByRole("button", { name: "Calculer avec Azure Maps" })).toBeDisabled();
+  await expect(panel.getByRole("button", { name: "Tracer le parcours" })).toBeDisabled();
   await expect(panel).toContainText("accès authentifié");
   await expect(panel.locator(".route-stops li")).toHaveCount(selectedStops.length + 2);
   await expect(panel).toContainText("OR-Tools n’optimise pas encore cet ordre");
