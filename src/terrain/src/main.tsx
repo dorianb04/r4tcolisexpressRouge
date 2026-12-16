@@ -16,6 +16,7 @@ import { CarbonPanel, carbonNumber } from "./CarbonPanel";
 import { PlanningDecision, ReturnDeclaration } from "./CircularPlanning";
 import { FleetResults, FleetSetup, isFleetPlan, type DeclaredTruck } from "./FleetPlanning";
 import { ParcelContracts } from "./ParcelContracts";
+import { ChatPanel } from "./ChatPanel";
 
 const money = (cents: number) => new Intl.NumberFormat("fr-FR", {
   style: "currency", currency: "EUR", maximumFractionDigits: 2,
@@ -420,6 +421,7 @@ function App() {
           </>}
       <footer className="page-footer"><span><ShieldCheck size={14} /> Simulation uniquement · validation humaine · aucun robot physique connecté</span></footer>
     </main>
+    {config?.auth_mode === "password" && signedIn() && <ChatPanel plan={plan} onPickupPlan={acceptPickupPlan} />}
   </div></div>;
 }
 

@@ -28,6 +28,7 @@ from .models import (
 )
 from .planner import compare_plan
 from .planning_models import AutomaticPlanRequest, PREDICTIVE_MODELS, PickupProposalRequest, ReturnDeclaration
+from .chat_returns import ChatMessage, ReturnSubmit, build_draft
 from .store import Conflict, Store
 
 logger = logging.getLogger("r4t.simulation")
@@ -252,6 +253,40 @@ def create_app(store: Store | None = None) -> FastAPI:
         elif body.stop not in {point["stop"] for point in source["route_stops"]}:
             raise HTTPException(422, "Coordonnees de collecte requises ; aucun point invente.")
         return store.declare_return(user.owner, body)
+
+    @api.post("/api/chat/return-draft")
+    def chat_return_draft(body: ChatMessage, user: Principal = Depends(auth.principal)):
+        if not maps_client_id:
+            raise HTTPException(503, "Acces Azure Maps non configure.")
+        return build_draft(body.message, maps_client_id)
+
+    @api.post("/api/chat/return-submit", status_code=201)
+    def chat_return_submit(body: ReturnSubmit, user: Principal = Depends(auth.principal)):
+        source = canonical_lot(user)
+        saved = store.declared_returns(user.owner, source["lot_id"])
+        used = {point["stop"] for point in source["route_stops"]}
+        used |= {item["declaration"]["stop"] for item in saved}
+        stop = next((value for value in range(60, 101) if value not in used), None)
+        if stop is None:
+            raise HTTPException(409, "Plus d'identifiant de collecte libre pour ce lot.")
+        references = {item["declaration"]["reference"] for item in saved}
+        reference, number = body.reference, 1
+        while reference in references:
+            number += 1
+            reference = f"{body.reference}-{number}"
+        ready = date.fromisoformat(source["service_date"])
+        following = source.get("next_presentation_date")
+        latest = date.fromisoformat(following) if following else ready + timedelta(days=1)
+        declaration = ReturnDeclaration(
+            lot_id=source["lot_id"], reference=reference, stop=stop,
+            length_cm=body.length_cm, width_cm=body.width_cm, height_cm=body.height_cm,
+            weight_kg=body.weight_kg, ready_date=ready, latest_date=max(latest, ready),
+            fragile=False, transport_authorized=True, can_rotate=True, client_name=body.client_name,
+            pickup_point={"stop": stop, "name": body.place[:100],
+                          "longitude": body.longitude, "latitude": body.latitude})
+        created = store.declare_return(user.owner, declaration)
+        logger.info("simulation_chat_return_declared reference=%s stop=%s", reference, stop)
+        return created
 
     @api.post("/api/plans/{identifier}/pickup-proposal")
     def propose_pickup(identifier: UUID, body: PickupProposalRequest,

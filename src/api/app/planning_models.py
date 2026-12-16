@@ -107,6 +107,7 @@ class ReturnDeclaration(Model):
     transport_authorized: Literal[True]
     can_rotate: bool = False
     pickup_point: RouteStop | None = None
+    client_name: Annotated[str, Field(max_length=100)] | None = None
 
     @model_validator(mode="after")
     def valid_dates(self):
