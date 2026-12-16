@@ -19,6 +19,9 @@
   "fleet_by_depot": {
     "Bourges": 2, "Issy-les-Moulineaux": 3, "Lyon": 3, "Marseille": 4, "Paris": 5, "Tours": 5
   },
+  "depot_codes": {
+    "Bourges": "BRG", "Issy-les-Moulineaux": "ISY", "Lyon": "LYO", "Marseille": "MRS", "Paris": "PAR", "Tours": "TRS"
+  },
   "relay_hubs": ["Bourges", "Lyon"],
   "speeds_kmh": {"urban": 30, "road": 80, "urban_km_per_leg": 8},
   "detour_factor": 1.3,

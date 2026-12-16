@@ -59,10 +59,12 @@ class Van:
 
 
 def default_fleet(policy: dict) -> list[Van]:
-    """The 22 Renault Master of the real fleet, with synthetic plate-like identifiers."""
+    """The 22 Renault Master of the real fleet, identified VAN-<dépôt>-<n> (e.g. VAN-TRS-01)."""
     van = policy["van"]
+    codes = policy.get("depot_codes", {})
     return [
-        Van(f"{city[:3].upper()}-{index:02d}", city, van["capacity_kg"], van["capacity_m3"])
+        Van(f"VAN-{codes.get(city, city[:3].upper())}-{index:02d}", city, van["capacity_kg"],
+            van["capacity_m3"])
         for city, count in sorted(policy["fleet_by_depot"].items())
         for index in range(1, count + 1)
     ]

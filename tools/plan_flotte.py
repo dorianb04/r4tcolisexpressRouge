@@ -83,7 +83,7 @@ def summary(title: str, plan: dict) -> str:
         extra = f" ↔ {relay} à {meet}" if relay else ""
         flag = " *modifiée*" if mission["changed_from_previous"] else ""
         lines.append(
-            f"  {mission['vehicle_id']:<7} {mission['depot']:<20} "
+            f"  {mission['vehicle_id']:<10} {mission['depot']:<20} "
             f"{KIND_FR[mission['kind']]:<14} {len(mission['stops']):>3} arrêts {moved:>3} colis "
             f"{mission['km']:>6.0f} km  {mission['fill_max_m3']:.2f} m³{extra}{flag}")
     lea = next((p for p in plan["parcels"] if p["parcel_id"] == LEA_ID), None)
@@ -91,9 +91,11 @@ def summary(title: str, plan: dict) -> str:
         route = " puis ".join(f"{leg['kind']} {leg['corridor']} le {leg['wave'][8:10]}/"
                               f"{leg['wave'][5:7]}" for leg in lea.get("legs", []))
         lines.append(
-            f"Colis de Léa : {lea['status']} via {' → '.join(lea['path']) or '—'} ; {route} ; "
-            f"arrivée estimée {lea['eta'][:10]} (attendu le {lea.get('expected_by')}, date "
-            f"limite {lea['deadline']}) ; P(à l'heure) {lea['p_on_time']}")
+            f"Colis de Léa : {lea['status']} via {' → '.join(lea['path']) or 'dépôt'} ; {route} ; "
+            f"arrivée estimée {(lea['eta'] or '—')[:10]} (attendu le {lea.get('expected_by')}, "
+            f"date limite {lea['deadline']}) ; P(à l'heure) {lea['p_on_time']}")
+        if lea["reason"]:
+            lines.append(f"  motif : {lea['reason']}")
     top = sorted(plan["m3_value_by_corridor"].items(), key=lambda kv: (-kv[1], kv[0]))[:5]
     if top and top[0][1] > 0:
         lines.append("Valeur du m³ : " + " ; ".join(f"{c} {_euros(v)}" for c, v in top if v > 0))

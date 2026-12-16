@@ -80,8 +80,9 @@ class _Context:
         self.budget_h = min(self.max_work_h, (self.wave0_end - self.waves[0]).total_seconds() / 3600)
         self._hours: dict = {}
         self._moments: dict = {}
-        self.edges = self._edges()
-        self.paths = self._paths()
+        self.edges = self._edges(with_impact=True)
+        self.paths = self._paths(self.edges)
+        self.base_paths = self._paths(self._edges(with_impact=False)) if impact else self.paths
 
     def _waves(self, count):
         shift = self.policy["shift"]
@@ -145,12 +146,13 @@ class _Context:
         return (self.hours(place_a, place_b) + self.hours(place_b, place_a)
                 + stops * self.handling_h + corridor_delay_min / 60)
 
-    def _edges(self):
+    def _edges(self, with_impact=True):
         """Traction edges feasible within the amplitude: navette (1 van) or relay at a hub."""
         edges = {}
         cities = sorted(self.geo.depots)
         for a, b in combinations(cities, 2):
-            delay = self.moments(f"{a}>{b}")[0] + self.moments(f"{b}>{a}")[0]
+            delay = (self.moments(f"{a}>{b}")[0] + self.moments(f"{b}>{a}")[0]
+                     if with_impact else 0.0)
             if self._round_trip_h(a, b, delay, 3) <= self.max_work_h:
                 edges[(a, b)] = {"type": "navette", "hub": None}
                 continue
@@ -166,11 +168,11 @@ class _Context:
                 edges[(a, b)] = {"type": "relais", "hub": best[1]}
         return edges
 
-    def _paths(self):
+    def _paths(self, edges):
         """Fewest waves, then fewest km, between every pair of depots (Dijkstra)."""
         cities = sorted(self.geo.depots)
         neighbours = defaultdict(list)
-        for a, b in self.edges:
+        for a, b in edges:
             km = self.km(self.geo.depot_place(a), self.geo.depot_place(b))
             neighbours[a].append((b, km))
             neighbours[b].append((a, km))
@@ -191,7 +193,8 @@ class _Context:
                 paths[(origin, target)] = path
         return paths
 
-    def legs(self, parcel: Parcel) -> list[Leg] | None:
+    def legs(self, parcel: Parcel, *, base: bool = False) -> list[Leg] | None:
+        """Remaining legs; ``base`` uses the network without today's incident (reopening)."""
         origin = self.geo.region(parcel.pickup)
         target = self.geo.region(parcel.delivery)
         depot_o, depot_d = self.geo.depot_place(origin), self.geo.depot_place(target)
@@ -201,7 +204,7 @@ class _Context:
         if parcel.state == "Enregistre" and origin == target:
             return [Leg("direct", ("local", origin), parcel.pickup, parcel.delivery,
                         f"{origin}>{origin}")]
-        path = self.paths.get((origin, target))
+        path = (self.base_paths if base else self.paths).get((origin, target))
         if path is None:
             return None
         legs = []
@@ -282,6 +285,7 @@ class _Local:
         self.route: list[str] = []
         self.drop = defaultdict(lambda: [0.0, 0.0])
         self.pick = defaultdict(lambda: [0.0, 0.0])
+        self.same = defaultdict(lambda: [0.0, 0.0])
         self.start = [0.0, 0.0]
         self.items: list[Item] = []
         self.travel_h = 0.0
@@ -306,15 +310,19 @@ class _Local:
                 best = (delta, index)
         return best
 
-    def _loads_ok(self, route, drop, pick, start):
+    def _loads_ok(self, route, drop, pick, start, same=None):
+        """Load after each stop: deliveries first, then pickups; a same-commune direct parcel
+        is picked up before it is delivered, so it adds to the peak at that stop."""
         cap_m3, cap_kg = self.van.capacity_m3 + 1e-9, self.van.capacity_kg + 1e-9
+        same = same or {}
         m3, kg = start
         if m3 > cap_m3 or kg > cap_kg:
             return False
         for place in route:
             d, p = drop.get(place, (0, 0)), pick.get(place, (0, 0))
+            s = same.get(place, (0, 0))
             m3, kg = m3 - d[0] + p[0], kg - d[1] + p[1]
-            if m3 > cap_m3 or kg > cap_kg:
+            if m3 + s[0] > cap_m3 or kg + s[1] > cap_kg:
                 return False
         return True
 
@@ -324,6 +332,7 @@ class _Local:
         route, delta = list(self.route), 0.0
         drop = {k: list(v) for k, v in self.drop.items()}
         pick = {k: list(v) for k, v in self.pick.items()}
+        same = {k: list(v) for k, v in self.same.items()}
         start = list(self.start)
         new_stops = 0
 
@@ -349,10 +358,15 @@ class _Local:
             pick[leg.src][0] += size[0]
             pick[leg.src][1] += size[1]
         else:
-            if leg.src in route and leg.dst in route and route.index(leg.src) >= route.index(
-                    leg.dst):
+            if leg.src == leg.dst:
+                place_in(leg.src, 0, len(route))
+                same.setdefault(leg.src, [0.0, 0.0])
+                same[leg.src][0] += size[0]
+                same[leg.src][1] += size[1]
+            elif leg.src in route and leg.dst in route and route.index(
+                    leg.src) >= route.index(leg.dst):
                 return False
-            if leg.dst in route:
+            elif leg.dst in route:
                 place_in(leg.src, 0, route.index(leg.dst))
             else:
                 src = place_in(leg.src, 0, len(route))
@@ -363,14 +377,40 @@ class _Local:
                 table[place][1] += size[1]
         work = (self.travel_h + delta + (len(self.route) + new_stops) * self.per_stop_h
                 + (self.parcel_count + 1) * self.per_parcel_h)
-        if work > self.budget_h or not self._loads_ok(route, drop, pick, start):
+        if work > self.budget_h or not self._loads_ok(route, drop, pick, start, same):
             return False
         self.route, self.travel_h, self.start = route, self.travel_h + delta, start
         self.drop = defaultdict(lambda: [0.0, 0.0], drop)
         self.pick = defaultdict(lambda: [0.0, 0.0], pick)
+        self.same = defaultdict(lambda: [0.0, 0.0], same)
         self.parcel_count += 1
         self.items.append(item)
         return True
+
+    def _travel(self, route):
+        stops = [self.home, *route, self.home]
+        return sum(self.ctx.hours(a, b) for a, b in zip(stops, stops[1:]))
+
+    def improve(self, max_rounds=20):
+        """2-opt on the stop order, keeping pickup-before-delivery and the load profile."""
+        directs = [(i.leg.src, i.leg.dst) for i in self.items if i.leg.kind == "direct"]
+        best, best_h = list(self.route), self._travel(self.route)
+        for _ in range(max_rounds):
+            improved = False
+            for i in range(len(best) - 1):
+                for j in range(i + 1, len(best)):
+                    candidate = best[:i] + best[i:j + 1][::-1] + best[j + 1:]
+                    hours = self._travel(candidate)
+                    if hours >= best_h - 1e-9:
+                        continue
+                    index = {place: k for k, place in enumerate(candidate)}
+                    if any(index[a] >= index[b] for a, b in directs if a != b):
+                        continue
+                    if self._loads_ok(candidate, self.drop, self.pick, self.start, self.same):
+                        best, best_h, improved = candidate, hours, True
+            if not improved:
+                break
+        self.route, self.travel_h = best, best_h
 
 
 def _local_kind(items):
@@ -474,9 +514,24 @@ class FleetSolver:
             corridor = f"{self.geo.region(parcel.pickup)}>{self.geo.region(parcel.delivery)}"
             entry["corridor"] = corridor
             if legs is None:
-                entry["reason"] = (f"Aucun corridor faisable {corridor} dans l'amplitude : à "
-                                   "arbitrer par la tour de contrôle.")
-                continue
+                legs = ctx.legs(parcel, base=True)
+                if legs is None:
+                    entry["reason"] = (f"Aucun corridor faisable {corridor}, même sans incident : "
+                                       "à arbitrer par la tour de contrôle.")
+                    continue
+                if legs[0].kind != "pickup":
+                    p, pen, eta = ctx.assess(parcel, legs, 1)
+                    entry.update(
+                        reason=(f"Aucun corridor {corridor} faisable aujourd'hui dans "
+                                "l'amplitude (incident) : le colis reste sous la garde du dépôt "
+                                "et repart à la réouverture (vague suivante)."),
+                        eta=eta.isoformat(), expected_penalty_eur=round(pen, 2),
+                        p_on_time=round(p, 4) if p is not None else None,
+                        next_leg=legs[0].kind, legs=[
+                            {"kind": leg.kind, "corridor": leg.corridor,
+                             "wave": ctx.wave(1 + index).date().isoformat()}
+                            for index, leg in enumerate(legs)])
+                    continue
             _, pen_today, _ = ctx.assess(parcel, legs, 0)
             _, pen_later, _ = ctx.assess(parcel, legs, 1)
             age = (ctx.waves[0] - parcel.registered_at.astimezone(ctx.tz)).days if (
@@ -618,6 +673,7 @@ class FleetSolver:
             tour = _Local(ctx, key[1], van, ctx.budget_h)
             for item in built.items:
                 tour.try_add(item)
+            tour.improve()
             pool = pools[("local", key[1])]
             for item in tour.items:
                 pool.remove(item)
@@ -655,9 +711,11 @@ class FleetSolver:
         deliveries = [i for i in tour.items if i.leg.kind == "delivery"]
         stops = [{"seq": 1, "kind": "depot", "place": home, "eta": start.isoformat(),
                   "parcels_in": self._ids(deliveries), "parcels_out": [], "relay_with": None}]
-        by_drop, by_pick = defaultdict(list), defaultdict(list)
+        by_drop, by_pick, by_same = defaultdict(list), defaultdict(list), defaultdict(list)
         for item in tour.items:
-            if item.leg.kind in ("delivery", "direct"):
+            if item.leg.kind == "direct" and item.leg.src == item.leg.dst:
+                by_same[item.leg.dst].append(item)
+            elif item.leg.kind in ("delivery", "direct"):
                 by_drop[item.leg.dst].append(item)
             if item.leg.kind in ("pickup", "direct"):
                 by_pick[item.leg.src].append(item)
@@ -668,7 +726,8 @@ class FleetSolver:
         for place in tour.route:
             clock += timedelta(hours=ctx.hours(prev, place))
             km += ctx.km(prev, place)
-            for kind, group in (("delivery", by_drop[place]), ("pickup", by_pick[place])):
+            for kind, group in (("delivery", by_drop[place]), ("pickup", by_pick[place]),
+                                ("delivery", by_same[place])):
                 if not group:
                     continue
                 stop = {"seq": len(stops) + 1, "kind": kind, "place": place,
@@ -685,7 +744,7 @@ class FleetSolver:
                         item.leg_eta = clock
                     item.vehicles = [van.vehicle_id]
             clock += timedelta(hours=tour.per_stop_h + tour.per_parcel_h * (
-                len(by_drop[place]) + len(by_pick[place])))
+                len(by_drop[place]) + len(by_pick[place]) + len(by_same[place])))
             prev = place
         clock += timedelta(hours=ctx.hours(prev, home))
         km += ctx.km(prev, home)
@@ -901,9 +960,10 @@ class FleetSolver:
                                  previous)
             outcomes[label] = {key: solved["kpis"][key] for key in (
                 "expected_penalty_eur", "km", "km_cost_eur", "parcels_planned", "parcels_deferred")}
-        stake = abs(outcomes["if_true"]["expected_penalty_eur"]
-                    - outcomes["if_false"]["expected_penalty_eur"]) + abs(
-            outcomes["if_true"]["km_cost_eur"] - outcomes["if_false"]["km_cost_eur"])
+        penalty_gap = abs(outcomes["if_true"]["expected_penalty_eur"]
+                          - outcomes["if_false"]["expected_penalty_eur"])
+        km_gap = abs(outcomes["if_true"]["km_cost_eur"] - outcomes["if_false"]["km_cost_eur"])
+        stake = penalty_gap + km_gap
         question = next((q for q in impact.questions if q.get("variable") == variable), {})
         return {
             "variable": variable,
@@ -912,6 +972,7 @@ class FleetSolver:
             "to_role": question.get("to_role", "Tour de contrôle"),
             **outcomes,
             "stake_eur": round(stake, 2),
+            "stake_breakdown_eur": {"penalty": round(penalty_gap, 2), "km_cost": round(km_gap, 2)},
             "ask_human": stake >= self.policy["what_if_min_stake_eur"],
         }
 
