@@ -1,6 +1,7 @@
 """Contractual rules (``r4t_rules``) wired into the parcel demonstrator.
 
-DEC-001 at pickup (FR-003) and the control-tower alerts FR-004 / FR-013. The rules stay pure;
+DEC-001 at pickup (FR-003) and the control-tower alerts FR-004 / FR-013, plus the custody gaps
+(FR-004, extension: « où est le colis ? »). The rules stay pure;
 this module only turns stored facts into rule inputs and back.
 
 Storage convention for ``Parcel.contract_due``: the END of the last day of presentation,
@@ -14,14 +15,17 @@ from datetime import UTC, datetime, time, timedelta
 
 from sqlalchemy import func, select
 
-from parcel_core.database import ParcelEvent, Position, now
+from parcel_core.database import ParcelEvent, Position, Route, Transfer, now
 from r4t_rules import (
+    CustodyParcel,
     DeadlineRequest,
     Dimensions,
+    Handover,
     RegisteredParcel,
     RiskRequest,
     assess_deadline_risks,
     compute_deadline,
+    custody_gaps,
     default_policy,
     unpicked_parcels,
 )
@@ -41,6 +45,18 @@ COUNTRIES = {
 NOT_PICKED_UP = ("Expédition", "Prise en charge")
 CLOSED = ("Livré", "Retourné", "À réconcilier")
 FRESH_POSITION = timedelta(minutes=2)
+# Stages between pickup and the final outcome, and the commands that prove who holds the parcel.
+IN_CUSTODY = ("Préparation", "Acheminement")
+CUSTODY_EVENTS = {
+    "receive": "Réception confirmée",
+    "inspect": "Contrôle effectué",
+    "release": "Sortie validée",
+    "load": "Chargement confirmé",
+    "fail": "Tentative non aboutie",
+    "deliver": "Livraison confirmée",
+    "return": "Retour réceptionné",
+}
+_EVENT_ORDER = {action: index for index, action in enumerate(CUSTODY_EVENTS)}
 
 
 def country_code(value: str | None) -> str | None:
@@ -103,12 +119,70 @@ def _aware(value):
     return None if value is None else value.replace(tzinfo=UTC)
 
 
+def custody_facts(session, parcels) -> tuple[list[CustodyParcel], int]:
+    """Custody facts of the parcels between pickup and outcome, from the demonstrator tables.
+
+    The last custody event is the latest command proving who holds the parcel (business time
+    ``occurred_at``); a handover opens at its ``release`` event (same identifier as the
+    ``Transfer``). Returns the facts and the number of parcels without any custody event.
+    """
+    held = [parcel for parcel in parcels if parcel.stage in IN_CUSTODY]
+    if not held:
+        return [], 0
+    latest: dict[str, dict[str, datetime]] = {}
+    for parcel_id, action, moment in session.execute(
+        select(ParcelEvent.parcel_id, ParcelEvent.action, func.max(ParcelEvent.occurred_at))
+        .where(ParcelEvent.action.in_(tuple(CUSTODY_EVENTS)))
+        .group_by(ParcelEvent.parcel_id, ParcelEvent.action)
+    ):
+        latest.setdefault(parcel_id, {})[action] = moment
+    pending: dict[str, tuple] = {}
+    for transfer, released in session.execute(
+        select(Transfer, ParcelEvent.occurred_at)
+        .outerjoin(ParcelEvent, ParcelEvent.id == Transfer.id)
+        .where(Transfer.received_at.is_(None))
+        .order_by(Transfer.id)
+    ):
+        known = pending.get(transfer.parcel_id)
+        if known is None or (released or datetime.max) < (known[1] or datetime.max):
+            pending[transfer.parcel_id] = (transfer, released)
+    ended = dict(session.execute(
+        select(Route.id, Route.completed_at).where(Route.completed_at.is_not(None))
+    ).all())
+    facts, not_evaluated = [], 0
+    for parcel in held:
+        actions = latest.get(parcel.id)
+        if not actions:
+            not_evaluated += 1
+            continue
+        action, moment = max(actions.items(), key=lambda item: (item[1], _EVENT_ORDER[item[0]]))
+        handover = None
+        if parcel.id in pending:
+            transfer, released = pending[parcel.id]
+            handover = Handover(
+                sender=transfer.sender or "détenteur inconnu", destination=transfer.destination,
+                opened_at=_aware(released or moment), tour=transfer.tour,
+            )
+        loaded = actions.get("load")
+        outcome = max((actions[a] for a in ("fail", "deliver", "return") if a in actions),
+                      default=None)
+        facts.append(CustodyParcel(
+            parcel_id=parcel.id, last_event_at=_aware(moment), holder=parcel.holder or None,
+            place=parcel.truck or parcel.warehouse or None, last_event=CUSTODY_EVENTS[action],
+            handover=handover, truck=parcel.truck, tour=parcel.tour,
+            tour_ended_at=_aware(ended.get(parcel.tour)) if parcel.truck else None,
+            outcome_recorded=bool(loaded and outcome and outcome >= loaded),
+        ))
+    return facts, not_evaluated
+
+
 def tower_alerts(session, parcels, *, as_of=None, policy=None) -> dict:
-    """FR-004 (AC-006) and FR-013 (AC-024) for the control tower; advisory, read-only.
+    """FR-004 (AC-006), FR-013 (AC-024) and custody gaps for the tower; advisory, read-only.
 
     Registration time is the first recorded event of the parcel (legacy imports excluded): the
     real registration happened at the latest then, so the age is a lower bound and never
-    over-alerts. Parcels with no recorded event are counted as not evaluated.
+    over-alerts. Parcels with no recorded event are counted as not evaluated. Custody gaps
+    (FR-004, extension) never change a parcel: declaring a loss stays a human decision.
     """
     policy = policy or default_policy()
     stamp = as_of or now()
@@ -153,6 +227,8 @@ def tower_alerts(session, parcels, *, as_of=None, policy=None) -> dict:
                                     forecast=_aware(forecast)))
     risks = [result for result in assess_deadline_risks(requests, policy)
              if result.status != "on_time"]
+    held, unseen = custody_facts(session, parcels)
+    custody = custody_gaps(held, _aware(stamp), policy)
     return {
         "as_of": _aware(stamp).isoformat(),
         "policy_version": policy.policy_version,
@@ -179,4 +255,10 @@ def tower_alerts(session, parcels, *, as_of=None, policy=None) -> dict:
             }
             for result in risks
         ],
+        "custody": {
+            "thresholds": custody.thresholds,
+            "explanation": custody.explanation,
+            "not_evaluated": unseen,
+            "parcels": [alert.to_dict() for alert in custody.alerts],
+        },
     }

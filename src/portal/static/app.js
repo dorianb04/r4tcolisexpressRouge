@@ -1333,6 +1333,24 @@ function contractAlerts(alerts) {
   }
   return box;
 }
+function custodyAlerts(custody) {
+  const box = node("section");
+  box.setAttribute("aria-label", "Ruptures de garde");
+  box.append(node("h3", "Où est le colis ? Ruptures de garde — avis du moteur de règles, à vérifier"));
+  box.append(node("p", custody.explanation, custody.parcels.length ? "alert" : "help"));
+  if (custody.parcels.length) {
+    const list = node("ul");
+    for (const item of custody.parcels) {
+      const entry = node("li", undefined, item.severity === "high" ? "alert" : "help");
+      entry.append(node("strong", `Gravité ${item.severity_label} · ${item.pattern_label} · ${item.parcel_id}`),
+        document.createTextNode(` — ${item.explanation} Dernier détenteur : ${item.holder ?? "inconnu"} ; lieu : ${item.place ?? "inconnu"} ; dernier événement : ${item.last_event ?? "non renseigné"}, ${date(item.last_event_at_utc)}. Actions proposées : ${item.actions.join(" ")}`));
+      list.append(entry);
+    }
+    box.append(list);
+  }
+  if (custody.not_evaluated) box.append(node("p", `${custody.not_evaluated} colis en cours sans événement de garde enregistré : rupture non évaluable.`, "help"));
+  return box;
+}
 function drawNetwork(data) {
   const root = el("network"); root.replaceChildren(node("h3", "Les flux, d'un coup d'œil"));
   const stages = node("div", undefined, "network-stages");
@@ -1342,6 +1360,7 @@ function drawNetwork(data) {
   root.append(node("p", "Colis actuellement dans chaque étape", "help"), stages);
   if (data.returned || data.unreconciled) root.append(node("p", `${data.returned} retourné(s) · ${data.unreconciled} parcours à réconcilier`, "alert"));
   if (data.alerts) root.append(contractAlerts(data.alerts));
+  if (data.alerts?.custody) root.append(custodyAlerts(data.alerts.custody));
   const viewport = node("div", undefined, "network-viewport");
   viewport.tabIndex = 0; viewport.setAttribute("aria-label", "Graphe des ateliers et camions, défilement horizontal possible");
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
