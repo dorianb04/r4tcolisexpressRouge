@@ -1,8 +1,8 @@
 """SQL-backed AI host: uvicorn api.main:app --app-dir src.
 
-Missing configuration fails startup. SQL/schema failures fail readiness. The
-business warehouse directory/visibility contract is still missing, so readiness
-remains 503 rather than declaring the partially connected host ready. No startup
+Missing configuration fails startup. SQL/schema failures or missing warehouse
+reference data/explicit grants fail readiness. Warehouse names come only from
+dbo.Entrepots(Id,C02), authorized through the shared r4t_access model. No startup
 migrations, demonstration seeds, policy fallback or remote probes are performed.
 """
 

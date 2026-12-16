@@ -5,11 +5,11 @@ from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event
+from sqlalchemy import Column, Integer, MetaData, Table, Unicode, delete, event
 from sqlalchemy.exc import OperationalError
 
 from api import main
-from parcel_core.database import Constraint, engine_for, sessions_for
+from parcel_core.database import Access, Constraint, engine_for, sessions_for
 from parcel_core.manage import migrate, seed
 from parcel_core.settings import Settings
 from parcel_core.worker import ingest_incidents
@@ -56,6 +56,34 @@ def business():
     engine.dispose()
 
 
+@pytest.fixture
+def warehouse_source(business):
+    adapter, engine = business
+    # Isolated SQLite reference rows only; runtime code never creates this table.
+    directory = Table(
+        "Entrepots", MetaData(), Column("Id", Integer), Column("C02", Unicode),
+    )
+    directory.create(engine)
+    engine.update_execution_options(schema_translate_map={"dbo": None})
+    with engine.begin() as connection:
+        connection.execute(directory.insert(), [
+            {"Id": 1, "C02": "Entrepot test 1"},
+            {"Id": 2, "C02": " Entrepot test 2 "},
+            {"Id": 3, "C02": "Entrepot test 3"},
+        ])
+    with adapter.sessions() as session:
+        session.add_all([
+            Access(subject=OBJECT, kind="warehouse", resource="1"),
+            Access(subject=OBJECT, kind="warehouse", resource="2"),
+            Access(
+                subject="44444444-4444-4444-8444-444444444444",
+                kind="warehouse", resource="3",
+            ),
+        ])
+        session.commit()
+    return adapter, engine, directory
+
+
 @pytest.mark.parametrize("role", [SUPPORT_ROLE, TOUR_ROLE])
 def test_real_business_global_visibility_and_authorization_before_facts(business, role):
     adapter, engine = business
@@ -95,6 +123,8 @@ def test_rejected_identity_never_opens_database(overrides):
         for key in ("DEMO-001", "absent"):
             with pytest.raises(ResourceNotVisible):
                 adapter.read(replace(ACTOR, **overrides), kind, key)
+    with pytest.raises(ResourceNotVisible):
+        adapter.permitted_warehouses(replace(ACTOR, **overrides))
     sessions.assert_not_called()
 
 
@@ -122,15 +152,121 @@ def test_business_authorizer_receives_user_oid_and_controls_all_dossier_reads(
     facts.assert_not_called()
 
 
-def test_missing_records_and_missing_warehouse_contract_fail_closed(business):
+def test_missing_records_and_ungranted_warehouse_source_fail_closed(business):
     adapter, _ = business
     for kind in ("parcel", "incident"):
         with pytest.raises(ResourceNotVisible):
             adapter.read(ACTOR, kind, "absent")
-    # Existing seed reception grants/parcel warehouse strings are not a directory.
-    with pytest.raises(ProviderUnavailable, match="directory"):
+    # Existing native demo grants/parcel warehouse strings confer no Entra grant.
+    with pytest.raises(ResourceNotVisible):
         adapter.permitted_warehouses(ACTOR)
     with pytest.raises(ProviderUnavailable, match="directory"):
+        adapter.ready()
+
+
+def test_warehouse_names_follow_explicit_oid_grants_before_reference_reads(warehouse_source):
+    adapter, engine, _ = warehouse_source
+    statements = []
+    event.listen(
+        engine, "before_cursor_execute",
+        lambda conn, cursor, statement, params, context, many: statements.append((statement, params)),
+    )
+    assert adapter.permitted_warehouses(ACTOR) == {
+        "1": "Entrepot test 1", "2": " Entrepot test 2 ",
+    }
+    assert len(statements) == 2
+    assert "r4t_access" in statements[0][0]
+    assert OBJECT in statements[0][1] and "warehouse" in statements[0][1]
+    assert "Entrepots" not in statements[0][0]
+    assert "Entrepots" in statements[1][0] and "C02" in statements[1][0]
+    assert not any(field in statements[1][0] for field in ("C21", "C22", "C23", "C24"))
+    assert adapter.ready() is True
+
+
+@pytest.mark.parametrize("overrides", [
+    {"object_id": "55555555-5555-4555-8555-555555555555"},
+    {"roles": frozenset({SUPPORT_ROLE})},
+])
+def test_role_or_foreign_grants_do_not_authorize_warehouse_names(warehouse_source, overrides):
+    adapter, engine, _ = warehouse_source
+    statements = []
+    event.listen(
+        engine, "before_cursor_execute",
+        lambda conn, cursor, statement, params, context, many: statements.append(statement),
+    )
+    with pytest.raises(ResourceNotVisible):
+        adapter.permitted_warehouses(replace(ACTOR, **overrides))
+    assert not any("Entrepots" in statement for statement in statements)
+
+
+@pytest.mark.parametrize("name", [None, "", "   ", "\t"])
+def test_malformed_authorized_reference_names_are_unavailable(warehouse_source, name):
+    adapter, engine, directory = warehouse_source
+    with engine.begin() as connection:
+        connection.execute(directory.update().where(directory.c.Id == 1).values(C02=name))
+    with pytest.raises(ProviderUnavailable, match="Malformed warehouse directory"):
+        adapter.permitted_warehouses(ACTOR)
+
+
+@pytest.mark.parametrize("resource", ["01", " 1", "1.0", "0", "-1", "2147483648", "DEMO-TOURS"])
+def test_noncanonical_warehouse_grants_fail_before_reading_names(warehouse_source, resource):
+    adapter, engine, _ = warehouse_source
+    with adapter.sessions() as session:
+        session.execute(delete(Access).where(Access.subject == OBJECT))
+        session.add(Access(subject=OBJECT, kind="warehouse", resource=resource))
+        session.commit()
+    statements = []
+    event.listen(
+        engine, "before_cursor_execute",
+        lambda conn, cursor, statement, params, context, many: statements.append(statement),
+    )
+    with pytest.raises(ProviderUnavailable, match="Malformed warehouse grant"):
+        adapter.permitted_warehouses(ACTOR)
+    assert not any("Entrepots" in statement for statement in statements)
+
+
+@pytest.mark.parametrize("failure", ["empty", "dangling", "duplicate"])
+def test_incomplete_or_duplicate_reference_rows_never_return_partial_mapping(
+    warehouse_source, failure,
+):
+    adapter, engine, directory = warehouse_source
+    with engine.begin() as connection:
+        if failure == "empty":
+            connection.execute(directory.delete())
+        elif failure == "dangling":
+            connection.execute(directory.delete().where(directory.c.Id == 1))
+        else:
+            connection.execute(directory.insert(), {"Id": 1, "C02": "Entrepot test 1"})
+    with pytest.raises(ProviderUnavailable):
+        adapter.permitted_warehouses(ACTOR)
+    if failure == "empty":
+        with pytest.raises(ProviderUnavailable):
+            adapter.ready()
+
+
+@pytest.mark.parametrize("missing", ["acl", "source"])
+def test_absent_acl_or_reference_source_is_unavailable_not_authorized(
+    warehouse_source, missing,
+):
+    adapter, engine, directory = warehouse_source
+    if missing == "acl":
+        Access.__table__.drop(engine)
+    else:
+        directory.drop(engine)
+    with pytest.raises(ProviderUnavailable, match="ACL or directory unavailable"):
+        adapter.permitted_warehouses(ACTOR)
+    with pytest.raises(ProviderUnavailable):
+        adapter.ready()
+
+
+def test_empty_acl_does_not_infer_tour_warehouse_grants(warehouse_source):
+    adapter, _, _ = warehouse_source
+    with adapter.sessions() as session:
+        session.execute(delete(Access))
+        session.commit()
+    with pytest.raises(ResourceNotVisible):
+        adapter.permitted_warehouses(ACTOR)
+    with pytest.raises(ProviderUnavailable):
         adapter.ready()
 
 
@@ -140,7 +276,7 @@ def test_unmigrated_database_is_an_error_not_an_empty_success():
     try:
         with pytest.raises(OperationalError):
             adapter.read(ACTOR, "parcel", "DEMO-001")
-        with pytest.raises(OperationalError):
+        with pytest.raises(ProviderUnavailable):
             adapter.ready()
     finally:
         engine.dispose()

@@ -1,19 +1,29 @@
 """Read-only adapters for the parcel service's single-tenant SQL model.
 
 Support/Tour have global parcel visibility in parcel_core.access and global
-incident visibility in tracking.main.incidents. Warehouse reception grants are
-NOT a warehouse directory: that missing contract deliberately keeps readiness
-and incident qualification unavailable.
+incident visibility in tracking.main.incidents. Warehouse qualification requires
+explicit r4t_access warehouse grants for the verified Entra oid and reference
+names from dbo.Entrepots(Id,C02); neither role alone nor reception bypasses grant
+directory visibility. No addresses, schema changes or inferred grants are used.
 """
 
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import Column, Integer, MetaData, String, Table, Unicode, cast, func, select
+from sqlalchemy.exc import SQLAlchemyError
 
 from parcel_core.access import get_parcel, visible_parcels
 from parcel_core.auth import Principal as BusinessPrincipal
-from parcel_core.database import Constraint, ExceptionCase, Incident, Parcel, ParcelEvent, Transfer
+from parcel_core.database import (
+    Access,
+    Constraint,
+    ExceptionCase,
+    Incident,
+    Parcel,
+    ParcelEvent,
+    Transfer,
+)
 
 from .http import (
     SUPPORT_ROLE,
@@ -25,6 +35,11 @@ from .http import (
     TrustedEvidence,
 )
 
+# A read-only SQL projection, deliberately absent from the shared migration metadata.
+_WAREHOUSES = Table(
+    "Entrepots", MetaData(), Column("Id", Integer), Column("C02", Unicode), schema="dbo",
+)
+
 
 class BusinessData:
     def __init__(self, sessions, tenant_id: str):
@@ -34,9 +49,8 @@ class BusinessData:
         self.tenant_id = tenant_id
 
     def _actor(self, principal: Principal) -> BusinessPrincipal:
-        # Map only token-granted Support/Tour, whose business rules are global.
-        # Never use the unnamespaced Access.subject grants for native/local users,
-        # or replace this verified user oid with the gateway/SQL managed identity.
+        # Map only verified Entra roles/oid, never native/session identifiers or
+        # the gateway/SQL managed identity. Warehouse reads still require grants.
         if principal.tenant_id != self.tenant_id:
             raise ResourceNotVisible()
         try:
@@ -141,17 +155,74 @@ class BusinessData:
         return TrustedEvidence(kind, resource_id, data)
 
     def permitted_warehouses(self, principal: Principal) -> dict[str, str]:
-        self._actor(principal).require("Tour")
-        raise ProviderUnavailable(
-            "The business model has no authoritative warehouse ID/name directory "
-            "and warehouse visibility enumeration contract. Reception grants are insufficient.",
-        )
+        actor = self._actor(principal)
+        if "Tour" not in actor.roles:
+            raise ResourceNotVisible()
+        try:
+            with self.sessions() as session:
+                # Do not use require_warehouse's Tour reception bypass to enumerate names.
+                resources = session.scalars(
+                    select(Access.resource).where(
+                        Access.subject == actor.subject, Access.kind == "warehouse",
+                    ),
+                ).all()
+                if not resources:
+                    raise ResourceNotVisible()
+                identifiers = []
+                for resource in resources:
+                    try:
+                        identifier = int(resource)
+                    except (ValueError, TypeError):
+                        raise ProviderUnavailable("Malformed warehouse grant.") from None
+                    if (
+                        not isinstance(resource, str) or str(identifier) != resource
+                        or not 0 < identifier <= 2147483647
+                    ):
+                        raise ProviderUnavailable("Malformed warehouse grant.")
+                    identifiers.append(identifier)
+                rows = session.execute(
+                    select(_WAREHOUSES.c.Id, _WAREHOUSES.c.C02)
+                    .where(_WAREHOUSES.c.Id.in_(identifiers)).order_by(_WAREHOUSES.c.Id),
+                ).all()
+                warehouses = {}
+                for identifier, name in rows:
+                    if (
+                        type(identifier) is not int or not 0 < identifier <= 2147483647
+                        or not isinstance(name, str) or not name.strip()
+                        or str(identifier) in warehouses
+                    ):
+                        raise ProviderUnavailable("Malformed warehouse directory.")
+                    warehouses[str(identifier)] = name
+                if set(warehouses) != set(resources):
+                    raise ProviderUnavailable("Granted warehouse directory entries unavailable.")
+                return warehouses
+        except SQLAlchemyError:
+            raise ProviderUnavailable("Warehouse ACL or directory unavailable.") from None
 
     def ready(self) -> bool:
         # Probe schema/SELECT permission without loading any resource data or migrating.
-        with self.sessions() as session:
-            for model in (Parcel, Constraint, ExceptionCase, ParcelEvent, Transfer, Incident):
-                session.execute(select(model).limit(0))
-        raise ProviderUnavailable(
-            "Authoritative warehouse directory and visibility enumeration are not configured.",
-        )
+        try:
+            with self.sessions() as session:
+                for model in (
+                    Parcel, Constraint, ExceptionCase, ParcelEvent, Transfer, Incident, Access,
+                ):
+                    session.execute(select(model).limit(0))
+                session.execute(select(_WAREHOUSES.c.Id, _WAREHOUSES.c.C02).limit(0))
+                # Read only an ID to check for usable reference data with an explicit
+                # grant. This health check never substitutes for per-user authorization.
+                available = session.scalar(
+                    select(_WAREHOUSES.c.Id).join(
+                        Access, Access.resource == cast(_WAREHOUSES.c.Id, String(80)),
+                    ).where(
+                        Access.kind == "warehouse", _WAREHOUSES.c.Id > 0,
+                        _WAREHOUSES.c.C02.is_not(None),
+                        func.ltrim(func.rtrim(_WAREHOUSES.c.C02)) != "",
+                    ).limit(1),
+                )
+                if available is None:
+                    raise ProviderUnavailable("Warehouse directory or explicit grants unavailable.")
+        except SQLAlchemyError:
+            raise ProviderUnavailable(
+                "Business SQL schema, warehouse ACL or directory unavailable.",
+            ) from None
+        return True
