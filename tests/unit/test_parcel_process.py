@@ -307,6 +307,48 @@ def test_vision_outage_is_explicit_and_never_validates_the_parcel(demo):
     assert not any(e["title"].startswith("Suggestion IA") for e in demo.detail()["events"])
 
 
+def test_legacy_llm_assessment_cannot_replace_a_current_decision_photo_result(demo):
+    from parcel_core.database import Proof
+    from r4t_ai.damage_pilot import Observation, VisionAssessment
+
+    demo.client.app.state.vision = SimpleNamespace(
+        assess=MagicMock(return_value=VisionAssessment(
+            Observation.NONE_VISIBLE, 0.96,
+            {label.value: 0.96 if label == Observation.NONE_VISIBLE else 0.01
+             for label in Observation}, True,
+        )),
+        deployment="decision",
+    )
+    assert demo.command("receive").status_code == 200
+    proof_id = demo.proof(purpose="inspect", actor="atelier")
+    legacy_id = f"vision-{proof_id}"
+    with sessions_for(demo.engine)() as session:
+        proof = session.get(Proof, proof_id)
+        parcel = session.get(Parcel, "DEMO-001")
+        session.add(ParcelEvent(
+            id=legacy_id, parcel_id=parcel.id, action="photo-assessment",
+            actor=proof.actor, occurred_at=now(),
+            data={"proof_id": proof_id, "parcel_version": parcel.version,
+                  "observation": "none_visible", "condition": "Conforme",
+                  "model": "llm", "prompt_version": "parcel-packaging-v1"},
+        ))
+        session.commit()
+    result = demo.post(
+        f"/operations/parcels/DEMO-001/proofs/{proof_id}/assessment", actor="atelier",
+    )
+    assert result.status_code == 200
+    assert result.json()["id"] != legacy_id
+    demo.client.app.state.vision.assess.assert_called_once()
+    assert demo.command(
+        "inspect", condition="Conforme", proof_id=proof_id, assessment_id=legacy_id,
+    ).status_code == 422
+    assert demo.detail()["condition"] == "Non contrôlé"
+    assert demo.command(
+        "inspect", condition="Conforme", proof_id=proof_id,
+        assessment_id=result.json()["id"],
+    ).status_code == 200
+
+
 def test_customer_gps_is_only_the_active_parcel_trace_after_loading(demo, monkeypatch):
     monkeypatch.setattr("mobility.main.authorize_map", lambda settings: {"client_id": "test"})
     assert demo.get("/mobility/maps-token", "client").status_code == 403

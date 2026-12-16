@@ -9,12 +9,23 @@ nom de fichier, numéro de colis ou état préexistant. Le modèle renvoie une o
 une distribution de scores, pas un commentaire libre. L'interface affiche un libellé
 fixe et le score ; le responsable vérifie la photo puis utilise **Envoyer**.
 Aucun modèle génératif n'est appelé pour ce contrôle.
+Les anciennes analyses LLM restent dans l'historique mais ne peuvent pas confirmer
+un nouveau contrôle ; une nouvelle analyse Decision est enregistrée séparément.
 
 Une photo incertaine ou inexploitable, ou un score inférieur au seuil `human_validates`
 de la [politique locale versionnée](../src/r4t_ai/policy-v1.json), ne permet pas de confirmer
 un état. Une indisponibilité ou une distribution invalide renvoie une erreur explicite,
 sans inventer de résultat. Même avec un score élevé, le modèle ne valide ni une sortie,
 ni une livraison, ni le contenu du colis ; les blocages métier restent appliqués.
+
+L'identité Operations utilise le droit de données
+`Microsoft.CognitiveServices/accounts/AIServices/providers/action`, attribué sur
+le seul compte Foundry de l'application par un rôle personnalisé Terraform.
+Cet ajout, approuvé séparément, ne permet ni lecture des clés ni administration.
+Le rôle OpenAI historique ne suffit pas pour appeler Microsoft-Decision-1.1.
+La demande de jeton du contrôle photo utilise le scope
+`https://cognitiveservices.azure.com/.default` ; les autres questions conservent
+`https://ai.azure.com/.default`.
 
 ## Préparation en dev
 

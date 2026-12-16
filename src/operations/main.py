@@ -143,6 +143,7 @@ def apply_command(session, principal, parcel_id, command):
             command.action != "inspect" or not command.proof_id or not assessment
             or assessment.action != "photo-assessment" or assessment.parcel_id != parcel_id
             or assessment.actor != principal.subject
+            or assessment.data.get("prompt_version") != PROMPT_VERSION
             or assessment.data.get("proof_id") != str(command.proof_id)
             or assessment.data.get("parcel_version") != parcel.version
         ):
@@ -407,7 +408,7 @@ def build_app(settings=None, engine=None):
             or proof.purpose != "inspect" or proof.used_by is not None
         ):
             raise HTTPException(422, "Photo de contrôle privée et inutilisée requise")
-        assessment_id = f"vision-{proof_id}"
+        assessment_id = f"vision-{PROMPT_VERSION}-{proof_id}"
         existing = session.get(ParcelEvent, assessment_id)
         if existing:
             if existing.data["parcel_version"] != parcel.version:
