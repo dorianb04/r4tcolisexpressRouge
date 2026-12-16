@@ -162,12 +162,13 @@ function journal(open){
   $('#pz-jx').onclick=()=>journal(false);
 }
 /* ---------- coquille ---------- */
-document.body.classList.add('pz-tower');
+document.body.classList.add('pz-tower');window.PZ_NOFLY=true;window.PZ_QUIET=true;
 document.body.insertAdjacentHTML('beforeend',`<div id="pz-band" class="pz-glass" role="status"></div>
 <aside id="pz-qp" class="pz-glass" aria-label="Décisions à prendre"><div id="pz-qh"><b></b><button class="ib" id="pz-qc" aria-label="Replier">${ic('next',14)}</button></div><div id="pz-q"></div>
 <footer class="pz-ft">${FICTIF}<span class="pz-badge ${P.mode&&P.mode.mode==='direct'?'real':'sim'}" title="${esc((P.mode||{}).erreur||'')}">${P.mode&&P.mode.mode==='direct'?'direct':'instantané'+(P.mode&&P.mode.as_of?' du '+hm(P.mode.as_of):'')} · simulé marqué</span></footer></aside>
 <button id="pz-tab" class="pz-glass" aria-label="Déplier les décisions"></button>
-<aside id="pz-jr" class="pz-glass" aria-label="Journal"></aside>`);
+<aside id="pz-jr" class="pz-glass" aria-label="Journal"></aside>
+<div id="pz-mapnote" class="pz-glass"><i class="sim"></i>camionnettes animées : <b>simulé</b> (FR-028)<span class="sep"></span><i class="live"></i>positions Fabric : <b>dbo.r4t_position</b></div>`);
 $('#pz-qc').onclick=()=>{Q.collapsed=true;document.body.classList.add('pz-qcol')};
 $('#pz-tab').onclick=()=>{Q.collapsed=false;document.body.classList.remove('pz-qcol')};
 document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-pop]');const p=$('#pz-pop')||(document.body.insertAdjacentHTML('beforeend','<div id="pz-pop" role="tooltip"></div>'),$('#pz-pop'));if(!t){p.classList.remove('on');return}

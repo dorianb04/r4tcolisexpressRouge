@@ -79,7 +79,7 @@ const AZ={ds:null,dsV:null,mk:[],rev:0,revT:0,
   apply(s){
     const M=this.map();if(!M||!this.ds)return;this.ds.clear();this.dsV.clear();this.mk.forEach(m=>M.markers.remove(m));this.mk=[];clearInterval(this.revT);
     if(s.snow){const c=circle(SNOW_LL,70);this.ds.add(new atlas.data.Feature(new atlas.data.Polygon([c]),{k:'snow'}));this.ds.add(new atlas.data.Feature(new atlas.data.LineString(c),{k:'snowln'}));
-      this.html([4.55,46.5],`<div class="pz-pin" style="width:auto"><span class="pz-badge sim" style="background:rgba(6,20,26,.85)">${ic('snow',12)} Neige et verglas · Lyonnais</span></div>`)}
+      this.html([4.55,46.5],`<div class="pz-fxl snow">${ic('snow',12)} neige et verglas</div>`)}
     if(s.lea&&LEA_LINE.length>1)this.ds.add(new atlas.data.Feature(new atlas.data.LineString(LEA_LINE),{k:'lea'}));
     if(s.corr){const cs=corridorPairs();cs.forEach(c=>this.ds.add(new atlas.data.Feature(new atlas.data.LineString(c.geom),{k:'corr',p:c.p,rank:c.rank})));
       this.rev=RM?99:0;const step=()=>{['pz-corr','pz-corr-glow'].forEach(id=>{const l=M.layers.getLayerById(id);l&&l.setOptions({filter:['all',['==',['get','k'],'corr'],['<',['get','rank'],this.rev]]})})};step();
@@ -89,7 +89,7 @@ const AZ={ds:null,dsV:null,mk:[],rev:0,revT:0,
     if(s.relays)Object.entries(GEO.relays||{}).forEach(([k,ll])=>this.html(ll,`<div class="pz-relaym"><i class="r"></i><i class="r b"></i><i class="c"></i><b>relais</b></div>`));
     if(s.pin)this.html(s.pin.ll,`<div class="pz-pin"><span class="c">${ic('box',13)}</span><b>${esc(s.pin.label)}</b></div>`);
     (s.pins||[]).forEach(p=>{const m=this.html(p.ll,`<div class="pz-accb ${p.cls||''}"><i></i>${esc(p.label)}</div>`);m.setOptions({anchor:p.dx<0?'bottom-right':'bottom-left',pixelOffset:[p.dx<0?-10:10,-10]})});
-    if(s.fly){const f=FLY[s.fly]||s.fly;const pad={top:150,bottom:120,left:330,right:document.body.classList.contains('dr')?480:80};
+    if(s.fly){const f=FLY[s.fly]||s.fly;const tw=document.body.classList.contains('pz-tower');const pad=tw?{top:90,bottom:50,left:50,right:document.body.classList.contains('pz-qcol')?100:490}:{top:150,bottom:120,left:330,right:document.body.classList.contains('dr')?480:80};
       try{M.setCamera({bounds:f.b,padding:pad,type:'fly',duration:RM?0:1600})}catch(e){M.setCamera({center:f.c,zoom:f.z,type:'fly',duration:1600})}}
   },
   movePin(ll){const m=this.mk.find(x=>x.getElement&&x.getElement().classList.contains('pz-pin')&&x.getElement().querySelector('.c'));m&&m.setOptions({position:ll})},

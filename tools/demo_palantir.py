@@ -441,6 +441,11 @@ def render(root: Path = ROOT, inline_sources: bool = True) -> str:
                  "return}")
     html = patch(html, "if(!KEY){askKey();return}",
                  "if(!KEY){if(window.PALANTIR_FALLBACK){window.PALANTIR_FALLBACK('key');return}askKey();return}")
+    # La tour pilote la caméra et reste silencieuse : pas de zoom ni de toasts de routine du template.
+    html = patch(html, "if(MAPOK&&inc.rect&&PAGE==='map')MAP.setCamera(",
+                 "if(MAPOK&&inc.rect&&PAGE==='map'&&!window.PZ_NOFLY)MAP.setCamera(")
+    html = patch(html, "if(!sim.paused&&Math.random()<.5)toast(txt)",
+                 "if(!sim.paused&&!window.PZ_QUIET&&Math.random()<.5)toast(txt)")
     html = patch(html, "badge:()=>[CNT.np.length+CNT.risk.length,'bad']}",
                  "badge:()=>window.PZ_TODO_COUNT?[window.PZ_TODO_COUNT(),'bad']:[CNT.np.length+CNT.risk.length,'bad']}")
     html = patch(html, "if(/401|403|auth/i.test(m))mapMsg(",
