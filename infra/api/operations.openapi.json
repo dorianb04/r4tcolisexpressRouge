@@ -422,6 +422,178 @@
         }
       }
     },
+    "/quality/cases": {
+      "get": {
+        "summary": "List Cases",
+        "operationId": "list_cases_operations_quality_cases_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Case",
+        "operationId": "create_case_operations_quality_cases_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCase"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quality/cases/{case_id}": {
+      "get": {
+        "summary": "Read Case",
+        "operationId": "read_case_operations_quality_cases__case_id__get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quality/cases/{case_id}/commands": {
+      "post": {
+        "summary": "Command Case",
+        "operationId": "command_case_operations_quality_cases__case_id__commands_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/operations__quality__Command"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/parcels/{parcel_id}/commands": {
       "post": {
         "summary": "Command",
@@ -442,7 +614,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Command"
+                "$ref": "#/components/schemas/operations__main__Command"
               }
             }
           }
@@ -835,7 +1007,7 @@
         ],
         "title": "CloseManifest"
       },
-      "Command": {
+      "CreateCase": {
         "properties": {
           "event_id": {
             "type": "string",
@@ -844,71 +1016,47 @@
           },
           "expected_version": {
             "type": "integer",
-            "minimum": 1.0,
+            "maximum": 0.0,
+            "minimum": 0.0,
             "title": "Expected Version"
           },
-          "action": {
-            "type": "string",
-            "enum": [
-              "receive",
-              "inspect",
-              "release",
-              "load",
-              "deliver",
-              "fail",
-              "return"
-            ],
-            "title": "Action"
-          },
-          "occurred_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Occurred At"
-          },
-          "destination": {
+          "parcel_id": {
             "type": "string",
             "maxLength": 80,
-            "title": "Destination",
-            "default": ""
+            "minLength": 1,
+            "title": "Parcel Id"
           },
-          "tour": {
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "finding": {
             "type": "string",
-            "maxLength": 80,
-            "title": "Tour",
-            "default": ""
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Finding"
           },
-          "truck": {
-            "type": "string",
-            "maxLength": 80,
-            "title": "Truck",
-            "default": ""
-          },
-          "condition": {
-            "type": "string",
-            "enum": [
-              "Conforme",
-              "Anomalie"
-            ],
-            "title": "Condition",
-            "default": "Conforme"
-          },
-          "note": {
+          "scope": {
             "type": "string",
             "maxLength": 500,
-            "title": "Note",
-            "default": ""
+            "minLength": 1,
+            "title": "Scope"
           },
-          "proof_id": {
-            "title": "Proof Id",
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "assessment_id": {
-            "title": "Assessment Id",
+          "owner": {
             "type": "string",
             "maxLength": 120,
-            "nullable": true
+            "minLength": 1,
+            "title": "Owner"
+          },
+          "next_action": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Next Action"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
           }
         },
         "additionalProperties": false,
@@ -916,10 +1064,15 @@
         "required": [
           "event_id",
           "expected_version",
-          "action",
-          "occurred_at"
+          "parcel_id",
+          "source",
+          "finding",
+          "scope",
+          "owner",
+          "next_action",
+          "due_at"
         ],
-        "title": "Command"
+        "title": "CreateCase"
       },
       "CreateManifest": {
         "properties": {
@@ -1334,6 +1487,32 @@
         "type": "object",
         "title": "Simulation"
       },
+      "Source": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "parcel",
+              "event",
+              "proof"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "Source"
+      },
       "SuspensionBody": {
         "properties": {
           "reason": {
@@ -1405,6 +1584,175 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "operations__main__Command": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "receive",
+              "inspect",
+              "release",
+              "load",
+              "deliver",
+              "fail",
+              "return"
+            ],
+            "title": "Action"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "destination": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Destination",
+            "default": ""
+          },
+          "tour": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Tour",
+            "default": ""
+          },
+          "truck": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Truck",
+            "default": ""
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "Conforme",
+              "Anomalie"
+            ],
+            "title": "Condition",
+            "default": "Conforme"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          },
+          "proof_id": {
+            "title": "Proof Id",
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assessment_id": {
+            "title": "Assessment Id",
+            "type": "string",
+            "maxLength": 120,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event_id",
+          "expected_version",
+          "action",
+          "occurred_at"
+        ],
+        "title": "Command"
+      },
+      "operations__quality__Command": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "investigate",
+              "plan",
+              "execute",
+              "verify",
+              "close",
+              "reopen"
+            ],
+            "title": "Action"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Note"
+          },
+          "next_action": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Next Action"
+          },
+          "hypothesis": {
+            "title": "Hypothesis",
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "nullable": true
+          },
+          "corrective_action": {
+            "title": "Corrective Action",
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "nullable": true
+          },
+          "criterion": {
+            "title": "Criterion",
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "nullable": true
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Source",
+            "nullable": true
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string",
+            "enum": [
+              "unknown",
+              "failed",
+              "passed"
+            ],
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event_id",
+          "expected_version",
+          "action",
+          "note",
+          "next_action"
+        ],
+        "title": "Command"
       }
     },
     "securitySchemes": {
