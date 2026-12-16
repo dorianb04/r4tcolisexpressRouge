@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from fastapi import Request
-from sqlalchemy import select, true
+from sqlalchemy import case, select, true
 
 from parcel_core.access import get_parcel, visible_parcels
 from parcel_core.app import Caller, Database, create_app
@@ -96,7 +96,7 @@ def build_app(settings=None, engine=None):
         return [
             describe(session, p, public=bool(principal.roles.intersection({"Client", "Sender"})))
             for p in session.scalars(visible_parcels(session, principal).order_by(
-                (Parcel.stage == "À réconcilier").asc(), Parcel.id,
+                case((Parcel.stage == "À réconcilier", 1), else_=0).asc(), Parcel.id,
             ).limit(200))
         ]
 

@@ -499,7 +499,7 @@ def create_app(
     gateway: ApimSettings | None = None,
 ) -> FastAPI:
     """Explicit composition only: no import-from-env plugin or fictitious data fallback."""
-    app = FastAPI(title="R4T — Nora AI", version="1.0.0",
+    app = FastAPI(title="Box Radar — Nora AI", version="1.0.0",
                   docs_url=None, redoc_url=None, openapi_url=None)
     authenticate = EntraAuthenticator(identity, gateway)
     app.state.authenticate = authenticate

@@ -54,7 +54,11 @@ function updateWorkshopNavigation() {
   const visible = Boolean(config.loading_workshop_url && allowed);
   el("loading-workshop").hidden = !visible;
   const link = el("loading-workshop-link");
-  if (visible) link.href = config.loading_workshop_url;
+  if (visible) {
+    const destination = new URL(config.loading_workshop_url);
+    destination.searchParams.set("from", "portal");
+    link.href = destination.href;
+  }
   else link.removeAttribute("href");
 }
 function resetSession() {
@@ -206,8 +210,9 @@ async function refresh(preserveForm = false) {
       });
       card.className = "parcel";
       card.dataset.parcel = parcel.id;
-      card.append(node("strong", parcel.id),
-        node("span", parcel.stage), document.createTextNode(" · "),
+      const heading = node("div", undefined, "parcel-heading");
+      heading.append(node("strong", parcel.id), node("span", parcel.stage, "parcel-stage"));
+      card.append(heading,
         node("span", parcel.blocked ? "Remise interdite" : parcel.condition, `badge ${parcel.blocked ? "blocked" : ""}`),
         node("p", parcel.next_action));
       return card;
@@ -932,10 +937,9 @@ function actions(target, parcel) {
   const photo = photoPicker(inspection ? inspectionPanel : form, async selectedPhoto => {
     if (!inspection) return;
     const sequence = ++assessmentSequence;
-    assessment = undefined; send.disabled = true; comment.value = "";
+    assessment = undefined; send.disabled = true; comment.textContent = ""; comment.hidden = true;
     if (!selectedPhoto) { analysisStatus.textContent = "Choisissez une photo à analyser."; return; }
     analysisStatus.textContent = "Analyse IA en cours… aucun contrôle n'est encore validé.";
-    comment.disabled = true;
     try {
       const upload = new FormData(); upload.append("file", selectedPhoto.file);
       const proof = await request("operations", `/operations/parcels/${encodeURIComponent(parcel.id)}/proofs?purpose=inspect`, upload);
@@ -944,19 +948,19 @@ function actions(target, parcel) {
       if (sequence !== assessmentSequence || !form.isConnected) return;
       assessment = result;
       analysisStatus.textContent = result.condition
-        ? `Suggestion IA : ${result.condition}. Vérifiez la photo et le commentaire avant d'envoyer.`
+        ? `État proposé : ${result.condition} · score du modèle ${Math.round(result.confidence * 100)} %. Vérifiez la photo avant d'envoyer.`
         : result.comment;
-      comment.value = result.comment; send.disabled = !result.condition || !!form.dataset.stale;
+      comment.textContent = result.comment; comment.hidden = false;
+      send.disabled = !result.condition || !!form.dataset.stale;
     } catch (error) {
       if (sequence === assessmentSequence && form.isConnected && error.name !== "AbortError")
         analysisStatus.textContent = `${error.message}. Choisissez une photo pour relancer l'analyse.`;
       throw error;
-    } finally { if (sequence === assessmentSequence) comment.disabled = false; }
+    }
   });
   if (inspection) {
-    const label = node("label", "Commentaire du contrôle"), field = node("textarea");
-    field.maxLength = 500; field.rows = 3; field.placeholder = "Précisez votre constat si nécessaire.";
-    comment = field; label.append(field); inspectionPanel.append(analysisStatus, label);
+    comment = node("p", undefined, "inspection-comment"); comment.hidden = true;
+    inspectionPanel.append(analysisStatus, comment);
     send = button("Envoyer", async () => {
       if (!assessment?.condition) throw new Error("Une analyse exploitable est requise.");
       await command("inspect", assessment.condition);
@@ -984,7 +988,7 @@ function actions(target, parcel) {
       occurred_at: new Date().toISOString(), destination: destination.value, truck: destination.value,
       tour: tour.value, condition, proof_id: proof?.id || null,
       ...(action === "inspect" ? { assessment_id: assessment.id } : {}),
-      note: action === "inspect" ? comment.value.trim() : action === "fail" ? "Absent" : [
+      note: action === "inspect" ? assessment.comment : action === "fail" ? "Absent" : [
         condition === "Anomalie" ? "Emballage endommagé — contrôle atelier" : "",
         selectedPhoto?.synthetic ? `Visuel synthétique de démonstration : ${selectedPhoto.label}` : "",
       ].filter(Boolean).join(" · "),
@@ -1097,6 +1101,7 @@ async function fleet() {
       el("map-status").textContent = "Chargement du fond Azure Maps · positions simulées.";
       map = new atlas.Map("map", {
         center: routes[0]?.geometry[0] || [2.35, 48.85], zoom: 10, language: "fr-FR",
+        style: "grayscale_light", showLogo: true,
         authOptions: { authType: "anonymous", clientId: authorization.client_id,
           getToken: (resolve, reject) => request("mobility", "/mobility/maps-token").then(r => resolve(r.token)).catch(reject) },
       });
@@ -1105,9 +1110,16 @@ async function fleet() {
       map.events.add("ready", () => {
         if (map !== currentMap) return;
         mapSource = new atlas.source.DataSource(); map.sources.add(mapSource);
-        routeLayer = new atlas.layer.LineLayer(mapSource, undefined, { strokeColor: "#00694f", strokeWidth: 4, filter: ["==", ["geometry-type"], "LineString"] });
-        markerLayer = new atlas.layer.BubbleLayer(mapSource, undefined, { color: "#b45100", radius: 9, filter: ["==", ["geometry-type"], "Point"] });
+        routeLayer = new atlas.layer.LineLayer(mapSource, undefined, {
+          strokeColor: "#94a3b8", strokeWidth: 4, strokeDashArray: [2, 2],
+          filter: ["==", ["get", "segment"], "remaining"],
+        });
+        markerLayer = new atlas.layer.LineLayer(mapSource, undefined, {
+          strokeColor: "#007d70", strokeWidth: 6,
+          filter: ["==", ["get", "segment"], "covered"],
+        });
         map.layers.add([routeLayer, markerLayer]); mapReady = true; paint(routes);
+        frameMap(map, routes.flatMap(route => route.geometry));
       });
       map.events.add("error", () => {
         if (map !== currentMap) return;
@@ -1128,11 +1140,15 @@ async function fleet() {
 function paint(routes) {
   const features = [];
   for (const route of routes) {
-    features.push(new atlas.data.Feature(new atlas.data.LineString(route.geometry)));
+    for (const [segment, coordinates] of Object.entries(routeSegments(route))) {
+      if (coordinates.length > 1)
+        features.push(new atlas.data.Feature(new atlas.data.LineString(coordinates), { segment }));
+    }
     if (route.position) {
       if (!truckMarkers.has(route.tour)) {
-        const content = node("span", "🚚", "truck-marker"); content.title = route.truck;
-        const marker = new atlas.HtmlMarker({ htmlContent: content, position: route.position });
+        const marker = new atlas.HtmlMarker({
+          htmlContent: truckSymbol(route.truck), position: route.position, anchor: "center",
+        });
         map.markers.add(marker); truckMarkers.set(route.tour, marker);
       } else truckMarkers.get(route.tour).setOptions({ position: route.position });
     } else if (truckMarkers.has(route.tour)) {
@@ -1140,6 +1156,49 @@ function paint(routes) {
     }
   }
   mapSource.setShapes(features);
+}
+function routeSegments(route) {
+  const points = route.geometry;
+  if (points.length < 2) return { covered: [], remaining: points };
+  const lengths = points.slice(1).map((b, i) => {
+    const a = points[i];
+    return Math.hypot((b[0] - a[0]) * Math.cos((a[1] + b[1]) * Math.PI / 360), b[1] - a[1]);
+  });
+  const fraction = Math.max(0, Math.min(1, (route.progress_percent ?? 0) / 100));
+  if (!fraction) return { covered: [], remaining: points };
+  if (fraction === 1) return { covered: points, remaining: [] };
+  let distance = fraction * lengths.reduce((sum, length) => sum + length, 0);
+  const covered = [points[0]];
+  for (let i = 0; i < lengths.length; i++) {
+    if (distance > lengths[i] || !lengths[i]) {
+      covered.push(points[i + 1]); distance -= lengths[i]; continue;
+    }
+    const weight = distance / lengths[i], a = points[i], b = points[i + 1];
+    const boundary = [a[0] + (b[0] - a[0]) * weight, a[1] + (b[1] - a[1]) * weight];
+    return { covered: [...covered, boundary], remaining: [boundary, ...points.slice(i + 1)] };
+  }
+  return { covered: points, remaining: [] };
+}
+function truckSymbol(label) {
+  const content = node("span", undefined, "truck-marker");
+  content.setAttribute("role", "img"); content.setAttribute("aria-label", label);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+  for (const [tag, attributes] of [
+    ["path", { d: "M3 16V6h11v10M14 10h4l3 4v3h-2M5 17H3m6 0h6" }],
+    ["circle", { cx: 7, cy: 17, r: 2 }],
+    ["circle", { cx: 17, cy: 17, r: 2 }],
+  ]) {
+    const part = document.createElementNS(svg.namespaceURI, tag);
+    for (const [key, value] of Object.entries(attributes)) part.setAttribute(key, value);
+    svg.append(part);
+  }
+  content.append(svg); return content;
+}
+function frameMap(target, coordinates) {
+  if (!coordinates.length) return;
+  if (coordinates.length === 1) target.setCamera({ center: coordinates[0], zoom: 14 });
+  else target.setCamera({ bounds: atlas.data.BoundingBox.fromPositions(coordinates), padding: 45, maxZoom: 15 });
 }
 async function ensureAtlas() {
   if (window.atlas) return;
@@ -1158,31 +1217,61 @@ function paintDelivery(state) {
   if (!state.ready) return;
   const telemetry = state.transport;
   state.source.setShapes(telemetry.trace.length > 1
-    ? [new atlas.data.Feature(new atlas.data.LineString(telemetry.trace))] : []);
+    ? [new atlas.data.Feature(new atlas.data.LineString(telemetry.trace), { fresh: telemetry.fresh })] : []);
   if (telemetry.position) {
     if (!state.marker) {
-      const content = node("span", "🚚", "truck-marker"); content.title = "Camion de votre livraison";
-      state.marker = new atlas.HtmlMarker({ htmlContent: content, position: telemetry.position });
+      state.marker = new atlas.HtmlMarker({
+        htmlContent: truckSymbol("Camion de votre livraison"), position: telemetry.position, anchor: "center",
+      });
       state.map.markers.add(state.marker);
     } else state.marker.setOptions({ position: telemetry.position });
-    const coordinates = JSON.stringify(telemetry.position);
-    if (coordinates !== state.lastPosition) state.map.setCamera({ center: telemetry.position });
-    state.lastPosition = coordinates;
   } else if (state.marker) {
     state.map.markers.remove(state.marker); state.marker = undefined;
+  }
+  if (!state.framed && (telemetry.trace.length || telemetry.position)) {
+    frameMap(state.map, telemetry.trace.length ? telemetry.trace : [telemetry.position]);
+    state.framed = true;
   }
 }
 async function deliveryMap(target, parcel) {
   if (clientMap?.parcel !== parcel.id) {
     disposeClientMap();
     const panel = node("section", undefined, "delivery-map");
-    const canvas = node("div", undefined, "map-canvas"), status = node("p", "", "help");
+    const canvas = node("div", undefined, "map-canvas"), status = node("p", "", "map-status");
+    const heading = node("div", undefined, "heading map-heading");
+    const title = node("div"); title.append(node("p", "SUIVI DU CAMION", "eyebrow"), node("h3", "Votre livraison"));
+    const badge = node("span", "", "badge");
+    heading.append(title, badge);
+    const metrics = node("div", undefined, "map-metrics");
+    const legend = node("p", "Trace des positions GPS reçues", "map-legend");
+    const controls = node("div", undefined, "map-controls");
+    const recenter = button("Recentrer", () => {
+      if (clientMap?.map) {
+        clientMap.framed = false; paintDelivery(clientMap);
+      }
+    });
+    recenter.className = "secondary";
+    controls.append(legend, recenter);
     canvas.setAttribute("aria-label", "Position du camion et trace GPS de votre colis");
-    panel.append(node("h3", "Votre livraison en direct"), canvas, status);
-    clientMap = { parcel: parcel.id, panel, canvas, status };
+    panel.append(heading, metrics, canvas, controls, status);
+    clientMap = { parcel: parcel.id, panel, canvas, status, badge, metrics, recenter };
   }
   const state = clientMap, generation = sessionGeneration;
   state.transport = parcel.transport; target.append(state.panel);
+  const fresh = state.transport.fresh;
+  state.badge.textContent = fresh ? state.transport.simulated ? "GPS simulé" : "GPS actualisé" : "GPS non actualisé";
+  state.badge.className = `badge${fresh ? "" : " blocked"}`;
+  const updatedEta = fresh && parcel.eta_status === "Estimation actualisée";
+  const delay = fresh ? parcel.delay_minutes : null;
+  state.metrics.replaceChildren(...[
+    ["Arrivée estimée", updatedEta ? date(parcel.eta) : "En attente du GPS"],
+    ["Retard estimé", delay == null ? "Non calculable" : delay > 0 ? `+${delay} min` : "Aucun retard estimé"],
+    ["Dernière position", date(state.transport.position_at)],
+  ].map(([label, value], i) => {
+    const item = node("div", undefined, i === 1 && delay > 0 ? "map-metric attention" : "map-metric");
+    item.append(node("span", label), node("strong", value)); return item;
+  }));
+  state.recenter.disabled = !state.transport.trace.length && !state.transport.position;
   state.status.textContent = parcel.transport.fresh
     ? `GPS ${parcel.transport.simulated ? "simulé" : "actualisé"} · ${date(parcel.transport.position_at)} · actualisation automatique.`
     : "Position courante indisponible. Aucun ancien point n'est présenté comme un camion en mouvement.";
@@ -1200,14 +1289,16 @@ async function deliveryMap(target, parcel) {
     if (state !== clientMap || generation !== sessionGeneration) return;
     state.map = new atlas.Map(state.canvas, {
       center: parcel.transport.position || parcel.transport.trace.at(-1) || [2.35, 48.85],
-      zoom: 12, language: "fr-FR",
+      zoom: 12, language: "fr-FR", style: "grayscale_light", showLogo: true,
       authOptions: { authType: "anonymous", clientId: authorization.client_id,
         getToken: (resolve, reject) => request("mobility", path).then(r => resolve(r.token)).catch(reject) },
     });
     state.map.events.add("ready", () => {
       if (state !== clientMap) return;
       state.source = new atlas.source.DataSource(); state.map.sources.add(state.source);
-      state.map.layers.add(new atlas.layer.LineLayer(state.source, undefined, { strokeColor: "#00694f", strokeWidth: 5 }));
+      state.map.layers.add(new atlas.layer.LineLayer(state.source, undefined, {
+        strokeColor: ["case", ["get", "fresh"], "#007d70", "#64748b"], strokeWidth: 5,
+      }));
       state.ready = true; paintDelivery(state);
     });
     state.map.events.add("error", () => {

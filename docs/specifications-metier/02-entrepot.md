@@ -39,7 +39,7 @@
 
 **BG-P06-001 / MOA.** Savoir ce qui a réellement été reçu, sous quelle garde, avec quels contrôles et restrictions. Pilote : responsable de dépôt ; quai réalise ; qualité autorise le traitement des écarts.
 
-**Existant / écart vérifié.** `src/operations/main.py` et le guide décrivent réception, contrôle apparent et sortie manuels. La session propriétaire confirme le 16/12 : **pas d'attendus/reçus exhaustifs, mesures, quarantaine ou levée autoritative d'un blocage**. Un contrôle conforme ultérieur ne supprime pas automatiquement le blocage. Ni lecture d'étiquette par vision ni contrôle physique automatisé démontrés. Le statut devient **partiel à recetter**, pas processus implémenté.
+**Existant / écart actualisé.** `src/operations/receipts.py` ajoute un manifeste d'attendus figé, le rapprochement attendu/reçu/absent/inattendu et une clôture conservée comme instantané. Une réception ultérieure reste possible et rend l'ancienne clôture périmée sans la réécrire. `tests/unit/test_receipt_manifests.py` couvre cet incrément exercé localement. Les mesures physiques inconnues restent inconnues ; ni pesée automatisée, quarantaine physique complète, levée autoritative de blocage ni lecture d'étiquette par vision ne sont ainsi démontrées. Un contrôle conforme ou un rapprochement ne lève jamais seul une contrainte. **Codé et exercé localement, processus cible partiel ; déploiement et recette cloud non attestés dans cette fiche.** Voir les [états et la recette bornée](README.md#4-parcours-transverses-à-recetter).
 
 **Entrée → sortie.** Transfert attendu ou colis inattendu physiquement présenté → rapprochement, garde confirmée si prise effective, contrôles renseignés, puis libération autorisée ou mise à l'écart suivie. Un colis refusé avant prise de garde doit être distingué d'un colis reçu mais bloqué.
 
@@ -61,11 +61,11 @@
 | FR-P06-002 : le système doit conserver chaque contrôle avec périmètre, source, unité éventuelle et résultat inconnu/conforme/anomalie. | RG-P06-002/005 → AC-P06-002 |
 | FR-P06-003 : le système doit refuser la libération d'un colis bloqué sans instruction de levée autorisée. | RG-P06-004 → AC-P06-003 |
 
-**MOE.** Réutiliser Parcel/Transfer/Constraint/Proof/Event ; ajouter seulement après conception le manifeste attendu, les observations de mesure et les décisions de levée. Zone physique et emplacement logique concordent par confirmation opérateur. OCR facultatif avec score et confirmation ; aucune ouverture de barrière, commande de balance ou automate supposée.
+**MOE.** Réutiliser Parcel/Transfer/Constraint/Proof/Event et le manifeste implémenté (`ReceiptManifest`, commandes dans `src/parcel_core/database.py`). Les observations instrumentées et décisions de levée restent à concevoir ; une donnée absente n'est pas produite par le rapprochement. Zone physique et emplacement logique concordent par confirmation opérateur. OCR facultatif avec score et confirmation ; aucune ouverture de barrière, commande de balance ou automate supposée.
 
 **Recette.** AC-P06-001 : étant donné A/B attendus et A/C reçus, quand le manifeste est clôturé, alors B est absent et C inattendu. AC-P06-002 : étant donné un contrôle apparent sans pesée, quand le dossier est consulté, alors le poids mesuré reste inconnu. AC-P06-003 : étant donné un blocage avarie et un nouveau contrôle conforme, quand la sortie est tentée sans levée autorisée, alors elle reste interdite.
 
-**Mesure / incrément.** Réceptions rapprochées / réceptions ; écarts sans responsable / écarts ouverts ; temps jusqu'à décision. Premier incrément : attendu/reçu + mesures manuelles + décision de levée tracée, sans vision. Arbitrages A02/A03/A04.
+**Mesure / incrément.** Réceptions rapprochées / réceptions ; écarts sans responsable / écarts ouverts ; temps jusqu'à décision. Incrément réalisé : attendu/reçu et clôture figée ; mesures manuelles complètes et décision de levée tracée restent dans la cible, pas dans la livraison revendiquée. Arbitrages A02/A03/A04.
 
 <a id="p07"></a>
 ## P07 — Tri et stockage temporaire
@@ -104,7 +104,7 @@
 
 **BG-P08-001 / MOA.** Construire un départ exécutable qui protège les engagements et l'accès aux colis, sans dépasser capacités ou budget autorisé. Pilote : responsable de dépôt ; préparateur réalise ; superviseur approuve.
 
-**Existant / écart.** Prototype 3D local publié dans `8be8287`, intégré sans remplacer les API existantes dans `6244c50`, visible dans la révision examinée. Géométrie, supports, ordre des arrêts, réservation unique, budget dépôt/jour et versions sont décrits dans le guide. Rapport ultérieur de la session : main `48da9db90dcc06ec2cbd792164e5a3a75853a864`, 404 tests repo, 17 Playwright réussis/1 ignoré ; écriture/relecture de tables Fabric de simulation. **Pas d'atelier déployé, pas de lecture live intégrée prouvée, pas de robot ni de commandes métier réelles.** Ces essais sont attribués, non rejoués ici.
+**Existant / écart actualisé.** L'Atelier simule placement 3D, supports, séquence, réservation unique et budget dépôt/jour. L'estimation CO₂ du véhicule/départ a été ajoutée dans la même interface, avec hypothèses énergétiques versionnées et stockage de simulation Fabric ; ce n'est pas le comparateur des trois réseaux P23. Les essais locaux et la création/relecture des profils Fabric sont rapportés par leurs propriétaires, non rejoués par cette actualisation documentaire. Le portail propose un accès à cet Atelier existant, sans nouveau service créé pour CO₂. **Codé et testé comme simulation ; déploiement et recette cloud non attestés ici, aucun chargement physique ni robot commandé.** Voir les [états de preuve](README.md#distinguer-codé-testé-déployé-et-vérifié).
 
 **Entrée → sortie.** Colis disponibles, contraintes, véhicule fiable, arrêts, prochaine présentation confirmée et enveloppe → proposition 3D versionnée puis approbation/réservations ; chargement physique confirmé séparément.
 

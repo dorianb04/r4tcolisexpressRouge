@@ -3,6 +3,13 @@
 Welcome to the Ready4Tech hackathon. Follow this guide to create your
 Microsoft Fabric environment and prepare the challenge data.
 
+## Box Radar
+
+Box Radar is the current company name used in the applications and business
+documentation. Existing repository, Azure/Fabric resource names, database names,
+roles, environment variables and source archives keep their technical identifiers.
+Dated contractual copies in `docs/client/` remain unchanged as source evidence.
+
 > **Team Rouge — métier :** [analyse de la société](docs/analyse-metier-et-ia.md),
 > [24 spécifications MOA/MOE](docs/specifications-metier/README.md) et
 > [matrice impact/effort actualisée](docs/matrice-processus-ia.md).

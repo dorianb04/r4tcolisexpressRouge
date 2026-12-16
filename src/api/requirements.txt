@@ -6,4 +6,5 @@ SQLAlchemy==2.1.10
 azure-identity==1.27.1
 pyodbc==5.5.0
 msal>=1.40,<2
+httpx>=0.28,<1
 -r ../r4t_ai/requirements.txt

@@ -89,7 +89,7 @@ def create_app(store: Store | None = None) -> FastAPI:
                                    "avant demarrage.") from exc
         yield
 
-    api = FastAPI(title="R4T Transport Simulation", docs_url=None,
+    api = FastAPI(title="Box Radar Transport Simulation", docs_url=None,
                   redoc_url=None, openapi_url=None, lifespan=lifespan)
 
     @api.exception_handler(RequestValidationError)

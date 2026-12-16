@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "r4t-ai"
 version = "0.1.0"
-description = "Grounded and governed AI services for R4T Colis Express"
+description = "Grounded and governed AI services for Box Radar"
 requires-python = ">=3.12"
 dynamic = ["dependencies"]
 
@@ -23,6 +23,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 r4t_ai = ["*.json", "prompts/*.txt"]
+r4t_notify = ["*.json"]
 r4t_rules = ["*.json"]
 
 [tool.pytest.ini_options]

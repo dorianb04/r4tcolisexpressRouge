@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "R4T operations",
+    "title": "Box Radar operations",
     "version": "1.0.0"
   },
   "paths": {
@@ -976,7 +976,6 @@
           "file": {
             "type": "string",
             "format": "binary",
-            "contentMediaType": "application/octet-stream",
             "title": "File"
           }
         },
@@ -1189,20 +1188,23 @@
           "length_cm": {
             "type": "number",
             "maximum": 10000.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Length Cm"
+            "exclusiveMinimum": true,
+            "title": "Length Cm",
+            "minimum": 0.0
           },
           "width_cm": {
             "type": "number",
             "maximum": 10000.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Width Cm"
+            "exclusiveMinimum": true,
+            "title": "Width Cm",
+            "minimum": 0.0
           },
           "height_cm": {
             "type": "number",
             "maximum": 10000.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Height Cm"
+            "exclusiveMinimum": true,
+            "title": "Height Cm",
+            "minimum": 0.0
           }
         },
         "additionalProperties": false,
