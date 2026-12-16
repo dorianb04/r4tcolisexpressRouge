@@ -23,6 +23,9 @@ L'identité Operations utilise le droit de données
 le seul compte Foundry de l'application par un rôle personnalisé Terraform.
 Cet ajout, approuvé séparément, ne permet ni lecture des clés ni administration.
 Le rôle OpenAI historique ne suffit pas pour appeler Microsoft-Decision-1.1.
+La demande de jeton du contrôle photo utilise le scope
+`https://cognitiveservices.azure.com/.default` ; les autres questions conservent
+`https://ai.azure.com/.default`.
 
 ## Préparation en dev
 
