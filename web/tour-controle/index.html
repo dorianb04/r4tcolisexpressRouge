@@ -338,7 +338,7 @@ body:not(.pz-on) #pz-prog{display:none}
 #pz-notes.on{display:block}
 /* carte de secours (SVG) */
 #pz-svgmap{position:absolute;inset:0;background:radial-gradient(1000px 700px at 55% 45%,#0c1d23,#061015)}
-#pz-svgmap svg{width:100%;height:100%;display:block}
+#pz-svgmap>svg{width:100%;height:100%;display:block}
 #pz-svgmap .land{fill:#0f2128;stroke:#2c4a53;stroke-width:1.4;vector-effect:non-scaling-stroke}
 #pz-svgmap .grat{stroke:rgba(159,184,182,.06);stroke-width:1;vector-effect:non-scaling-stroke}
 #pz-svgmap .dep rect{fill:#0b1a20;stroke:var(--lime);stroke-width:2;vector-effect:non-scaling-stroke}
@@ -446,7 +446,8 @@ body.pz-shot *,body.pz-shot *::before,body.pz-shot *::after{animation-duration:1
 .pz-head{display:flex;align-items:center;gap:8px;margin-right:6px}
 .pz-user{display:flex;align-items:center;gap:8px;padding:3px 10px 3px 8px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);max-width:330px}
 .pz-user b{display:block;font-size:12.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pz-user small{display:block;font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
-.pz-user .pz-sim{color:#fde68a}.pz-user select{font-size:11px;padding:2px 4px;max-width:120px}
+.pz-user .pz-sim{color:#fde68a}.pz-user select{font-size:11px;padding:2px 4px;max-width:104px}
+.pz-plan{margin:10px 0 14px!important;border-color:rgba(94,234,212,.35)}
 [aria-disabled="true"]{opacity:.42!important;cursor:not-allowed!important;filter:grayscale(.6)}
 .pz-by{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mut)}.pz-by b{color:var(--ink)}
 .pz-livebox{margin:0 0 12px;padding:12px 14px}.pz-livebox textarea{font-size:12.5px;resize:vertical}
@@ -1338,7 +1339,7 @@ const SV={el:null,svg:null,vb:[0,0,1040,1020],anim:0,
   frame(now){
     if(!this.svg)return;if(now-(this._l||0)<50)return;this._l=now;
     const tk=$('#sv-trk',this.svg);tk.innerHTML=(R.FLEET||[]).map(t=>{const[x,y]=pt(t.pos.ll);return `<circle class="trk ${t.status}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" style="r:calc(var(--u) * 4.5px)"/>`}).join('');
-    $('#sv-vans',this.svg).innerHTML=MAPX.vans.map(t=>{const[x,y]=pt(vanPos(t,now));return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="-8" y="-5" width="16" height="10" rx="2.5" fill="${kind(t.kind)[1]}" stroke="#06141a" stroke-width="1.5" style="transform:scale(var(--u))"/><text class="lbl" y="-9" text-anchor="middle" style="font-size:calc(var(--u) * 10px);transform:translateY(calc(var(--u) * -2px))">${esc(t.id)}</text></g>`}).join('');
+    $('#sv-vans',this.svg).innerHTML=MAPX.vans.map(t=>{const[x,y]=pt(vanPos(t,now));return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="-8" y="-5" width="16" height="10" rx="2.5" fill="${kind(t.kind)[1]}" stroke="#06141a" stroke-width="1.5" style="transform:scale(var(--u))"/>${t.chg?`<text class="lbl" y="-9" text-anchor="middle" style="font-size:calc(var(--u) * 10px);transform:translateY(calc(var(--u) * -2px))">${esc(t.id)}</text>`:''}</g>`}).join('');
   }
 };
 function mapLoop(now){MAPX.frame(now);requestAnimationFrame(mapLoop)}
@@ -1495,7 +1496,7 @@ function missionsList(plan,n=8){
     return `<div class="pz-mi ${m.changed_from_previous?'chg':''}"><b>${esc(m.vehicle_id)}</b><span class="k" style="color:${kc};background:${kc}1f;border:1px solid ${kc}66">${kl}</span><span class="st" title="${esc(stops.replace(/<[^>]+>/g,''))}">${stops}</span><span class="pz-num mut">${fmt(m.km,0)} km</span><div class="bar" title="remplissage max ${fmt(m.fill_max_m3,2)} m³"><i style="width:${clamp((m.fill_max_m3||0)/3.65,0,1)*100}%;background:var(--info)"></i></div></div>`}).join('')}</div>`;
 }
 function m3Bars(plan){
-  const o=(plan&&plan.m3_value_by_corridor)||{},e=Object.entries(o).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...e.map(x=>x[1]));
+  const o=(plan&&plan.m3_value_by_corridor)||{},e=Object.entries(o).filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=Math.max(1,...e.map(x=>x[1]));if(!e.length)return '<p class="mut sm">Aucun corridor ne gagne à un m³ de plus dans ce plan.</p>';
   return `<div class="pz-m3">${e.map(([k,v],i)=>`<div class="r"><span>${esc(k.replace('>',' → '))}</span><div class="t"><i style="width:${v/mx*100}%;animation-delay:${i*60}ms"></i></div><b class="pz-num" style="text-align:right">${eur(v,1)}</b></div>`).join('')}</div>`;
 }
 function planPanel(){
@@ -1685,7 +1686,7 @@ function roiBlock(){
 window.PZ_PAGE=k=>{
   const pg=$('#p-'+k);if(!pg)return;
   if(k==='todo'){const h=$('p',pg);h&&h.insertAdjacentHTML('afterend',todoBlock());bindTodo(pg)}
-  else if(k==='tours'){pg.insertAdjacentHTML('beforeend',toursBlock())}
+  else if(k==='tours'){const h=$('p',pg);h?h.insertAdjacentHTML('afterend',toursBlock()):pg.insertAdjacentHTML('beforeend',toursBlock())}
   else if(k==='sla'){pg.insertAdjacentHTML('beforeend',roiBlock())}
   else if(k==='inc'){const tl=$('.tools',pg);tl&&tl.insertAdjacentHTML('afterend',liveBox());const inc=R.incSel;if(inc&&inc.tpl&&inc.tpl.id===INC_TPL.id){const col=$$('.split>.card',pg)[1];col&&col.insertAdjacentHTML('afterbegin',decisionCard());const rw=$('.pz-raw',pg);rw&&rw.addEventListener('toggle',()=>{ST.raw=rw.open})}const lb=$('#pz-live-go',pg);lb&&(lb.onclick=()=>readLive($('#pz-live-t',pg).value))}
   $$('[data-pzact]',pg).forEach(b=>b.onclick=e=>{e.preventDefault();act(b.dataset.pzact)});
@@ -1714,7 +1715,7 @@ function header(){
   const live=M.mode==='direct',asof=M.as_of?new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).format(new Date(M.as_of)):'';
   const opts=[['Tour de contrôle','Quai'],['Tour de contrôle'],['Superviseur de dépôt'],['Support'],['Quai'],['Direction']];
   h.innerHTML=`<span class="pz-mode ${live?'live':'snap'}" title="${esc(M.erreur||('source : '+M.source))}">${live?'<i></i>direct':'instantané'+(asof?' du '+asof:'')}</span><button class="ib" id="pz-refresh" aria-label="Actualiser" title="Actualiser (relire la source)">${ic('route',15)}</button>
-  <div class="pz-user" title="${esc(CAP.simule?(CAP.libelle||'identité simulée (mode local)'):'connexion Fabric (Entra)')}">${ic('user',15)}<div><b>${esc(CAP.nom||'Non connecté')}</b><small>${esc((CAP.roles||[]).join(' · ')||'aucun rôle')}${CAP.simule?' · <span class="pz-sim">identité simulée (mode local)</span>':''}</small></div>${CAP.simule&&SRCX&&SRCX.changerRoles?`<select id="pz-roles" aria-label="Rôles du profil de démonstration">${opts.map(o=>`<option value="${esc(o.join('|'))}" ${o.join('|')===(CAP.roles||[]).join('|')?'selected':''}>${esc(o.join(' + '))}</option>`).join('')}</select>`:''}</div>`;
+  <div class="pz-user" title="${esc(CAP.simule?(CAP.libelle||'identité simulée (mode local)'):'connexion Fabric (Entra)')}">${ic('user',15)}<div><b>${esc(CAP.nom||'Non connecté')}</b><small>${esc((CAP.roles||[]).join(' · ')||'aucun rôle')}${CAP.simule?' · <span class="pz-sim">identité simulée (mode local)</span>':''}</small></div>${CAP.simule&&SRCX&&SRCX.changerRoles?`<select id="pz-roles" aria-label="Rôles du profil de démonstration">${opts.map(o=>`<option value="${esc(o.join('|'))}" ${o.join('|')===(CAP.roles||[]).join('|')?'selected':''}>${esc(o.map(x=>x.split(' ')[0]).join(' + '))}</option>`).join('')}</select>`:''}</div>`;
   $('#pz-refresh').onclick=()=>location.reload();
   const sel=$('#pz-roles');sel&&(sel.onchange=()=>SRCX.changerRoles(sel.value.split('|')).then(c=>{Object.assign(CAP,c);header();refresh();R.toast&&R.toast(`Profil de démonstration : ${esc(c.roles.join(' + '))} (identité simulée)`)}));
 }

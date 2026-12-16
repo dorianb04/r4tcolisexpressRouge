@@ -60,7 +60,7 @@ function missionsList(plan,n=8){
     return `<div class="pz-mi ${m.changed_from_previous?'chg':''}"><b>${esc(m.vehicle_id)}</b><span class="k" style="color:${kc};background:${kc}1f;border:1px solid ${kc}66">${kl}</span><span class="st" title="${esc(stops.replace(/<[^>]+>/g,''))}">${stops}</span><span class="pz-num mut">${fmt(m.km,0)} km</span><div class="bar" title="remplissage max ${fmt(m.fill_max_m3,2)} m³"><i style="width:${clamp((m.fill_max_m3||0)/3.65,0,1)*100}%;background:var(--info)"></i></div></div>`}).join('')}</div>`;
 }
 function m3Bars(plan){
-  const o=(plan&&plan.m3_value_by_corridor)||{},e=Object.entries(o).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...e.map(x=>x[1]));
+  const o=(plan&&plan.m3_value_by_corridor)||{},e=Object.entries(o).filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=Math.max(1,...e.map(x=>x[1]));if(!e.length)return '<p class="mut sm">Aucun corridor ne gagne à un m³ de plus dans ce plan.</p>';
   return `<div class="pz-m3">${e.map(([k,v],i)=>`<div class="r"><span>${esc(k.replace('>',' → '))}</span><div class="t"><i style="width:${v/mx*100}%;animation-delay:${i*60}ms"></i></div><b class="pz-num" style="text-align:right">${eur(v,1)}</b></div>`).join('')}</div>`;
 }
 function planPanel(){

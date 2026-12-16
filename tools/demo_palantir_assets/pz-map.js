@@ -139,7 +139,7 @@ const SV={el:null,svg:null,vb:[0,0,1040,1020],anim:0,
   frame(now){
     if(!this.svg)return;if(now-(this._l||0)<50)return;this._l=now;
     const tk=$('#sv-trk',this.svg);tk.innerHTML=(R.FLEET||[]).map(t=>{const[x,y]=pt(t.pos.ll);return `<circle class="trk ${t.status}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" style="r:calc(var(--u) * 4.5px)"/>`}).join('');
-    $('#sv-vans',this.svg).innerHTML=MAPX.vans.map(t=>{const[x,y]=pt(vanPos(t,now));return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="-8" y="-5" width="16" height="10" rx="2.5" fill="${kind(t.kind)[1]}" stroke="#06141a" stroke-width="1.5" style="transform:scale(var(--u))"/><text class="lbl" y="-9" text-anchor="middle" style="font-size:calc(var(--u) * 10px);transform:translateY(calc(var(--u) * -2px))">${esc(t.id)}</text></g>`}).join('');
+    $('#sv-vans',this.svg).innerHTML=MAPX.vans.map(t=>{const[x,y]=pt(vanPos(t,now));return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="-8" y="-5" width="16" height="10" rx="2.5" fill="${kind(t.kind)[1]}" stroke="#06141a" stroke-width="1.5" style="transform:scale(var(--u))"/>${t.chg?`<text class="lbl" y="-9" text-anchor="middle" style="font-size:calc(var(--u) * 10px);transform:translateY(calc(var(--u) * -2px))">${esc(t.id)}</text>`:''}</g>`}).join('');
   }
 };
 function mapLoop(now){MAPX.frame(now);requestAnimationFrame(mapLoop)}

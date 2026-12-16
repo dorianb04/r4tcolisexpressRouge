@@ -46,7 +46,7 @@ function roiBlock(){
 window.PZ_PAGE=k=>{
   const pg=$('#p-'+k);if(!pg)return;
   if(k==='todo'){const h=$('p',pg);h&&h.insertAdjacentHTML('afterend',todoBlock());bindTodo(pg)}
-  else if(k==='tours'){pg.insertAdjacentHTML('beforeend',toursBlock())}
+  else if(k==='tours'){const h=$('p',pg);h?h.insertAdjacentHTML('afterend',toursBlock()):pg.insertAdjacentHTML('beforeend',toursBlock())}
   else if(k==='sla'){pg.insertAdjacentHTML('beforeend',roiBlock())}
   else if(k==='inc'){const tl=$('.tools',pg);tl&&tl.insertAdjacentHTML('afterend',liveBox());const inc=R.incSel;if(inc&&inc.tpl&&inc.tpl.id===INC_TPL.id){const col=$$('.split>.card',pg)[1];col&&col.insertAdjacentHTML('afterbegin',decisionCard());const rw=$('.pz-raw',pg);rw&&rw.addEventListener('toggle',()=>{ST.raw=rw.open})}const lb=$('#pz-live-go',pg);lb&&(lb.onclick=()=>readLive($('#pz-live-t',pg).value))}
   $$('[data-pzact]',pg).forEach(b=>b.onclick=e=>{e.preventDefault();act(b.dataset.pzact)});
@@ -75,7 +75,7 @@ function header(){
   const live=M.mode==='direct',asof=M.as_of?new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).format(new Date(M.as_of)):'';
   const opts=[['Tour de contrôle','Quai'],['Tour de contrôle'],['Superviseur de dépôt'],['Support'],['Quai'],['Direction']];
   h.innerHTML=`<span class="pz-mode ${live?'live':'snap'}" title="${esc(M.erreur||('source : '+M.source))}">${live?'<i></i>direct':'instantané'+(asof?' du '+asof:'')}</span><button class="ib" id="pz-refresh" aria-label="Actualiser" title="Actualiser (relire la source)">${ic('route',15)}</button>
-  <div class="pz-user" title="${esc(CAP.simule?(CAP.libelle||'identité simulée (mode local)'):'connexion Fabric (Entra)')}">${ic('user',15)}<div><b>${esc(CAP.nom||'Non connecté')}</b><small>${esc((CAP.roles||[]).join(' · ')||'aucun rôle')}${CAP.simule?' · <span class="pz-sim">identité simulée (mode local)</span>':''}</small></div>${CAP.simule&&SRCX&&SRCX.changerRoles?`<select id="pz-roles" aria-label="Rôles du profil de démonstration">${opts.map(o=>`<option value="${esc(o.join('|'))}" ${o.join('|')===(CAP.roles||[]).join('|')?'selected':''}>${esc(o.join(' + '))}</option>`).join('')}</select>`:''}</div>`;
+  <div class="pz-user" title="${esc(CAP.simule?(CAP.libelle||'identité simulée (mode local)'):'connexion Fabric (Entra)')}">${ic('user',15)}<div><b>${esc(CAP.nom||'Non connecté')}</b><small>${esc((CAP.roles||[]).join(' · ')||'aucun rôle')}${CAP.simule?' · <span class="pz-sim">identité simulée (mode local)</span>':''}</small></div>${CAP.simule&&SRCX&&SRCX.changerRoles?`<select id="pz-roles" aria-label="Rôles du profil de démonstration">${opts.map(o=>`<option value="${esc(o.join('|'))}" ${o.join('|')===(CAP.roles||[]).join('|')?'selected':''}>${esc(o.map(x=>x.split(' ')[0]).join(' + '))}</option>`).join('')}</select>`:''}</div>`;
   $('#pz-refresh').onclick=()=>location.reload();
   const sel=$('#pz-roles');sel&&(sel.onchange=()=>SRCX.changerRoles(sel.value.split('|')).then(c=>{Object.assign(CAP,c);header();refresh();R.toast&&R.toast(`Profil de démonstration : ${esc(c.roles.join(' + '))} (identité simulée)`)}));
 }
