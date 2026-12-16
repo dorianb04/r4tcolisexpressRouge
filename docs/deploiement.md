@@ -421,6 +421,42 @@ ni provisionné un second environnement ni exécuté cet exercice. Les statuts e
 responsables restent suivis dans le [hub d'exploitation](exploitation.md) ;
 cette procédure n'est pas un second backlog.
 
+### 5.3. Contrôles préalables à la réactivation de la CD
+
+Vérification du 16/12 après 7 h, demandée avant reprise du déploiement :
+
+- **OneLake : exclusion non attestable à ce stade.** La lecture directe du
+  catalogue SQL, avec les droits `db_owner` et `VIEW DEFINITION`, voit 19 tables
+  et aucune des trois tables `r4t_login_account`, `r4t_login_credential` et
+  `r4t_login_session`. Leur absence n'est pas une exclusion de réplication
+  applicable à leur création future. Maintenir
+  `parcel_password_mirroring_excluded=false`, préparer les trois tables vides
+  selon le guide métier, puis faire appliquer et vérifier leur exclusion dans
+  Fabric avant toute initialisation de comptes. Aucun DDL n'a été exécuté par
+  ce contrôle.
+- **Un seul propriétaire du plan et de l'état.** La publication IA demandée
+  en parallèle réserve la racine principale jusqu'à son passage de relais.
+  Le nouveau plan global doit attendre sa fin et conserver son digest et
+  ses paramètres finaux ; un plan calculé avant ne valide pas la release après.
+- **Câblage du garde-fou de capacité corrigé dans la branche de bilan.**
+  L'action `terraform-init` référençait
+  `inputs.fabric-skip-capacity-state-validation` sans déclarer cette entrée,
+  et ses appels ne transmettaient pas la variable du bootstrap.
+  L'entrée et sa transmission depuis
+  `vars.FABRIC_SKIP_CAPACITY_STATE_VALIDATION` sont ajoutées à la CI, aux deux
+  étapes de la CD et à la détection de dérive. Cela ne donne aucun droit
+  supplémentaire : la garde ARM doit toujours constater une capacité active.
+  Cette correction locale n'est pas encore publiée ou activée sur GitHub.
+- **Habilitation GitHub manquante pour cet opérateur.** Les permissions du
+  dépôt renvoient `push=false` et `admin=false` ; les lectures des variables
+  et secrets de l'environnement `dev` sont refusées (403). La CD est toujours
+  `disabled_manually`. Cela ne prouve pas l'absence de ces paramètres :
+  leur vérification et la réactivation nécessitent une habilitation adaptée,
+  sans changement d'identité pour contourner un refus.
+
+La demande de reprise de CD n'autorise pas à positionner l'attestation OneLake
+sans preuve, ni à lancer un autre apply pendant la publication IA.
+
 ### 6. Secrets de l'API d'imprévus (le jour J)
 
 Valeurs propres au hackathon : secrets, jamais variables. Pour le plan des pull requests, l'URL est aussi posée au niveau du dépôt (ou via `events_api_url` dans le bootstrap).
