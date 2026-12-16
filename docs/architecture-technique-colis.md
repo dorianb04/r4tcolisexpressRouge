@@ -219,6 +219,51 @@ transfère aucun jeton ; l'Atelier conserve sa propre vérification de connexion
 et d'habilitation. Sans URL, ou après déconnexion/changement vers un autre
 profil, l'entrée et sa destination sont retirées. Ce lien ne déploie pas l'Atelier.
 
+### Scan à la remise
+
+Chaque transition de garde (réception, contrôle, sortie, chargement, livraison,
+tentative, retour) se saisit dans le portail commun (`src/portal`, image
+`src/terrain/Dockerfile` avec `R4T_APP=terrain`) ; l'Atelier React ne porte pas ces
+commandes. Les profils Atelier, Chauffeur et Superviseur y disposent d'un bouton
+**« Scanner un colis »** : caméra arrière (`getUserMedia`, `facingMode: environment`)
+et décodage par l'API native `BarcodeDetector` (QR code, Code 128, EAN-13, Data
+Matrix selon le navigateur), sans dépendance ajoutée. La caméra s'arrête dès la
+première lecture valide, à la fermeture, sur Échap, au masquage de l'onglet et au
+changement de profil. Le dossier s'ouvre avec la prochaine action autorisée mise en
+évidence et focalisée : **aucune commande n'est envoyée automatiquement**. L'agent
+confirme ; les preuves photo restent exigées comme avant.
+
+`src/portal/static/parcel-code.js` n'accepte, par liste blanche, que la référence
+du démonstrateur (`DEMO-001`, `GLOBAL-012` : 2 à 12 lettres, tiret, 3 à 6
+chiffres), l'identifiant de suivi historique `dbo.Colis.C01` (GUID de 36 caractères,
+mis en majuscules comme à l'import) ou un lien `http(s)` dont le chemin ou un
+paramètre contient exactement une de ces références. EAN produit, lien ambigu ou
+avec identifiants, caractères de contrôle et contenu de plus de 512 caractères sont
+refusés. Le texte lu n'est jamais inséré dans la page ni transmis, et le lien jamais
+ouvert : seule la référence normalisée sert à la lecture existante
+`GET /tracking/parcels/{id}`, avec le jeton de l'utilisateur. Un colis inconnu ou hors
+périmètre reçoit la même réponse « Colis introuvable » qu'aujourd'hui. Aucune route
+ni champ d'API n'est ajouté. L'image n'est ni conservée ni envoyée : le décodage a
+lieu dans le navigateur.
+
+`BarcodeDetector` est disponible sur Chrome Android, Samsung Internet et Opera
+Android, et sur Chrome macOS/ChromeOS ; pas sur Safari iOS, Firefox ni Chrome
+Windows/Linux. La caméra exige un contexte sécurisé : HTTPS déployé ou
+`http://127.0.0.1` en local. Un téléphone qui ouvre le lanceur local par l'adresse
+réseau en HTTP n'y a pas accès. Dans ces cas, ou si l'accès est refusé, le dialogue
+l'explique en français et propose une saisie manuelle soumise à la même analyse.
+Un en-tête `Permissions-Policy: camera=()`, comme celui de l'Atelier React,
+désactiverait aussi la caméra ; le portail n'en pose pas. Le portail ne génère pas
+de QR code (pas de bibliothèque tierce) : pour un essai, en produire un hors du dépôt,
+par exemple `python -m pip install segno` dans un environnement séparé puis
+`segno "DEMO-004" --scale 10 --output demo-004.png`, et l'afficher sur un autre écran.
+
+Le décodage réel n'a pas été vérifié sur téléphone dans cette livraison : le parcours
+a été vérifié dans Chromium avec une caméra simulée et un détecteur simulé.
+Perspective RFID, non implémentée : un portique au quai émettrait la même commande
+`receive` ou `load` que le scan, avec `source=rfid` dans les données de l'événement ;
+une lecture RFID seule ne vaudrait pas preuve de remise, comme la géolocalisation.
+
 ### Scénario hackathon reproductible, strictement local
 
 L'option suivante prépare quatre colis **entièrement fictifs** et des preuves
