@@ -1,0 +1,59 @@
+# Démonstration : le fil d'or « Le colis de Léa » et son plan B
+
+> Répétition **hors ligne** du fil d'or d'« Opération Blizzard » ([récit](../recit-demonstration.md)), au niveau des moteurs. Généré par [`tools/scenario_lea.py`](../../tools/scenario_lea.py) à partir des faits fictifs de [`tools/scenario_lea/`](../../tools/scenario_lea/).
+
+## Fichiers
+
+| Fichier | Contenu |
+|---|---|
+| [`lea-fil-dor.md`](lea-fil-dor.md) | Chronologie prête à projeter (diapositive du plan B) : une ligne par étape, avec l'heure, le rôle de l'acteur, la décision, la version de la règle ou du modèle et la preuve, puis l'encadré « Ce que montre ce dossier ». |
+| [`lea-fil-dor.json`](lea-fil-dor.json) | Dossier de preuve complet du colis `DEMO-LEA-0001` (FR-022) : événements à deux horodatages, preuves (empreintes SHA-256), décisions (décideur, version, confiance, seuil, résultat, validation humaine), messages simulés, positions simulées, et la trace qui permet de tout rejouer. |
+
+Ces deux fichiers sont générés : ne pas les modifier à la main.
+
+## Lancer
+
+Depuis la racine du dépôt, avec un environnement Python 3.12 qui contient `tests/requirements.txt` et chaque `src/*/requirements.txt` (comme la CI) :
+
+```powershell
+python tools/scenario_lea.py           # régénère les deux fichiers
+python tools/scenario_lea.py --check   # code 1 s'ils sont obsolètes
+python -m pytest tests/unit/test_scenario_lea.py -q
+```
+
+Horloge figée et identifiants fixes : deux exécutions donnent des fichiers identiques, octet pour octet.
+
+## Ce que cela prouve
+
+- Les **vrais moteurs** du dépôt enchaînent les huit étapes pour le colis de Léa : date limite (`r4t_rules`, mercredi 6 janvier 2027 alors que Léa attend le 24 décembre), risque de dépassement et respect du SLA, notification simulée, options et choix du point relais (`r4t_notify`), seuils de qualification DEC-004 et garde DEC-007 (`r4t_ai.decisions`).
+- **Chaque étape produit sa preuve**, et chaque décision est journalisée avec son décideur, sa version, sa confiance, son seuil et son résultat (NFR-008).
+- L'imprévu reçu **deux fois** n'est enregistré **qu'une fois** ; la replanification n'est appliquée qu'après l'approbation d'une **version précise**.
+- Les messages partent seulement vers `@example.invalid`, par le canal simulé ; une adresse hors liste blanche est bloquée ; aucun message ne cite le camion, la tournée, un chauffeur ou une position (NFR-006, NFR-007).
+- Les positions sont **marquées simulées** et la tournée complète se **rejoue à l'identique** depuis la trace (AC-033).
+
+## Ce que cela ne prouve pas
+
+- **Aucun nuage, aucun réseau, aucune base** : un test le vérifie en coupant les sockets.
+- **Aucun appel de modèle** : les probabilités de DEC-004 et DEC-007 sont des **fixtures rédigées pour la répétition** ([`model-answers.json`](../../tools/scenario_lea/model-answers.json)), pas des sorties réelles de Microsoft-Decision-1.1. Elles passent par le vrai code de `r4t_ai.decisions` grâce à un transport de rejeu qui n'ouvre aucune connexion.
+- **Pas l'optimiseur** : l'affectation de la tournée et les deux propositions de replanification sont des substituts déterministes, signalés comme tels. La nouvelle date suit une hypothèse du scénario (livraison le jour ouvré qui suit l'arrivée à Lyon).
+- **Pas l'itinéraire réel** : la polyligne Tours – Lyon est simplifiée ; seule la distance de 446,6 km vient d'Azure Maps.
+- **L'adresse réelle codée en dur par `dbo.CreerColis` n'est pas recopiée** (NFR-006) : l'exemple de blocage utilise un substitut hors liste blanche, bloqué de la même façon.
+
+## Plan B pendant le pitch
+
+1. `python tools/scenario_lea.py --check` : le dossier commité est à jour.
+2. `python tools/scenario_lea.py --replay docs/demo/lea-fil-dor.json --pace 1` : **rejouer l'imprévu depuis sa trace**, une ligne par seconde, positions comprises ; la commande se termine par « Rejeu identique ».
+3. `python tools/scenario_lea.py --inbox docs/demo/lea-fil-dor.json` : la boîte simulée de Léa (nouvelle date, options, confirmation du point relais).
+4. Projeter [`lea-fil-dor.md`](lea-fil-dor.md) : chronologie et encadré « Ce que montre ce dossier ».
+5. Si le poste lui-même fait défaut : la vidéo du fil d'or enregistrée la veille (second plan B du récit).
+
+Le dire au jury : « Nous rejouons l'imprévu reçu plus tôt, depuis sa trace : rien n'est appelé en direct. »
+
+## Ce qui reste pour le vrai AC-028
+
+Ce scénario est une répétition au niveau des moteurs. Ses tests s'appellent `test_lea_scenario_…` pour ne pas compter dans la matrice de traçabilité ; seul `test_ac033_…` y est relié, car il vérifie les deux conditions d'AC-033 (positions marquées simulées, tournée complète rejouée à l'identique) sur le simulateur de ce scénario. AC-028 demande encore :
+
+- le colis de Léa créé dans le démonstrateur, avec un contact `@example.invalid` dans la couche d'enrichissement (`dbo.CreerColis` fixe une adresse réelle) ;
+- les mêmes moteurs branchés dans le démonstrateur : prise en charge par l'API colis, tournée par l'optimiseur, imprévu par le collecteur (`parcel_core.worker.ingest_incidents`), qualification par le vrai modèle avec son journal d'audit, replanification approuvée par le service de mobilité, notification par l'Outbox, page de suivi et carte de la tour de contrôle ;
+- un message « colis disponible au point relais », absent des gabarits de `r4t_notify` v1 ;
+- un test d'acceptation de bout en bout dans le démonstrateur, qui produit ce même dossier.

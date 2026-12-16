@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Photo fictive : colis DEMO-LEA-0001 remis au point relais fictif Lyon 1">
+  <title>Photo fictive de remise en point relais</title>
+  <rect width="320" height="200" fill="#f4f1ea"/>
+  <rect x="110" y="70" width="100" height="80" fill="#c8a36a" stroke="#5b4630" stroke-width="3"/>
+  <line x1="160" y1="70" x2="160" y2="150" stroke="#5b4630" stroke-width="3"/>
+  <text x="160" y="40" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#222">Relais fictif Lyon 1</text>
+  <text x="160" y="180" font-family="sans-serif" font-size="12" text-anchor="middle" fill="#222">DEMO-LEA-0001 (photo fictive, aucune personne)</text>
+</svg>

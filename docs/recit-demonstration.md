@@ -91,6 +91,7 @@ Un code QR à l'écran ouvre la page de suivi du colis de Léa. Un membre du jur
 
 - **Aucun imprévu pendant la démonstration :** on rejoue l'imprévu reçu plus tôt depuis sa trace, puis on en déclenche un avec notre simulateur, en le disant.
 - **Réseau ou service indisponible :** une capture vidéo du fil d'or complet, enregistrée la veille de la restitution.
+- **Rejeu hors ligne du colis de Léa :** `python tools/scenario_lea.py --replay docs/demo/lea-fil-dor.json --pace 1` rejoue l'imprévu et tout le fil d'or depuis leur trace, sans réseau ni appel de modèle ; chronologie à projeter dans [`demo/lea-fil-dor.md`](demo/lea-fil-dor.md), mode d'emploi dans [`demo/README.md`](demo/README.md).
 
 ## Ce qu'on ne montre pas
 

@@ -1,0 +1,3365 @@
+{
+  "completeness": {
+    "checks": [
+      {
+        "check": "Chaque étape a au moins une preuve",
+        "passed": true
+      },
+      {
+        "check": "Chaque étape qui décide a son entrée au journal des décisions (NFR-008)",
+        "passed": true
+      },
+      {
+        "check": "Chaque décision indique décideur, version, confiance, seuil et résultat",
+        "passed": true
+      },
+      {
+        "check": "Chaque événement a deux horodatages, enregistrement après l'événement (NFR-011)",
+        "passed": true
+      },
+      {
+        "check": "Chaque position est marquée simulée, sans identité de chauffeur",
+        "passed": true
+      },
+      {
+        "check": "L'imprévu reçu deux fois n'est enregistré qu'une fois",
+        "passed": true
+      },
+      {
+        "check": "Une seule version de la replanification est approuvée, avant son application",
+        "passed": true
+      },
+      {
+        "check": "La notification part après la replanification approuvée",
+        "passed": true
+      },
+      {
+        "check": "Tous les messages sont simulés, vers @example.invalid uniquement",
+        "passed": true
+      },
+      {
+        "check": "Aucun message ne cite le camion, la tournée, un chauffeur ou une position",
+        "passed": true
+      },
+      {
+        "check": "Une adresse hors liste blanche ne reçoit aucun message",
+        "passed": true
+      },
+      {
+        "check": "Le brouillon promettant un remboursement est bloqué et non envoyé",
+        "passed": true
+      },
+      {
+        "check": "La remise est prouvée par une photo et une signature fictives",
+        "passed": true
+      }
+    ],
+    "complete": true
+  },
+  "control_tower": {
+    "note": "Vue de la tour de contrôle : les autres colis ont leur propre dossier, hors de ce scénario.",
+    "risks_after_replanning": [
+      {
+        "deadline": "2026-12-21",
+        "explanation": "Date prévisionnelle le mardi 22/12/2026, après la date limite contractuelle du lundi 21/12/2026 : à risque de dépassement de 1 jour ouvré, soit 1 jour calendaire (FR-013). Indemnité exposée si le retard se confirme, hors exclusion : 6,00 € (entreprise, 50 % du prix, barème v1.1 art. 3 et 4).",
+        "forecast": "2026-12-22",
+        "gap_working_days": 1,
+        "parcel_id": "DEMO-TRS-0002",
+        "proposed_decision": "replan_priority_and_notify",
+        "status": "at_risk"
+      },
+      {
+        "deadline": "2027-01-06",
+        "explanation": "Date prévisionnelle le mardi 22/12/2026, avant la date limite contractuelle du mercredi 06/01/2027, soit 9 jours ouvrés de marge (FR-013).",
+        "forecast": "2026-12-22",
+        "gap_working_days": -9,
+        "parcel_id": "DEMO-LEA-0001",
+        "proposed_decision": "no_action",
+        "status": "on_time"
+      },
+      {
+        "deadline": "2027-01-07",
+        "explanation": "Date prévisionnelle le mardi 22/12/2026, avant la date limite contractuelle du jeudi 07/01/2027, soit 10 jours ouvrés de marge (FR-013).",
+        "forecast": "2026-12-22",
+        "gap_working_days": -10,
+        "parcel_id": "DEMO-TRS-0003",
+        "proposed_decision": "no_action",
+        "status": "on_time"
+      },
+      {
+        "deadline": "2027-01-08",
+        "explanation": "Date prévisionnelle le mardi 22/12/2026, avant la date limite contractuelle du vendredi 08/01/2027, soit 11 jours ouvrés de marge (FR-013).",
+        "forecast": "2026-12-22",
+        "gap_working_days": -11,
+        "parcel_id": "DEMO-TRS-0004",
+        "proposed_decision": "no_action",
+        "status": "on_time"
+      }
+    ],
+    "tour_id": "TOUR-TRS-LYO-20261217"
+  },
+  "decisions": [
+    {
+      "confidence": null,
+      "decider": "rule",
+      "decision_record_id": "JD-1.1",
+      "decision_ref": "DEC-001",
+      "engine": "r4t_rules.deadline",
+      "engine_record": {
+        "confidence": null,
+        "contract_refs": [
+          "SLA v1.0 art. 2",
+          "SLA v1.0 art. 3",
+          "SLA v1.0 art. 4",
+          "SLA v1.0 art. 5"
+        ],
+        "decider": "rule",
+        "decision_id": "DEC-001",
+        "explanation": "Gros colis : dimension cumulée mesurée de 120 cm, strictement supérieure à 100 cm (SLA v1.0, art. 2 et 4). Pour un gros colis, délai maximal de 15 jours ouvrés, quels que soient la distance et le pays (art. 3). Prise en charge le lundi 14/12/2026 à 10:00 (heure de Paris), au plus tard à 17 h 00 : datée du jour même (art. 5). Le délai court à compter du jour suivant la prise en charge, en jours ouvrés (du lundi au vendredi, hors jours fériés) : date limite de présentation le mercredi 06/01/2027, même si le destinataire est absent (art. 5).",
+        "human_validation": null,
+        "hypotheses": [
+          "HYP-008"
+        ],
+        "inputs": {
+          "declared": {
+            "height_cm": 30,
+            "length_cm": 50,
+            "width_cm": 40
+          },
+          "delivery_country": "FR",
+          "distance_km": 446.6,
+          "measured": {
+            "height_cm": 30,
+            "length_cm": 50,
+            "width_cm": 40
+          },
+          "parcel_id": "DEMO-LEA-0001",
+          "pickup_at_local": "2026-12-14T10:00:00+01:00",
+          "pickup_at_naive": false,
+          "pickup_at_utc": "2026-12-14T09:00:00+00:00",
+          "pickup_country": "FR",
+          "suspensions": []
+        },
+        "outcome": {
+          "after_cutoff": false,
+          "base_deadline": "2027-01-06",
+          "category": "big",
+          "cumulative_cm": 120.0,
+          "deadline": "2027-01-06",
+          "declared_category": "big",
+          "deemed_pickup_date": "2026-12-14",
+          "dimension_source": "measured",
+          "missing": [],
+          "provisional": false,
+          "reasons": [],
+          "requalified": false,
+          "route": "national",
+          "service_code": "big_national",
+          "status": "computed",
+          "status_label": "date limite calculée",
+          "suspended_working_days": 0
+        },
+        "policy_version": "contract-rules-2026-12-15.v1",
+        "registry": null,
+        "related_decisions": [],
+        "requirements": [
+          "FR-002",
+          "FR-003"
+        ],
+        "requires_human": false,
+        "rule": "r4t_rules.deadline",
+        "thresholds": {
+          "long_distance_min_km": 200,
+          "pickup_cutoff_local_time": "17:00:00",
+          "small_parcel_max_cumulative_cm": 100,
+          "timezone": "Europe/Paris",
+          "working_days": 15,
+          "working_weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      },
+      "human_validation": null,
+      "inputs_sha256": "b67110b1d21529c9181abf256a4abf059759159cfbfe6889bf21c2bb5f5e4437",
+      "proposed_by": null,
+      "recorded_at": "2026-12-14T10:00:07+01:00",
+      "requires_human": false,
+      "result": {
+        "category": "big",
+        "deadline": "2027-01-06",
+        "deemed_pickup_date": "2026-12-14",
+        "service_code": "big_national",
+        "working_days": 15
+      },
+      "route": "automatic",
+      "step": 1,
+      "subject": "DEMO-LEA-0001",
+      "threshold": {
+        "long_distance_min_km": 200,
+        "pickup_cutoff_local_time": "17:00:00",
+        "small_parcel_max_cumulative_cm": 100,
+        "timezone": "Europe/Paris",
+        "working_days": 15,
+        "working_weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "version": "contract-rules-2026-12-15.v1"
+    },
+    {
+      "confidence": null,
+      "decider": "rule",
+      "decision_record_id": "JD-2.1",
+      "decision_ref": "DEC-003",
+      "engine": "tools/scenario_lea.py:assign_tour",
+      "engine_record": {
+        "assigned": [
+          {
+            "deadline": "2026-12-21",
+            "parcel_id": "DEMO-TRS-0002",
+            "volume_m3": 0.006,
+            "weight_kg": 2
+          },
+          {
+            "deadline": "2027-01-06",
+            "parcel_id": "DEMO-LEA-0001",
+            "volume_m3": 0.06,
+            "weight_kg": 9
+          },
+          {
+            "deadline": "2027-01-07",
+            "parcel_id": "DEMO-TRS-0003",
+            "volume_m3": 0.24,
+            "weight_kg": 35
+          },
+          {
+            "deadline": "2027-01-08",
+            "parcel_id": "DEMO-TRS-0004",
+            "volume_m3": 0.96,
+            "weight_kg": 180
+          }
+        ],
+        "feasible": true,
+        "flagged": [
+          {
+            "deadline": "2027-01-08",
+            "message": "Ne peut pas entrer dans le camion : signalé au superviseur au lieu d'être affecté.",
+            "parcel_id": "DEMO-TRS-0005",
+            "reason": "exceeds_vehicle",
+            "volume_m3": 1.32,
+            "weight_kg": 1100
+          }
+        ],
+        "load_kg": 226.0,
+        "load_m3": 1.266,
+        "payload_kg": 1040,
+        "tour_id": "TOUR-TRS-LYO-20261217",
+        "volume_m3": 3.65
+      },
+      "human_validation": {
+        "approved": true,
+        "at": "2026-12-16T16:05:00+01:00",
+        "on": "EV-2.1",
+        "role": "superviseur du dépôt de Tours"
+      },
+      "inputs_sha256": "f1e5993580dd2dde911697e651f9ff9766e7136e2009d977a3517b79c1a342c7",
+      "proposed_by": "Affectation déterministe du scénario (par date limite, puis premier colis qui rentre) : ce n'est pas l'optimiseur réel des tournées.",
+      "recorded_at": "2026-12-16T16:05:01+01:00",
+      "requires_human": true,
+      "result": {
+        "assignment": {
+          "assigned": [
+            {
+              "deadline": "2026-12-21",
+              "parcel_id": "DEMO-TRS-0002",
+              "volume_m3": 0.006,
+              "weight_kg": 2
+            },
+            {
+              "deadline": "2027-01-06",
+              "parcel_id": "DEMO-LEA-0001",
+              "volume_m3": 0.06,
+              "weight_kg": 9
+            },
+            {
+              "deadline": "2027-01-07",
+              "parcel_id": "DEMO-TRS-0003",
+              "volume_m3": 0.24,
+              "weight_kg": 35
+            },
+            {
+              "deadline": "2027-01-08",
+              "parcel_id": "DEMO-TRS-0004",
+              "volume_m3": 0.96,
+              "weight_kg": 180
+            }
+          ],
+          "feasible": true,
+          "flagged": [
+            {
+              "deadline": "2027-01-08",
+              "message": "Ne peut pas entrer dans le camion : signalé au superviseur au lieu d'être affecté.",
+              "parcel_id": "DEMO-TRS-0005",
+              "reason": "exceeds_vehicle",
+              "volume_m3": 1.32,
+              "weight_kg": 1100
+            }
+          ],
+          "load_kg": 226.0,
+          "load_m3": 1.266,
+          "payload_kg": 1040,
+          "volume_m3": 3.65
+        },
+        "departure": "2026-12-17T06:00:00+01:00",
+        "forecast_date": "2026-12-18",
+        "planned_arrival": "2026-12-17T11:00:00+01:00",
+        "service_date": "2026-12-17",
+        "tour_id": "TOUR-TRS-LYO-20261217",
+        "vehicle": {
+          "model": "Renault Master (fiche du client)",
+          "payload_kg": 1040,
+          "source": "AC-022, fiche Renault Master",
+          "vehicle_id": "VAN-TRS-01",
+          "volume_m3": 3.65
+        }
+      },
+      "route": "human_validates",
+      "step": 2,
+      "subject": "TOUR-TRS-LYO-20261217",
+      "threshold": {
+        "payload_kg": 1040,
+        "source": "AC-022, fiche Renault Master",
+        "volume_m3": 3.65
+      },
+      "version": "scenario-lea-tour-assignment.v1"
+    },
+    {
+      "confidence": 0.81,
+      "decider": "model",
+      "decision_record_id": "JD-4.1",
+      "decision_ref": "DEC-004",
+      "engine": "r4t_ai.decisions.qualify_incident",
+      "engine_record": {
+        "answers": {
+          "gravity": {
+            "choice": "high",
+            "confidence": 0.9,
+            "probabilities": {
+              "high": 0.9,
+              "low": 0.01,
+              "medium": 0.08,
+              "unknown": 0.01
+            }
+          },
+          "type": {
+            "choice": "weather",
+            "confidence": 0.88,
+            "probabilities": {
+              "other": 0.02,
+              "road": 0.08,
+              "vehicle": 0.01,
+              "warehouse": 0.01,
+              "weather": 0.88
+            }
+          },
+          "zone": {
+            "choice": "LYO",
+            "confidence": 0.81,
+            "probabilities": {
+              "BOU": 0.06,
+              "ISY": 0.01,
+              "LYO": 0.81,
+              "MRS": 0.02,
+              "PAR": 0.01,
+              "TRS": 0.01,
+              "unknown": 0.08
+            }
+          }
+        },
+        "confidence": 0.81,
+        "decision_id": "rejeu-05c3d8aa39d03ca2d11d79e8",
+        "decision_type": "DEC-004",
+        "gravity": "high",
+        "model": "microsoft-decision-1.1",
+        "policy_version": "2026-12-15.v1",
+        "question_version": "decision-questions.v1",
+        "reasons": [
+          "confidence_below_automatic"
+        ],
+        "requires_human": true,
+        "route": "human_validates",
+        "thresholds": {
+          "automatic": 0.85,
+          "guard_block": 0.3,
+          "human_validates": 0.6
+        },
+        "type": "weather",
+        "zone": "LYO"
+      },
+      "human_validation": {
+        "approved": true,
+        "at": "2026-12-17T07:46:00+01:00",
+        "mode": "human_validates",
+        "on": "EV-4.3",
+        "role": "responsable de la tour de contrôle"
+      },
+      "inputs_sha256": "c0360df3b58e4058edfbc4f724caf15113fdcae14984bc302ae24f39b89ef15c",
+      "proposed_by": null,
+      "recorded_at": "2026-12-17T07:42:03+01:00",
+      "requires_human": true,
+      "result": {
+        "affected_parcels": [
+          "DEMO-TRS-0002",
+          "DEMO-LEA-0001",
+          "DEMO-TRS-0003",
+          "DEMO-TRS-0004"
+        ],
+        "affected_tours": [
+          "TOUR-TRS-LYO-20261217"
+        ],
+        "gravity": "high",
+        "model_call": "aucun (fixture rejouée)",
+        "transport_requests": [
+          {
+            "method": "POST",
+            "questions_sha256": "f9bd09623bf2424e80344072c930afde859824de018117cfa4f3bf0355da1231",
+            "state_sha256": "b773a509780480d44454b65f4ae983c823b798618c64f2132f2216a1b10beadf"
+          }
+        ],
+        "type": "weather",
+        "zone": "LYO"
+      },
+      "route": "human_validates",
+      "step": 4,
+      "subject": "evt-blizzard-lyon-20261217",
+      "threshold": {
+        "automatic": 0.85,
+        "guard_block": 0.3,
+        "human_validates": 0.6
+      },
+      "version": "microsoft-decision-1.1 (réponse fictive enregistrée) ; questions decision-questions.v1 ; politique 2026-12-15.v1"
+    },
+    {
+      "confidence": null,
+      "decider": "human",
+      "decision_record_id": "JD-5.1",
+      "decision_ref": "DEC-005",
+      "engine": "validation humaine (console simulée)",
+      "engine_record": {
+        "decision": {
+          "approved": false,
+          "comment": "Refusée : pas de détour sous le blizzard, la sécurité prime.",
+          "decided_at": "2026-12-17T07:50:00+01:00"
+        },
+        "event": "EV-5.2",
+        "proposal": {
+          "arrival_at_destination": "2026-12-18T16:00:00+01:00",
+          "explanation": "Arrivée estimée à l'entrepôt de Lyon le vendredi 18/12 à 16 h, sans garantie : les routes de délestage ne sont pas déneigées.",
+          "forecast_date": "2026-12-21",
+          "new_tour_id": null,
+          "proposed_at": "2026-12-17T07:48:00+01:00",
+          "summary": "Contourner le secteur fermé par un itinéraire de délestage, sur des routes secondaires non déneigées.",
+          "version": 1
+        }
+      },
+      "human_validation": {
+        "approved": false,
+        "at": "2026-12-17T07:50:00+01:00",
+        "on": "EV-5.1",
+        "proposal_sha256": "e1aaf4a487a8090e7b058380b01f9e10b4d1b7c55e7a406f62255ce6e0d7173c",
+        "proposal_version": 1,
+        "role": "responsable de la tour de contrôle"
+      },
+      "inputs_sha256": "d8beb845efab72efcb4aa4c9cd868433bdfd1a7d957e9e79c8d2313b89e406bb",
+      "proposed_by": "proposition de démonstration (fixture) : ce n'est pas l'optimiseur réel",
+      "recorded_at": "2026-12-17T07:50:00+01:00",
+      "requires_human": true,
+      "result": {
+        "approved": false,
+        "comment": "Refusée : pas de détour sous le blizzard, la sécurité prime.",
+        "forecast_date": "2026-12-21",
+        "proposal_sha256": "e1aaf4a487a8090e7b058380b01f9e10b4d1b7c55e7a406f62255ce6e0d7173c",
+        "proposal_version": 1
+      },
+      "route": "human_validates",
+      "step": 5,
+      "subject": "TOUR-TRS-LYO-20261217",
+      "threshold": "validation humaine obligatoire (DEC-005)",
+      "version": "scenario-lea-replanning.v1"
+    },
+    {
+      "confidence": null,
+      "decider": "human",
+      "decision_record_id": "JD-5.2",
+      "decision_ref": "DEC-005",
+      "engine": "validation humaine (console simulée)",
+      "engine_record": {
+        "decision": {
+          "approved": true,
+          "comment": "Approuvée : colis à l'abri à Bourges. Le colis à risque de dépassement est signalé dans son propre dossier.",
+          "decided_at": "2026-12-17T07:55:00+01:00"
+        },
+        "event": "EV-5.4",
+        "proposal": {
+          "arrival_at_destination": "2026-12-21T09:30:00+01:00",
+          "explanation": "Arrivée à l'entrepôt de Lyon le lundi 21/12 à 9 h 30 ; aucun camion ne reste dans la zone du blizzard.",
+          "forecast_date": "2026-12-22",
+          "new_tour_id": "TOUR-BOU-LYO-20261221",
+          "proposed_at": "2026-12-17T07:52:00+01:00",
+          "summary": "Faire demi-tour vers l'entrepôt de Bourges, y mettre les colis à l'abri, puis repartir par une nouvelle navette le lundi 21/12 à 6 h, à la réouverture annoncée.",
+          "version": 2
+        }
+      },
+      "human_validation": {
+        "approved": true,
+        "at": "2026-12-17T07:55:00+01:00",
+        "on": "EV-5.3",
+        "proposal_sha256": "f49445e8f79ea3912e6be74b3febac4f1c9fd19a9c5eca3093d460927eb9ae1b",
+        "proposal_version": 2,
+        "role": "responsable de la tour de contrôle"
+      },
+      "inputs_sha256": "1e8e567b8819aac83f01b456d035b563cef6a4c3959cec9a61e93598171dfdeb",
+      "proposed_by": "proposition de démonstration (fixture) : ce n'est pas l'optimiseur réel",
+      "recorded_at": "2026-12-17T07:55:00+01:00",
+      "requires_human": true,
+      "result": {
+        "approved": true,
+        "comment": "Approuvée : colis à l'abri à Bourges. Le colis à risque de dépassement est signalé dans son propre dossier.",
+        "forecast_date": "2026-12-22",
+        "proposal_sha256": "f49445e8f79ea3912e6be74b3febac4f1c9fd19a9c5eca3093d460927eb9ae1b",
+        "proposal_version": 2
+      },
+      "route": "human_validates",
+      "step": 5,
+      "subject": "TOUR-TRS-LYO-20261217",
+      "threshold": "validation humaine obligatoire (DEC-005)",
+      "version": "scenario-lea-replanning.v1"
+    },
+    {
+      "confidence": null,
+      "decider": "rule",
+      "decision_record_id": "JD-5.3",
+      "decision_ref": "DEC-001",
+      "engine": "r4t_rules.deadline_risk",
+      "engine_record": {
+        "confidence": null,
+        "contract_refs": [
+          "SLA v1.0 art. 5"
+        ],
+        "decider": "rule",
+        "decision_id": "DEC-001",
+        "explanation": "Date prévisionnelle le mardi 22/12/2026, avant la date limite contractuelle du mercredi 06/01/2027, soit 9 jours ouvrés de marge (FR-013).",
+        "human_validation": null,
+        "hypotheses": [],
+        "inputs": {
+          "client_parcels_last_12_months": null,
+          "deadline": "2027-01-06",
+          "forecast": "2026-12-22",
+          "forecast_on": "2026-12-22",
+          "key_account": false,
+          "parcel_id": "DEMO-LEA-0001",
+          "recipient_kind": "individual",
+          "sender_kind": "individual",
+          "service_code": "big_national",
+          "transport_price_cents": null
+        },
+        "outcome": {
+          "actions": [
+            "Aucune action requise."
+          ],
+          "exposure": null,
+          "gap_calendar_days": -15,
+          "gap_working_days": -9,
+          "proposed_decision": "no_action",
+          "reasons": [],
+          "status": "on_time",
+          "status_label": "dans les temps"
+        },
+        "policy_version": "contract-rules-2026-12-15.v1",
+        "registry": null,
+        "related_decisions": [],
+        "requirements": [
+          "FR-013"
+        ],
+        "requires_human": false,
+        "rule": "r4t_rules.deadline_risk",
+        "thresholds": {
+          "timezone": "Europe/Paris",
+          "working_weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      },
+      "human_validation": null,
+      "inputs_sha256": "10888f17b16868628f763582147aff9c42a6cb0f2920e4d5b8304d5dcf11f074",
+      "proposed_by": null,
+      "recorded_at": "2026-12-17T07:55:05+01:00",
+      "requires_human": false,
+      "result": {
+        "deadline": "2027-01-06",
+        "forecast": "2026-12-22",
+        "gap_working_days": -9,
+        "proposed_decision": "no_action",
+        "status": "on_time"
+      },
+      "route": "automatic",
+      "step": 5,
+      "subject": "DEMO-LEA-0001",
+      "threshold": {
+        "timezone": "Europe/Paris",
+        "working_weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "version": "contract-rules-2026-12-15.v1"
+    },
+    {
+      "confidence": null,
+      "decider": "rule",
+      "decision_record_id": "JD-6.1",
+      "decision_ref": "DEC-010",
+      "engine": "r4t_notify",
+      "engine_record": {
+        "actor": "service:r4t-notify",
+        "audience": "recipient",
+        "channel": null,
+        "decider": "rule",
+        "deployment": "r4t-notify:simulated-channel",
+        "event_id": "7f1ea1c2cc389e8cf4326c0566e22161",
+        "human_validation": null,
+        "idempotency_key": null,
+        "input_sha256": "0a361e7b65e4ed22e885608ac53df910daf0da240db9bfd1c5e9dd58428312cf",
+        "inputs": {
+          "after": "2026-12-17",
+          "candidate_dates": [
+            "2026-12-23",
+            "2026-12-24",
+            "2026-12-28"
+          ],
+          "city": "Lyon",
+          "option_kinds": [
+            "new_date",
+            "relay_point"
+          ],
+          "outcome": null
+        },
+        "message_id": null,
+        "metadata": {
+          "decision_id": "DEC-010",
+          "route": "options_proposed",
+          "thresholds": {
+            "minimum_options": 2,
+            "proposed_dates": 3,
+            "relay_points_per_offer": 2
+          }
+        },
+        "operation": "notifications.options",
+        "outcome": "options_proposed",
+        "output": {
+          "access_instructions_requested": false,
+          "expires_at": "2026-12-19T06:56:00+00:00",
+          "offer_id": "551009ef051328040db7d5e1c3aa703a",
+          "options": [
+            "date-2026-12-23",
+            "date-2026-12-24",
+            "date-2026-12-28",
+            "relay-RP-LYO-01",
+            "relay-RP-LYO-02"
+          ]
+        },
+        "output_sha256": "9d079e7dbcb600fcfb244c1ff68ef86b341d1b96bff5872a5c90031d8f8da681",
+        "parcel_id": "DEMO-LEA-0001",
+        "policy_version": "notifications-2026-12-16.v1",
+        "reasons": [
+          "recipient_chooses"
+        ],
+        "recorded_at": "2026-12-17T06:56:00+00:00",
+        "simulated": true,
+        "summary": {
+          "blocked": false,
+          "requires_human": false
+        },
+        "templates_version": "notification-templates-2026-12-16.v1",
+        "trigger": {
+          "event_id": "route-approved-f49445e8f79ea391",
+          "kind": "forecast_change"
+        }
+      },
+      "human_validation": null,
+      "inputs_sha256": "0a361e7b65e4ed22e885608ac53df910daf0da240db9bfd1c5e9dd58428312cf",
+      "proposed_by": null,
+      "recorded_at": "2026-12-17T06:56:00+00:00",
+      "requires_human": false,
+      "result": {
+        "audience": "recipient",
+        "channel": null,
+        "message_id": null,
+        "outcome": "options_proposed",
+        "reasons": [
+          "recipient_chooses"
+        ]
+      },
+      "route": "automatic",
+      "step": 6,
+      "subject": "DEMO-LEA-0001",
+      "threshold": {
+        "minimum_options": 2,
+        "proposed_dates": 3,
+        "relay_points_per_offer": 2
+      },
+      "version": "notifications-2026-12-16.v1 ; notification-templates-2026-12-16.v1"
+    },
+    {
+      "confidence": null,
+      "decider": "rule",
+      "decision_record_id": "JD-6.2",
+      "decision_ref": "DEC-011",
+      "engine": "r4t_notify",
+      "engine_record": {
+        "actor": "service:r4t-notify",
+        "audience": "recipient",
+        "channel": "email-simulated",
+        "decider": "rule",
+        "deployment": "r4t-notify:simulated-channel",
+        "event_id": "50e1f8592f6657038d20c00201151030",
+        "human_validation": {
+          "approved": true,
+          "decision_ref": "replanification-v2-f49445e8f79e",
+          "incident_id": "evt-blizzard-lyon-20261217",
+          "validated_by": "responsable de la tour de contrôle"
+        },
+        "idempotency_key": "734828971f260cec09d28081a95988e29b0071914321fec6edc6ac5ea46daeb5",
+        "input_sha256": "26e35fbf5463ff8a9a64a43508452077747b7041f40a31020a1fb4302944ef0f",
+        "inputs": {
+          "contact": "l***@example.invalid",
+          "contact_kind": "email",
+          "decision_ref": "replanification-v2-f49445e8f79e",
+          "incident_id": "evt-blizzard-lyon-20261217",
+          "kind": "forecast_change.recipient",
+          "new_date": "2026-12-22",
+          "previous_date": "2026-12-18",
+          "reason": "meteo"
+        },
+        "message_id": "2b027bb074cbc8103e7112cc550d32af",
+        "metadata": {
+          "decision_id": "DEC-011",
+          "route": "notify",
+          "thresholds": {}
+        },
+        "operation": "notifications.notification",
+        "outcome": "notify",
+        "output": {
+          "message_id": "2b027bb074cbc8103e7112cc550d32af",
+          "offer_id": "551009ef051328040db7d5e1c3aa703a"
+        },
+        "output_sha256": "7fa0b51d66b0a14c51786af9337079b313fec35d29c1705312219ea9330c52ca",
+        "parcel_id": "DEMO-LEA-0001",
+        "policy_version": "notifications-2026-12-16.v1",
+        "reasons": [
+          "forecast_date_changed"
+        ],
+        "recorded_at": "2026-12-17T06:56:00+00:00",
+        "simulated": true,
+        "summary": {
+          "blocked": false,
+          "requires_human": false
+        },
+        "templates_version": "notification-templates-2026-12-16.v1",
+        "trigger": {
+          "event_id": "route-approved-f49445e8f79ea391",
+          "kind": "forecast_change"
+        }
+      },
+      "human_validation": {
+        "approved": true,
+        "decision_ref": "replanification-v2-f49445e8f79e",
+        "incident_id": "evt-blizzard-lyon-20261217",
+        "validated_by": "responsable de la tour de contrôle"
+      },
+      "inputs_sha256": "26e35fbf5463ff8a9a64a43508452077747b7041f40a31020a1fb4302944ef0f",
+      "proposed_by": null,
+      "recorded_at": "2026-12-17T06:56:00+00:00",
+      "requires_human": false,
+      "result": {
+        "audience": "recipient",
+        "channel": "email-simulated",
+        "message_id": "2b027bb074cbc8103e7112cc550d32af",
+        "outcome": "notify",
+        "reasons": [
+          "forecast_date_changed"
+        ]
+      },
+      "route": "automatic",
+      "step": 6,
+      "subject": "DEMO-LEA-0001",
+      "threshold": {},
+      "version": "notifications-2026-12-16.v1 ; notification-templates-2026-12-16.v1"
+    },
+    {
+      "confidence": null,
+      "decider": "rule",
+      "decision_record_id": "JD-6.3",
+      "decision_ref": "DEC-011",
+      "engine": "r4t_notify",
+      "engine_record": {
+        "actor": "service:r4t-notify",
+        "audience": "sender",
+        "channel": "email-simulated",
+        "decider": "rule",
+        "deployment": "r4t-notify:simulated-channel",
+        "event_id": "1579930c4a3b56c71cb87514e3b4f6b4",
+        "human_validation": {
+          "approved": true,
+          "decision_ref": "replanification-v2-f49445e8f79e",
+          "incident_id": "evt-blizzard-lyon-20261217",
+          "validated_by": "responsable de la tour de contrôle"
+        },
+        "idempotency_key": "7911b71b1b1f9cc8da5c38b572a32b94e9207334bb513f7592d2de5694d4aecf",
+        "input_sha256": "09b6053b9dcbb32448170281b6dfbd1f4a245b9b0e710743058ad065ae141379",
+        "inputs": {
+          "contact": "j***@example.invalid",
+          "contact_kind": "email",
+          "decision_ref": "replanification-v2-f49445e8f79e",
+          "incident_id": "evt-blizzard-lyon-20261217",
+          "kind": "forecast_change.sender",
+          "new_date": "2026-12-22",
+          "previous_date": "2026-12-18",
+          "reason": "meteo"
+        },
+        "message_id": "a712c660b6bdec9724b4d2da753898c3",
+        "metadata": {
+          "decision_id": "DEC-011",
+          "route": "notify",
+          "thresholds": {}
+        },
+        "operation": "notifications.notification",
+        "outcome": "notify",
+        "output": {
+          "message_id": "a712c660b6bdec9724b4d2da753898c3",
+          "offer_id": null
+        },
+        "output_sha256": "1fb5ec6f01724a8221b629f009a1e6c1aa2121d5956c93de8926427b93326c22",
+        "parcel_id": "DEMO-LEA-0001",
+        "policy_version": "notifications-2026-12-16.v1",
+        "reasons": [
+          "forecast_date_changed"
+        ],
+        "recorded_at": "2026-12-17T06:56:00+00:00",
+        "simulated": true,
+        "summary": {
+          "blocked": false,
+          "requires_human": false
+        },
+        "templates_version": "notification-templates-2026-12-16.v1",
+        "trigger": {
+          "event_id": "route-approved-f49445e8f79ea391",
+          "kind": "forecast_change"
+        }
+      },
+      "human_validation": {
+        "approved": true,
+        "decision_ref": "replanification-v2-f49445e8f79e",
+        "incident_id": "evt-blizzard-lyon-20261217",
+        "validated_by": "responsable de la tour de contrôle"
+      },
+      "inputs_sha256": "09b6053b9dcbb32448170281b6dfbd1f4a245b9b0e710743058ad065ae141379",
+      "proposed_by": null,
+      "recorded_at": "2026-12-17T06:56:00+00:00",
+      "requires_human": false,
+      "result": {
+        "audience": "sender",
+        "channel": "email-simulated",
+        "message_id": "a712c660b6bdec9724b4d2da753898c3",
+        "outcome": "notify",
+        "reasons": [
+          "forecast_date_changed"
+        ]
+      },
+      "route": "automatic",
+      "step": 6,
+      "subject": "DEMO-LEA-0001",
+      "threshold": {},
+      "version": "notifications-2026-12-16.v1 ; notification-templates-2026-12-16.v1"
+    },
+    {
+      "confidence": null,
+      "decider": "rule",
+      "decision_record_id": "JD-6.4",
+      "decision_ref": "DEC-010",
+      "engine": "r4t_notify",
+      "engine_record": {
+        "actor": "service:r4t-notify",
+        "audience": "recipient",
+        "channel": null,
+        "decider": "rule",
+        "deployment": "r4t-notify:simulated-channel",
+        "event_id": "9d93dd72fac3a063535b32f2e2e97d86",
+        "human_validation": null,
+        "idempotency_key": null,
+        "input_sha256": "60ac764aa94fe9240c47c67bd9d92e07d52ba6479eed49738475e5aa5d3910ec",
+        "inputs": {
+          "access_instructions_provided": false,
+          "offer_id": "551009ef051328040db7d5e1c3aa703a",
+          "option_id": "relay-RP-LYO-01"
+        },
+        "message_id": null,
+        "metadata": {
+          "decision_id": "DEC-010",
+          "route": "choice_recorded",
+          "thresholds": {}
+        },
+        "operation": "notifications.choice",
+        "outcome": "choice_recorded",
+        "output": {
+          "accepted": true,
+          "code": "recorded",
+          "date": null,
+          "kind": "relay_point",
+          "option_id": "relay-RP-LYO-01",
+          "relay_point_id": "RP-LYO-01"
+        },
+        "output_sha256": "1fd1a216d01d7bc599beba6dc96983e1d1e78d231ebd861dcfedf014c9afaaf0",
+        "parcel_id": "DEMO-LEA-0001",
+        "policy_version": "notifications-2026-12-16.v1",
+        "reasons": [
+          "recorded"
+        ],
+        "recorded_at": "2026-12-17T18:42:00+00:00",
+        "simulated": true,
+        "summary": {
+          "blocked": false,
+          "requires_human": false
+        },
+        "templates_version": "notification-templates-2026-12-16.v1",
+        "trigger": {
+          "event_id": "choice-551009ef051328040db7d5e1c3aa703a",
+          "kind": "choice"
+        }
+      },
+      "human_validation": null,
+      "inputs_sha256": "60ac764aa94fe9240c47c67bd9d92e07d52ba6479eed49738475e5aa5d3910ec",
+      "proposed_by": null,
+      "recorded_at": "2026-12-17T18:42:00+00:00",
+      "requires_human": false,
+      "result": {
+        "audience": "recipient",
+        "channel": null,
+        "message_id": null,
+        "outcome": "choice_recorded",
+        "reasons": [
+          "recorded"
+        ]
+      },
+      "route": "automatic",
+      "step": 6,
+      "subject": "DEMO-LEA-0001",
+      "threshold": {},
+      "version": "notifications-2026-12-16.v1 ; notification-templates-2026-12-16.v1"
+    },
+    {
+      "confidence": null,
+      "decider": "rule",
+      "decision_record_id": "JD-6.5",
+      "decision_ref": "DEC-011",
+      "engine": "r4t_notify",
+      "engine_record": {
+        "actor": "service:r4t-notify",
+        "audience": "recipient",
+        "channel": "email-simulated",
+        "decider": "rule",
+        "deployment": "r4t-notify:simulated-channel",
+        "event_id": "1d02040da2ddc33a011984e6a19c2f2e",
+        "human_validation": null,
+        "idempotency_key": "b6fc69ec0949e1b7a25fc1ec8cc9417697c64b10a20cf85b3dec0e838f0a480a",
+        "input_sha256": "3e9e569e27396216b82a5215eed47c710b26c283ab3f7541cbda5c06dead0ee0",
+        "inputs": {
+          "code": "recorded",
+          "contact": "l***@example.invalid",
+          "contact_kind": "email",
+          "kind": "choice.recipient",
+          "offer_id": "551009ef051328040db7d5e1c3aa703a",
+          "option_id": "relay-RP-LYO-01"
+        },
+        "message_id": "c4a51dcc68821129d0d14cede5407dcf",
+        "metadata": {
+          "decision_id": "DEC-011",
+          "route": "notify",
+          "thresholds": {}
+        },
+        "operation": "notifications.notification",
+        "outcome": "notify",
+        "output": {
+          "message_id": "c4a51dcc68821129d0d14cede5407dcf",
+          "offer_id": null
+        },
+        "output_sha256": "d2cd65baf78e134b5a758098d808022ff9a645a0ca260931765c30c97bcd369f",
+        "parcel_id": "DEMO-LEA-0001",
+        "policy_version": "notifications-2026-12-16.v1",
+        "reasons": [
+          "choice_recorded"
+        ],
+        "recorded_at": "2026-12-17T18:42:00+00:00",
+        "simulated": true,
+        "summary": {
+          "blocked": false,
+          "requires_human": false
+        },
+        "templates_version": "notification-templates-2026-12-16.v1",
+        "trigger": {
+          "event_id": "choice-551009ef051328040db7d5e1c3aa703a",
+          "kind": "choice"
+        }
+      },
+      "human_validation": null,
+      "inputs_sha256": "3e9e569e27396216b82a5215eed47c710b26c283ab3f7541cbda5c06dead0ee0",
+      "proposed_by": null,
+      "recorded_at": "2026-12-17T18:42:00+00:00",
+      "requires_human": false,
+      "result": {
+        "audience": "recipient",
+        "channel": "email-simulated",
+        "message_id": "c4a51dcc68821129d0d14cede5407dcf",
+        "outcome": "notify",
+        "reasons": [
+          "choice_recorded"
+        ]
+      },
+      "route": "automatic",
+      "step": 6,
+      "subject": "DEMO-LEA-0001",
+      "threshold": {},
+      "version": "notifications-2026-12-16.v1 ; notification-templates-2026-12-16.v1"
+    },
+    {
+      "confidence": null,
+      "decider": "rule",
+      "decision_record_id": "JD-6.6",
+      "decision_ref": "DEC-011",
+      "engine": "r4t_notify",
+      "engine_record": {
+        "actor": "service:r4t-notify",
+        "audience": "sender",
+        "channel": "email-simulated",
+        "decider": "rule",
+        "deployment": "r4t-notify:simulated-channel",
+        "event_id": "9790b7fb6389525b195aea83f193aaf5",
+        "human_validation": null,
+        "idempotency_key": "1198dae93e11160c3e3e84d40acfb221772a852f12cc3cca37a68d9d956b4c33",
+        "input_sha256": "9ae80007688aba7a91194fdf3df58fe33e9c52dbab30494cb257c48b1b3d601d",
+        "inputs": {
+          "code": "recorded",
+          "contact": "j***@example.invalid",
+          "contact_kind": "email",
+          "kind": "choice.sender",
+          "offer_id": "551009ef051328040db7d5e1c3aa703a",
+          "option_id": "relay-RP-LYO-01"
+        },
+        "message_id": "edf1bae409e2f0d340b74ebbc2852ca3",
+        "metadata": {
+          "decision_id": "DEC-011",
+          "route": "notify",
+          "thresholds": {}
+        },
+        "operation": "notifications.notification",
+        "outcome": "notify",
+        "output": {
+          "message_id": "edf1bae409e2f0d340b74ebbc2852ca3",
+          "offer_id": null
+        },
+        "output_sha256": "f87cfaf9e27c494f0bf67da0232a87475830d833ac7af3e73d69fe3526457a1b",
+        "parcel_id": "DEMO-LEA-0001",
+        "policy_version": "notifications-2026-12-16.v1",
+        "reasons": [
+          "choice_recorded"
+        ],
+        "recorded_at": "2026-12-17T18:42:00+00:00",
+        "simulated": true,
+        "summary": {
+          "blocked": false,
+          "requires_human": false
+        },
+        "templates_version": "notification-templates-2026-12-16.v1",
+        "trigger": {
+          "event_id": "choice-551009ef051328040db7d5e1c3aa703a",
+          "kind": "choice"
+        }
+      },
+      "human_validation": null,
+      "inputs_sha256": "9ae80007688aba7a91194fdf3df58fe33e9c52dbab30494cb257c48b1b3d601d",
+      "proposed_by": null,
+      "recorded_at": "2026-12-17T18:42:00+00:00",
+      "requires_human": false,
+      "result": {
+        "audience": "sender",
+        "channel": "email-simulated",
+        "message_id": "edf1bae409e2f0d340b74ebbc2852ca3",
+        "outcome": "notify",
+        "reasons": [
+          "choice_recorded"
+        ]
+      },
+      "route": "automatic",
+      "step": 6,
+      "subject": "DEMO-LEA-0001",
+      "threshold": {},
+      "version": "notifications-2026-12-16.v1 ; notification-templates-2026-12-16.v1"
+    },
+    {
+      "confidence": null,
+      "decider": "rule",
+      "decision_record_id": "JD-6.7",
+      "decision_ref": "DEC-011",
+      "engine": "r4t_notify",
+      "engine_record": {
+        "actor": "service:r4t-notify",
+        "audience": "relay_point",
+        "channel": "email-simulated",
+        "decider": "rule",
+        "deployment": "r4t-notify:simulated-channel",
+        "event_id": "ecddfe9dfa869acdb52df11ff704e2fb",
+        "human_validation": null,
+        "idempotency_key": "00b565bd5e54a53ced6bb5f148a11e884b166616a8eda0801eea82ce3c3698f2",
+        "input_sha256": "37155c404fe01772c6b620cf9dd57c8b18644651798d2356918db66c681ffd73",
+        "inputs": {
+          "code": "recorded",
+          "contact": "r***@example.invalid",
+          "contact_kind": "email",
+          "kind": "choice.relay_point",
+          "offer_id": "551009ef051328040db7d5e1c3aa703a",
+          "option_id": "relay-RP-LYO-01",
+          "relay_point_id": "RP-LYO-01"
+        },
+        "message_id": "6a7175cc6dfd2f141d9151673d507d01",
+        "metadata": {
+          "decision_id": "DEC-011",
+          "route": "notify",
+          "thresholds": {}
+        },
+        "operation": "notifications.notification",
+        "outcome": "notify",
+        "output": {
+          "message_id": "6a7175cc6dfd2f141d9151673d507d01",
+          "offer_id": null
+        },
+        "output_sha256": "1345fa1090bc9897e7aa6ed922c75c388579871acb9cec403ed6353138ebb585",
+        "parcel_id": "DEMO-LEA-0001",
+        "policy_version": "notifications-2026-12-16.v1",
+        "reasons": [
+          "parcel_entrusted_to_relay_point"
+        ],
+        "recorded_at": "2026-12-17T18:42:00+00:00",
+        "simulated": true,
+        "summary": {
+          "blocked": false,
+          "requires_human": false
+        },
+        "templates_version": "notification-templates-2026-12-16.v1",
+        "trigger": {
+          "event_id": "choice-551009ef051328040db7d5e1c3aa703a",
+          "kind": "choice"
+        }
+      },
+      "human_validation": null,
+      "inputs_sha256": "37155c404fe01772c6b620cf9dd57c8b18644651798d2356918db66c681ffd73",
+      "proposed_by": null,
+      "recorded_at": "2026-12-17T18:42:00+00:00",
+      "requires_human": false,
+      "result": {
+        "audience": "relay_point",
+        "channel": "email-simulated",
+        "message_id": "6a7175cc6dfd2f141d9151673d507d01",
+        "outcome": "notify",
+        "reasons": [
+          "parcel_entrusted_to_relay_point"
+        ]
+      },
+      "route": "automatic",
+      "step": 6,
+      "subject": "DEMO-LEA-0001",
+      "threshold": {},
+      "version": "notifications-2026-12-16.v1 ; notification-templates-2026-12-16.v1"
+    },
+    {
+      "confidence": 0.91,
+      "decider": "model",
+      "decision_record_id": "JD-7.1",
+      "decision_ref": "DEC-007",
+      "engine": "r4t_ai.decisions.guard_reply",
+      "engine_record": {
+        "allowed": false,
+        "answers": {
+          "contradiction": {
+            "choice": "not_detected",
+            "confidence": 0.95,
+            "probabilities": {
+              "detected": 0.05,
+              "not_detected": 0.95
+            }
+          },
+          "fraud_accusation": {
+            "choice": "not_detected",
+            "confidence": 0.99,
+            "probabilities": {
+              "detected": 0.01,
+              "not_detected": 0.99
+            }
+          },
+          "refund_promise": {
+            "choice": "detected",
+            "confidence": 0.91,
+            "probabilities": {
+              "detected": 0.91,
+              "not_detected": 0.09
+            }
+          },
+          "unsupported_claim": {
+            "choice": "not_detected",
+            "confidence": 0.88,
+            "probabilities": {
+              "detected": 0.12,
+              "not_detected": 0.88
+            }
+          }
+        },
+        "blocked": true,
+        "confidence": 0.91,
+        "decision_id": "rejeu-48713220841ea7e488c4b496",
+        "decision_type": "DEC-007",
+        "model": "microsoft-decision-1.1",
+        "policy_version": "2026-12-15.v1",
+        "question_version": "decision-questions.v1",
+        "reasons": [
+          "refund_promise"
+        ],
+        "requires_human": true,
+        "risks": {
+          "contradiction": 0.05,
+          "fraud_accusation": 0.01,
+          "refund_promise": 0.91,
+          "unsupported_claim": 0.12
+        },
+        "route": "human_review",
+        "thresholds": {
+          "automatic": 0.85,
+          "guard_block": 0.3,
+          "human_validates": 0.6
+        }
+      },
+      "human_validation": null,
+      "inputs_sha256": "8aae66898a785d208bc27fb079ef585bdde5dd7da01e72f941076d4892a3c8cf",
+      "proposed_by": null,
+      "recorded_at": "2026-12-17T12:30:04+01:00",
+      "requires_human": true,
+      "result": {
+        "allowed": false,
+        "blocked": true,
+        "draft": "Bonjour, votre colis DEMO-LEA-0001 est retardé par le blizzard. S'il n'arrive pas avant Noël, nous vous rembourserons les frais de port.",
+        "model_call": "aucun (fixture rejouée)",
+        "reasons": [
+          "refund_promise"
+        ],
+        "risks": {
+          "contradiction": 0.05,
+          "fraud_accusation": 0.01,
+          "refund_promise": 0.91,
+          "unsupported_claim": 0.12
+        },
+        "sent": false
+      },
+      "route": "human_review",
+      "step": 7,
+      "subject": "DEMO-LEA-0001",
+      "threshold": {
+        "guard_block": 0.3
+      },
+      "version": "microsoft-decision-1.1 (réponse fictive enregistrée) ; questions decision-questions.v1 ; politique 2026-12-15.v1"
+    },
+    {
+      "confidence": null,
+      "decider": "rule",
+      "decision_record_id": "JD-8.1",
+      "decision_ref": "DEC-001",
+      "engine": "r4t_rules.sla_status",
+      "engine_record": {
+        "confidence": null,
+        "decider": "rule",
+        "decision_id": "DEC-001",
+        "human_validation": null,
+        "inputs": {
+          "deadline": "2027-01-06",
+          "first_presentation": "2026-12-22T14:10:00+01:00",
+          "parcel_id": "DEMO-LEA-0001"
+        },
+        "outcome": {
+          "sla_status": "met"
+        },
+        "policy_version": "contract-rules-2026-12-15.v1",
+        "requires_human": false,
+        "rule": "r4t_rules.sla_status",
+        "thresholds": {
+          "timezone": "Europe/Paris"
+        }
+      },
+      "human_validation": null,
+      "inputs_sha256": "2fa6a1d05b3fc3e06c8b2bbf416cc4a974e938fbe1cae58eb0ce5de70d59b075",
+      "proposed_by": null,
+      "recorded_at": "2026-12-22T17:45:03+01:00",
+      "requires_human": false,
+      "result": {
+        "before_recipient_expectation": true,
+        "deadline": "2027-01-06",
+        "presented_on": "2026-12-22",
+        "sla_status": "met"
+      },
+      "route": "automatic",
+      "step": 8,
+      "subject": "DEMO-LEA-0001",
+      "threshold": {
+        "timezone": "Europe/Paris"
+      },
+      "version": "contract-rules-2026-12-15.v1"
+    }
+  ],
+  "events": [
+    {
+      "actor_role": "agent de quai, entrepôt de Tours",
+      "details": {
+        "distance_km": 446.6,
+        "distance_source": "Azure Maps, itinéraire le plus court en voiture, de Tours à Lyon (fait du projet)",
+        "flow": "C2C",
+        "label": "R4T-DEMO-LEA-0001",
+        "measured_cm": [
+          50,
+          40,
+          30
+        ],
+        "weight_kg": 9
+      },
+      "event_id": "EV-1.1",
+      "simulated": true,
+      "source": "scan de l'étiquette et mesure sur un terminal fictif (TRS-QUAI-03)",
+      "step": 1,
+      "type": "parcel.picked_up",
+      "what": {
+        "parcel_id": "DEMO-LEA-0001"
+      },
+      "when": {
+        "event_time": "2026-12-14T10:00:00+01:00",
+        "recorded_time": "2026-12-14T10:00:07+01:00"
+      },
+      "where": "Entrepôt Tours, comptoir d'expédition",
+      "why": {
+        "biz_step": "prise_en_charge",
+        "disposition": "sous_garde"
+      }
+    },
+    {
+      "actor_role": "planification des tournées (affectation de démonstration)",
+      "details": {
+        "note": "Affectation déterministe du scénario (par date limite, puis premier colis qui rentre) : ce n'est pas l'optimiseur réel des tournées."
+      },
+      "event_id": "EV-2.1",
+      "simulated": true,
+      "source": "scenario-lea-tour-assignment.v1",
+      "step": 2,
+      "type": "tour.proposed",
+      "what": {
+        "parcel_ids": [
+          "DEMO-TRS-0002",
+          "DEMO-LEA-0001",
+          "DEMO-TRS-0003",
+          "DEMO-TRS-0004"
+        ],
+        "tour_id": "TOUR-TRS-LYO-20261217"
+      },
+      "when": {
+        "event_time": "2026-12-16T16:00:00+01:00",
+        "recorded_time": "2026-12-16T16:00:02+01:00"
+      },
+      "where": "Entrepôt Tours",
+      "why": {
+        "biz_step": "planification",
+        "disposition": "proposee"
+      }
+    },
+    {
+      "actor_role": "superviseur du dépôt de Tours",
+      "details": {
+        "forecast_date": "2026-12-18",
+        "validates": "EV-2.1"
+      },
+      "event_id": "EV-2.2",
+      "simulated": true,
+      "source": "console du superviseur (simulée)",
+      "step": 2,
+      "type": "tour.validated",
+      "what": {
+        "tour_id": "TOUR-TRS-LYO-20261217"
+      },
+      "when": {
+        "event_time": "2026-12-16T16:05:00+01:00",
+        "recorded_time": "2026-12-16T16:05:01+01:00"
+      },
+      "where": "Entrepôt Tours",
+      "why": {
+        "biz_step": "planification",
+        "disposition": "validee"
+      }
+    },
+    {
+      "actor_role": "navette (véhicule)",
+      "details": {},
+      "event_id": "EV-3.1",
+      "simulated": true,
+      "source": "simulateur de flotte (positions simulées)",
+      "step": 3,
+      "type": "tour.departed",
+      "what": {
+        "parcel_ids": [
+          "DEMO-TRS-0002",
+          "DEMO-LEA-0001",
+          "DEMO-TRS-0003",
+          "DEMO-TRS-0004"
+        ],
+        "tour_id": "TOUR-TRS-LYO-20261217",
+        "vehicle_id": "VAN-TRS-01"
+      },
+      "when": {
+        "event_time": "2026-12-17T06:00:00+01:00",
+        "recorded_time": "2026-12-17T06:00:03+01:00"
+      },
+      "where": "Entrepôt Tours",
+      "why": {
+        "biz_step": "depart",
+        "disposition": "en_transit"
+      }
+    },
+    {
+      "actor_role": "collecteur d'imprévus (service)",
+      "details": {
+        "description": "Blizzard : route fermée secteur Lyon. Réouverture annoncée le lundi 21 décembre au matin.",
+        "ingestion_log": [
+          {
+            "api_event_id": "evt-blizzard-lyon-20261217",
+            "outcome": "stored",
+            "payload_sha256": "2f77598b70b070feda0a80ae276e45b63f5832b1eb0e4e85916225271b9aed38",
+            "polled_at": "2026-12-17T07:42:00+01:00"
+          },
+          {
+            "api_event_id": "evt-blizzard-lyon-20261217",
+            "outcome": "duplicate_ignored",
+            "payload_sha256": "2f77598b70b070feda0a80ae276e45b63f5832b1eb0e4e85916225271b9aed38",
+            "polled_at": "2026-12-17T07:44:00+01:00"
+          }
+        ],
+        "name": "Blizzard"
+      },
+      "event_id": "EV-4.1",
+      "simulated": true,
+      "source": "API d'imprévus des coachs (réponse rejouée, fixture)",
+      "step": 4,
+      "type": "incident.received",
+      "what": {
+        "incident_id": "evt-blizzard-lyon-20261217"
+      },
+      "when": {
+        "event_time": "2026-12-17T07:40:00+01:00",
+        "recorded_time": "2026-12-17T07:42:00+01:00"
+      },
+      "where": "API d'imprévus des coachs",
+      "why": {
+        "biz_step": "reception_imprevu",
+        "disposition": "enregistre"
+      }
+    },
+    {
+      "actor_role": "agent de qualification (modèle de décision, réponse enregistrée)",
+      "details": {
+        "confidence": 0.81,
+        "gravity": "high",
+        "route": "human_validates",
+        "type": "weather",
+        "zone": "LYO"
+      },
+      "event_id": "EV-4.2",
+      "simulated": true,
+      "source": "r4t_ai.decisions (rejeu)",
+      "step": 4,
+      "type": "incident.qualified",
+      "what": {
+        "incident_id": "evt-blizzard-lyon-20261217"
+      },
+      "when": {
+        "event_time": "2026-12-17T07:42:03+01:00",
+        "recorded_time": "2026-12-17T07:42:03+01:00"
+      },
+      "where": "tour de contrôle",
+      "why": {
+        "biz_step": "qualification",
+        "disposition": "proposee"
+      }
+    },
+    {
+      "actor_role": "responsable de la tour de contrôle",
+      "details": {},
+      "event_id": "EV-4.3",
+      "simulated": true,
+      "source": "console de la tour de contrôle (simulée)",
+      "step": 4,
+      "type": "incident.qualification_validated",
+      "what": {
+        "incident_id": "evt-blizzard-lyon-20261217"
+      },
+      "when": {
+        "event_time": "2026-12-17T07:46:00+01:00",
+        "recorded_time": "2026-12-17T07:46:01+01:00"
+      },
+      "where": "tour de contrôle",
+      "why": {
+        "biz_step": "qualification",
+        "disposition": "validee"
+      }
+    },
+    {
+      "actor_role": "optimiseur de démonstration et agent qui explique",
+      "details": {
+        "arrival_at_destination": "2026-12-18T16:00:00+01:00",
+        "explanation": "Arrivée estimée à l'entrepôt de Lyon le vendredi 18/12 à 16 h, sans garantie : les routes de délestage ne sont pas déneigées.",
+        "forecast_date": "2026-12-21",
+        "new_tour_id": null,
+        "proposal_sha256": "e1aaf4a487a8090e7b058380b01f9e10b4d1b7c55e7a406f62255ce6e0d7173c",
+        "proposed_at": "2026-12-17T07:48:00+01:00",
+        "summary": "Contourner le secteur fermé par un itinéraire de délestage, sur des routes secondaires non déneigées.",
+        "version": 1
+      },
+      "event_id": "EV-5.1",
+      "simulated": true,
+      "source": "proposition de démonstration (fixture) : ce n'est pas l'optimiseur réel",
+      "step": 5,
+      "type": "replanning.proposed",
+      "what": {
+        "proposal_version": 1,
+        "tour_id": "TOUR-TRS-LYO-20261217"
+      },
+      "when": {
+        "event_time": "2026-12-17T07:48:00+01:00",
+        "recorded_time": "2026-12-17T07:48:00+01:00"
+      },
+      "where": "tour de contrôle",
+      "why": {
+        "biz_step": "replanification",
+        "disposition": "proposee"
+      }
+    },
+    {
+      "actor_role": "responsable de la tour de contrôle",
+      "details": {
+        "comment": "Refusée : pas de détour sous le blizzard, la sécurité prime.",
+        "proposal_sha256": "e1aaf4a487a8090e7b058380b01f9e10b4d1b7c55e7a406f62255ce6e0d7173c"
+      },
+      "event_id": "EV-5.2",
+      "simulated": true,
+      "source": "console de la tour de contrôle (simulée)",
+      "step": 5,
+      "type": "replanning.refused",
+      "what": {
+        "proposal_version": 1,
+        "tour_id": "TOUR-TRS-LYO-20261217"
+      },
+      "when": {
+        "event_time": "2026-12-17T07:50:00+01:00",
+        "recorded_time": "2026-12-17T07:50:00+01:00"
+      },
+      "where": "tour de contrôle",
+      "why": {
+        "biz_step": "replanification",
+        "disposition": "refusee"
+      }
+    },
+    {
+      "actor_role": "optimiseur de démonstration et agent qui explique",
+      "details": {
+        "arrival_at_destination": "2026-12-21T09:30:00+01:00",
+        "explanation": "Arrivée à l'entrepôt de Lyon le lundi 21/12 à 9 h 30 ; aucun camion ne reste dans la zone du blizzard.",
+        "forecast_date": "2026-12-22",
+        "new_tour_id": "TOUR-BOU-LYO-20261221",
+        "proposal_sha256": "f49445e8f79ea3912e6be74b3febac4f1c9fd19a9c5eca3093d460927eb9ae1b",
+        "proposed_at": "2026-12-17T07:52:00+01:00",
+        "summary": "Faire demi-tour vers l'entrepôt de Bourges, y mettre les colis à l'abri, puis repartir par une nouvelle navette le lundi 21/12 à 6 h, à la réouverture annoncée.",
+        "version": 2
+      },
+      "event_id": "EV-5.3",
+      "simulated": true,
+      "source": "proposition de démonstration (fixture) : ce n'est pas l'optimiseur réel",
+      "step": 5,
+      "type": "replanning.proposed",
+      "what": {
+        "proposal_version": 2,
+        "tour_id": "TOUR-TRS-LYO-20261217"
+      },
+      "when": {
+        "event_time": "2026-12-17T07:52:00+01:00",
+        "recorded_time": "2026-12-17T07:52:00+01:00"
+      },
+      "where": "tour de contrôle",
+      "why": {
+        "biz_step": "replanification",
+        "disposition": "proposee"
+      }
+    },
+    {
+      "actor_role": "responsable de la tour de contrôle",
+      "details": {
+        "comment": "Approuvée : colis à l'abri à Bourges. Le colis à risque de dépassement est signalé dans son propre dossier.",
+        "proposal_sha256": "f49445e8f79ea3912e6be74b3febac4f1c9fd19a9c5eca3093d460927eb9ae1b"
+      },
+      "event_id": "EV-5.4",
+      "simulated": true,
+      "source": "console de la tour de contrôle (simulée)",
+      "step": 5,
+      "type": "replanning.approved",
+      "what": {
+        "proposal_version": 2,
+        "tour_id": "TOUR-TRS-LYO-20261217"
+      },
+      "when": {
+        "event_time": "2026-12-17T07:55:00+01:00",
+        "recorded_time": "2026-12-17T07:55:00+01:00"
+      },
+      "where": "tour de contrôle",
+      "why": {
+        "biz_step": "replanification",
+        "disposition": "approuvee"
+      }
+    },
+    {
+      "actor_role": "service de tournées",
+      "details": {
+        "new_forecast": "2026-12-22",
+        "new_tour_capacity": {
+          "feasible": true,
+          "load_kg": 226.0,
+          "load_m3": 1.266
+        },
+        "previous_forecast": "2026-12-18",
+        "proposal_sha256": "f49445e8f79ea3912e6be74b3febac4f1c9fd19a9c5eca3093d460927eb9ae1b",
+        "proposal_version": 2
+      },
+      "event_id": "EV-5.5",
+      "simulated": true,
+      "source": "service de tournées (simulé)",
+      "step": 5,
+      "type": "replanning.applied",
+      "what": {
+        "new_tour_id": "TOUR-BOU-LYO-20261221",
+        "parcel_ids": [
+          "DEMO-TRS-0002",
+          "DEMO-LEA-0001",
+          "DEMO-TRS-0003",
+          "DEMO-TRS-0004"
+        ],
+        "tour_id": "TOUR-TRS-LYO-20261217"
+      },
+      "when": {
+        "event_time": "2026-12-17T07:55:05+01:00",
+        "recorded_time": "2026-12-17T07:55:05+01:00"
+      },
+      "where": "tour de contrôle",
+      "why": {
+        "biz_step": "replanification",
+        "disposition": "appliquee"
+      }
+    },
+    {
+      "actor_role": "agent de quai, entrepôt de Bourges",
+      "details": {},
+      "event_id": "EV-5.6",
+      "simulated": true,
+      "source": "scan d'entrée au quai (simulé)",
+      "step": 5,
+      "type": "parcel.secured_at_warehouse",
+      "what": {
+        "parcel_ids": [
+          "DEMO-TRS-0002",
+          "DEMO-LEA-0001",
+          "DEMO-TRS-0003",
+          "DEMO-TRS-0004"
+        ],
+        "tour_id": "TOUR-TRS-LYO-20261217"
+      },
+      "when": {
+        "event_time": "2026-12-17T08:30:00+01:00",
+        "recorded_time": "2026-12-17T08:31:10+01:00"
+      },
+      "where": "Entrepôt Bourges, quai d'accueil",
+      "why": {
+        "biz_step": "mise_a_l_abri",
+        "disposition": "en_attente_de_navette"
+      }
+    },
+    {
+      "actor_role": "service de notification (règle)",
+      "details": {
+        "message_refs": [
+          "MS-6.1",
+          "MS-6.2"
+        ],
+        "offer_id": "551009ef051328040db7d5e1c3aa703a",
+        "redelivery_duplicates": 2
+      },
+      "event_id": "EV-6.1",
+      "simulated": true,
+      "source": "r4t_notify.SimulatedChannel (aucun envoi réel)",
+      "step": 6,
+      "type": "notification.sent",
+      "what": {
+        "parcel_id": "DEMO-LEA-0001"
+      },
+      "when": {
+        "event_time": "2026-12-17T07:56:00+01:00",
+        "recorded_time": "2026-12-17T07:56:00+01:00"
+      },
+      "where": "canal simulé",
+      "why": {
+        "biz_step": "information_des_parties",
+        "disposition": "simule"
+      }
+    },
+    {
+      "actor_role": "destinataire (Léa, personnage fictif)",
+      "details": {
+        "message_refs": [
+          "MS-6.3",
+          "MS-6.4",
+          "MS-6.5"
+        ],
+        "offer_id": "551009ef051328040db7d5e1c3aa703a",
+        "option_id": "relay-RP-LYO-01",
+        "relay_point": {
+          "address": "1 rue des relais fictifs, 69001 Lyon",
+          "city": "Lyon",
+          "fictitious": true,
+          "id": "RP-LYO-01",
+          "name": "Relais fictif Lyon 1",
+          "opening_hours": "du lundi au samedi, de 9 h à 19 h"
+        }
+      },
+      "event_id": "EV-6.2",
+      "simulated": true,
+      "source": "choix fait depuis la page de suivi simulée",
+      "step": 6,
+      "type": "recipient.choice_recorded",
+      "what": {
+        "parcel_id": "DEMO-LEA-0001"
+      },
+      "when": {
+        "event_time": "2026-12-17T19:42:00+01:00",
+        "recorded_time": "2026-12-17T19:42:01+01:00"
+      },
+      "where": "page de suivi simulée",
+      "why": {
+        "biz_step": "choix_du_destinataire",
+        "disposition": "choix_enregistre"
+      }
+    },
+    {
+      "actor_role": "expéditrice (Jeanne, personnage fictif)",
+      "details": {
+        "text": "Bonjour, le cadeau de Noël de ma petite-fille arrivera-t-il à temps avec cette neige ? Sinon, je veux être remboursée."
+      },
+      "event_id": "EV-7.1",
+      "simulated": true,
+      "source": "message fictif (fixture)",
+      "step": 7,
+      "type": "support.message_received",
+      "what": {
+        "parcel_id": "DEMO-LEA-0001"
+      },
+      "when": {
+        "event_time": "2026-12-17T12:30:00+01:00",
+        "recorded_time": "2026-12-17T12:30:01+01:00"
+      },
+      "where": "boîte du support (simulée)",
+      "why": {
+        "biz_step": "support",
+        "disposition": "a_traiter"
+      }
+    },
+    {
+      "actor_role": "garde DEC-007",
+      "details": {
+        "draft_origin": "brouillon fictif d'un agent du support, rédigé pour la répétition",
+        "sent": false
+      },
+      "event_id": "EV-7.2",
+      "simulated": true,
+      "source": "r4t_ai.decisions.guard_reply (rejeu)",
+      "step": 7,
+      "type": "support.reply_blocked",
+      "what": {
+        "parcel_id": "DEMO-LEA-0001"
+      },
+      "when": {
+        "event_time": "2026-12-17T12:30:04+01:00",
+        "recorded_time": "2026-12-17T12:30:04+01:00"
+      },
+      "where": "support",
+      "why": {
+        "biz_step": "garde_avant_envoi",
+        "disposition": "revue_humaine"
+      }
+    },
+    {
+      "actor_role": "navette (véhicule)",
+      "details": {},
+      "event_id": "EV-8.1",
+      "simulated": true,
+      "source": "simulateur de flotte (positions simulées)",
+      "step": 8,
+      "type": "tour.departed",
+      "what": {
+        "parcel_ids": [
+          "DEMO-TRS-0002",
+          "DEMO-LEA-0001",
+          "DEMO-TRS-0003",
+          "DEMO-TRS-0004"
+        ],
+        "tour_id": "TOUR-BOU-LYO-20261221",
+        "vehicle_id": "VAN-TRS-01"
+      },
+      "when": {
+        "event_time": "2026-12-21T06:00:00+01:00",
+        "recorded_time": "2026-12-21T06:00:04+01:00"
+      },
+      "where": "Entrepôt Bourges",
+      "why": {
+        "biz_step": "depart",
+        "disposition": "en_transit"
+      }
+    },
+    {
+      "actor_role": "agent de quai, entrepôt de Lyon",
+      "details": {},
+      "event_id": "EV-8.2",
+      "simulated": true,
+      "source": "scan d'arrivée au quai (simulé)",
+      "step": 8,
+      "type": "parcel.arrived_at_warehouse",
+      "what": {
+        "parcel_ids": [
+          "DEMO-TRS-0002",
+          "DEMO-LEA-0001",
+          "DEMO-TRS-0003",
+          "DEMO-TRS-0004"
+        ],
+        "tour_id": "TOUR-BOU-LYO-20261221"
+      },
+      "when": {
+        "event_time": "2026-12-21T09:30:00+01:00",
+        "recorded_time": "2026-12-21T09:31:12+01:00"
+      },
+      "where": "Entrepôt Lyon, quai d'arrivée",
+      "why": {
+        "biz_step": "arrivee",
+        "disposition": "au_depot"
+      }
+    },
+    {
+      "actor_role": "livreur du dernier kilomètre (rôle, sans nom)",
+      "details": {
+        "first_presentation": true,
+        "relay_point_id": "RP-LYO-01"
+      },
+      "event_id": "EV-8.3",
+      "simulated": true,
+      "source": "application du livreur (simulée)",
+      "step": 8,
+      "type": "parcel.handed_to_relay_point",
+      "what": {
+        "parcel_id": "DEMO-LEA-0001"
+      },
+      "when": {
+        "event_time": "2026-12-22T14:10:00+01:00",
+        "recorded_time": "2026-12-22T14:10:09+01:00"
+      },
+      "where": "Relais fictif Lyon 1",
+      "why": {
+        "biz_step": "livraison",
+        "disposition": "en_point_relais"
+      }
+    },
+    {
+      "actor_role": "point relais fictif, lors de la remise à la destinataire",
+      "details": {},
+      "event_id": "EV-8.4",
+      "simulated": true,
+      "source": "terminal du point relais (simulé)",
+      "step": 8,
+      "type": "parcel.collected_by_recipient",
+      "what": {
+        "parcel_id": "DEMO-LEA-0001"
+      },
+      "when": {
+        "event_time": "2026-12-22T17:45:00+01:00",
+        "recorded_time": "2026-12-22T17:45:03+01:00"
+      },
+      "where": "Relais fictif Lyon 1",
+      "why": {
+        "biz_step": "remise",
+        "disposition": "livre"
+      }
+    },
+    {
+      "actor_role": "service du dossier de preuve",
+      "details": {
+        "seal_sha256": "1f93519ed872d620698fa43b8efa2ced75dc932e0c964d302f449790c495d9de"
+      },
+      "event_id": "EV-8.5",
+      "simulated": true,
+      "source": "tools/scenario_lea.py",
+      "step": 8,
+      "type": "dossier.closed",
+      "what": {
+        "parcel_id": "DEMO-LEA-0001"
+      },
+      "when": {
+        "event_time": "2026-12-22T17:46:00+01:00",
+        "recorded_time": "2026-12-22T17:46:00+01:00"
+      },
+      "where": "dossier de preuve",
+      "why": {
+        "biz_step": "cloture",
+        "disposition": "clos"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "address_masked": "l***@example.invalid",
+      "audience": "recipient",
+      "body": "Bonjour,\n\nLa date de livraison de votre colis DEMO-LEA-0001 change.\nNouvelle date prévue : mardi 22 décembre 2026.\nDate annoncée auparavant : vendredi 18 décembre 2026.\nMotif : conditions météorologiques difficiles.\n\nSi cette date ne vous convient pas, choisissez une autre option avant le samedi 19 décembre 2026 à 7 h 56 :\nOption 1 : livraison le mercredi 23 décembre 2026.\nOption 2 : livraison le jeudi 24 décembre 2026.\nOption 3 : livraison le lundi 28 décembre 2026.\nOption 4 : retrait au point relais « Relais fictif Lyon 1 », 1 rue des relais fictifs, 69001 Lyon. Horaires : du lundi au samedi, de 9 h à 19 h.\nOption 5 : retrait au point relais « Relais fictif Lyon 2 », 2 rue des relais fictifs, 69001 Lyon. Horaires : du mardi au samedi, de 10 h à 20 h.\nPour choisir, indiquez le numéro de l'option depuis votre page de suivi.\nSans réponse de votre part, la nouvelle date prévue est maintenue.\n\nMessage simulé : aucun envoi réel. Démonstration R4T Colis Express, données fictives.",
+      "channel": "email-simulated",
+      "created_at": "2026-12-17T06:56:00+00:00",
+      "idempotency_key": "734828971f260cec09d28081a95988e29b0071914321fec6edc6ac5ea46daeb5",
+      "kind": "forecast_change.recipient",
+      "mailbox_sha256": "d1731893089f198d7a5e1937abe8a390589b1d10b3ae858960b9aed2ebe10a2d",
+      "message_id": "2b027bb074cbc8103e7112cc550d32af",
+      "message_ref": "MS-6.1",
+      "offer_id": "551009ef051328040db7d5e1c3aa703a",
+      "options": [
+        {
+          "date": "2026-12-23",
+          "kind": "new_date",
+          "label": "livraison le mercredi 23 décembre 2026",
+          "number": 1,
+          "option_id": "date-2026-12-23",
+          "relay_point": null,
+          "relay_point_id": null
+        },
+        {
+          "date": "2026-12-24",
+          "kind": "new_date",
+          "label": "livraison le jeudi 24 décembre 2026",
+          "number": 2,
+          "option_id": "date-2026-12-24",
+          "relay_point": null,
+          "relay_point_id": null
+        },
+        {
+          "date": "2026-12-28",
+          "kind": "new_date",
+          "label": "livraison le lundi 28 décembre 2026",
+          "number": 3,
+          "option_id": "date-2026-12-28",
+          "relay_point": null,
+          "relay_point_id": null
+        },
+        {
+          "date": null,
+          "kind": "relay_point",
+          "label": "retrait au point relais « Relais fictif Lyon 1 », 1 rue des relais fictifs, 69001 Lyon",
+          "number": 4,
+          "option_id": "relay-RP-LYO-01",
+          "relay_point": {
+            "address": "1 rue des relais fictifs, 69001 Lyon",
+            "city": "Lyon",
+            "fictitious": true,
+            "id": "RP-LYO-01",
+            "name": "Relais fictif Lyon 1",
+            "opening_hours": "du lundi au samedi, de 9 h à 19 h"
+          },
+          "relay_point_id": "RP-LYO-01"
+        },
+        {
+          "date": null,
+          "kind": "relay_point",
+          "label": "retrait au point relais « Relais fictif Lyon 2 », 2 rue des relais fictifs, 69001 Lyon",
+          "number": 5,
+          "option_id": "relay-RP-LYO-02",
+          "relay_point": {
+            "address": "2 rue des relais fictifs, 69001 Lyon",
+            "city": "Lyon",
+            "fictitious": true,
+            "id": "RP-LYO-02",
+            "name": "Relais fictif Lyon 2",
+            "opening_hours": "du mardi au samedi, de 10 h à 20 h"
+          },
+          "relay_point_id": "RP-LYO-02"
+        }
+      ],
+      "parcel_id": "DEMO-LEA-0001",
+      "policy_version": "notifications-2026-12-16.v1",
+      "simulated": true,
+      "step": 6,
+      "subject": "Votre colis DEMO-LEA-0001 : nouvelle date de livraison",
+      "templates_version": "notification-templates-2026-12-16.v1",
+      "trigger_event_id": "route-approved-f49445e8f79ea391"
+    },
+    {
+      "address_masked": "j***@example.invalid",
+      "audience": "sender",
+      "body": "Bonjour,\n\nLe colis DEMO-LEA-0001 que vous nous avez confié sera présenté au destinataire le mardi 22 décembre 2026.\nDate annoncée auparavant : vendredi 18 décembre 2026.\nMotif : conditions météorologiques difficiles.\n\nMessage simulé : aucun envoi réel. Démonstration R4T Colis Express, données fictives.",
+      "channel": "email-simulated",
+      "created_at": "2026-12-17T06:56:00+00:00",
+      "idempotency_key": "7911b71b1b1f9cc8da5c38b572a32b94e9207334bb513f7592d2de5694d4aecf",
+      "kind": "forecast_change.sender",
+      "mailbox_sha256": "3ba5efa44aac62c0d9d6492da0d5b8c62a588bd083b2b5a056d265ace933f968",
+      "message_id": "a712c660b6bdec9724b4d2da753898c3",
+      "message_ref": "MS-6.2",
+      "offer_id": null,
+      "options": [],
+      "parcel_id": "DEMO-LEA-0001",
+      "policy_version": "notifications-2026-12-16.v1",
+      "simulated": true,
+      "step": 6,
+      "subject": "Colis DEMO-LEA-0001 : nouvelle date de livraison",
+      "templates_version": "notification-templates-2026-12-16.v1",
+      "trigger_event_id": "route-approved-f49445e8f79ea391"
+    },
+    {
+      "address_masked": "l***@example.invalid",
+      "audience": "recipient",
+      "body": "Bonjour,\n\nVotre choix est enregistré pour le colis DEMO-LEA-0001 : retrait au point relais « Relais fictif Lyon 1 », 1 rue des relais fictifs, 69001 Lyon. Nous vous préviendrons dès que le colis y sera disponible.\n\nMessage simulé : aucun envoi réel. Démonstration R4T Colis Express, données fictives.",
+      "channel": "email-simulated",
+      "created_at": "2026-12-17T18:42:00+00:00",
+      "idempotency_key": "b6fc69ec0949e1b7a25fc1ec8cc9417697c64b10a20cf85b3dec0e838f0a480a",
+      "kind": "choice.recipient",
+      "mailbox_sha256": "d1731893089f198d7a5e1937abe8a390589b1d10b3ae858960b9aed2ebe10a2d",
+      "message_id": "c4a51dcc68821129d0d14cede5407dcf",
+      "message_ref": "MS-6.3",
+      "offer_id": null,
+      "options": [],
+      "parcel_id": "DEMO-LEA-0001",
+      "policy_version": "notifications-2026-12-16.v1",
+      "simulated": true,
+      "step": 6,
+      "subject": "Votre colis DEMO-LEA-0001 : votre choix est enregistré",
+      "templates_version": "notification-templates-2026-12-16.v1",
+      "trigger_event_id": "choice-551009ef051328040db7d5e1c3aa703a"
+    },
+    {
+      "address_masked": "j***@example.invalid",
+      "audience": "sender",
+      "body": "Bonjour,\n\nLe destinataire du colis DEMO-LEA-0001 a choisi un retrait en point relais.\n\nMessage simulé : aucun envoi réel. Démonstration R4T Colis Express, données fictives.",
+      "channel": "email-simulated",
+      "created_at": "2026-12-17T18:42:00+00:00",
+      "idempotency_key": "1198dae93e11160c3e3e84d40acfb221772a852f12cc3cca37a68d9d956b4c33",
+      "kind": "choice.sender",
+      "mailbox_sha256": "3ba5efa44aac62c0d9d6492da0d5b8c62a588bd083b2b5a056d265ace933f968",
+      "message_id": "edf1bae409e2f0d340b74ebbc2852ca3",
+      "message_ref": "MS-6.4",
+      "offer_id": null,
+      "options": [],
+      "parcel_id": "DEMO-LEA-0001",
+      "policy_version": "notifications-2026-12-16.v1",
+      "simulated": true,
+      "step": 6,
+      "subject": "Colis DEMO-LEA-0001 : le destinataire a choisi sa livraison",
+      "templates_version": "notification-templates-2026-12-16.v1",
+      "trigger_event_id": "choice-551009ef051328040db7d5e1c3aa703a"
+    },
+    {
+      "address_masked": "r***@example.invalid",
+      "audience": "relay_point",
+      "body": "Bonjour,\n\nLe colis DEMO-LEA-0001 sera déposé dans votre point relais « Relais fictif Lyon 1 ».\nLe dépôt vous confirmera sa date d'arrivée.\n\nMessage simulé : aucun envoi réel. Démonstration R4T Colis Express, données fictives.",
+      "channel": "email-simulated",
+      "created_at": "2026-12-17T18:42:00+00:00",
+      "idempotency_key": "00b565bd5e54a53ced6bb5f148a11e884b166616a8eda0801eea82ce3c3698f2",
+      "kind": "choice.relay_point",
+      "mailbox_sha256": "518b9a60c9aca9b53319ad130890a47c36921ddaea60ecf61ede2ba035f9995c",
+      "message_id": "6a7175cc6dfd2f141d9151673d507d01",
+      "message_ref": "MS-6.5",
+      "offer_id": null,
+      "options": [],
+      "parcel_id": "DEMO-LEA-0001",
+      "policy_version": "notifications-2026-12-16.v1",
+      "simulated": true,
+      "step": 6,
+      "subject": "Colis DEMO-LEA-0001 confié à votre point relais",
+      "templates_version": "notification-templates-2026-12-16.v1",
+      "trigger_event_id": "choice-551009ef051328040db7d5e1c3aa703a"
+    }
+  ],
+  "parcel": {
+    "category": "big",
+    "contract_deadline": "2027-01-06",
+    "delivered_on": "2026-12-22",
+    "destination": "Entrepôt Lyon",
+    "distance_km": 446.6,
+    "distance_source": "Azure Maps, itinéraire le plus court en voiture, de Tours à Lyon (fait du projet)",
+    "flow": "C2C",
+    "initial_forecast": "2026-12-18",
+    "label": "R4T-DEMO-LEA-0001",
+    "measured_cm": [
+      50,
+      40,
+      30
+    ],
+    "new_forecast": "2026-12-22",
+    "origin": "Entrepôt Tours",
+    "parcel_id": "DEMO-LEA-0001",
+    "recipient": {
+      "contact": "l***@example.invalid",
+      "display": "Léa, destinataire à Lyon (personnage fictif)",
+      "role": "recipient"
+    },
+    "recipient_expected_date": "2026-12-24",
+    "recipient_expected_source": "récit de la démonstration : Léa attend son cadeau pour Noël",
+    "relay_point": {
+      "address": "1 rue des relais fictifs, 69001 Lyon",
+      "city": "Lyon",
+      "fictitious": true,
+      "id": "RP-LYO-01",
+      "name": "Relais fictif Lyon 1",
+      "opening_hours": "du lundi au samedi, de 9 h à 19 h"
+    },
+    "sender": {
+      "contact": "j***@example.invalid",
+      "display": "Jeanne, expéditrice à Tours (personnage fictif)",
+      "role": "sender"
+    },
+    "service_code": "big_national",
+    "weight_kg": 9
+  },
+  "positions": [
+    {
+      "km": 0.0,
+      "lat": 47.39,
+      "leg": "A",
+      "lon": 0.69,
+      "occurred_at": "2026-12-17T06:00:00+01:00",
+      "position_id": "POS-01",
+      "replay_offset_seconds": 0,
+      "sequence": 1,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 3,
+      "tour_id": "TOUR-TRS-LYO-20261217",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 45.0,
+      "lat": 47.3241,
+      "leg": "A",
+      "lon": 1.2253,
+      "occurred_at": "2026-12-17T06:30:00+01:00",
+      "position_id": "POS-02",
+      "replay_offset_seconds": 30,
+      "sequence": 2,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 3,
+      "tour_id": "TOUR-TRS-LYO-20261217",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 90.0,
+      "lat": 47.2581,
+      "leg": "A",
+      "lon": 1.7607,
+      "occurred_at": "2026-12-17T07:00:00+01:00",
+      "position_id": "POS-03",
+      "replay_offset_seconds": 60,
+      "sequence": 3,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 3,
+      "tour_id": "TOUR-TRS-LYO-20261217",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 135.0,
+      "lat": 47.1451,
+      "leg": "A",
+      "lon": 2.2466,
+      "occurred_at": "2026-12-17T07:30:00+01:00",
+      "position_id": "POS-04",
+      "replay_offset_seconds": 90,
+      "sequence": 4,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 3,
+      "tour_id": "TOUR-TRS-LYO-20261217",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 180.0,
+      "lat": 46.9382,
+      "leg": "A",
+      "lon": 2.6586,
+      "occurred_at": "2026-12-17T08:00:00+01:00",
+      "position_id": "POS-05",
+      "replay_offset_seconds": 120,
+      "sequence": 5,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 3,
+      "tour_id": "TOUR-TRS-LYO-20261217",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 151.5,
+      "lat": 47.08,
+      "leg": "B",
+      "lon": 2.4,
+      "occurred_at": "2026-12-17T08:30:00+01:00",
+      "position_id": "POS-06",
+      "replay_offset_seconds": 150,
+      "sequence": 6,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 5,
+      "tour_id": "TOUR-TRS-LYO-20261217",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 151.5,
+      "lat": 47.08,
+      "leg": "C",
+      "lon": 2.4,
+      "occurred_at": "2026-12-21T06:00:00+01:00",
+      "position_id": "POS-07",
+      "replay_offset_seconds": 180,
+      "sequence": 7,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 8,
+      "tour_id": "TOUR-BOU-LYO-20261221",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 193.7,
+      "lat": 46.87,
+      "leg": "C",
+      "lon": 2.7829,
+      "occurred_at": "2026-12-21T06:30:00+01:00",
+      "position_id": "POS-08",
+      "replay_offset_seconds": 210,
+      "sequence": 8,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 8,
+      "tour_id": "TOUR-BOU-LYO-20261221",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 235.8,
+      "lat": 46.6606,
+      "leg": "C",
+      "lon": 3.1649,
+      "occurred_at": "2026-12-21T07:00:00+01:00",
+      "position_id": "POS-09",
+      "replay_offset_seconds": 240,
+      "sequence": 9,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 8,
+      "tour_id": "TOUR-BOU-LYO-20261221",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 278.0,
+      "lat": 46.4444,
+      "leg": "C",
+      "lon": 3.5053,
+      "occurred_at": "2026-12-21T07:30:00+01:00",
+      "position_id": "POS-10",
+      "replay_offset_seconds": 270,
+      "sequence": 10,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 8,
+      "tour_id": "TOUR-BOU-LYO-20261221",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 320.1,
+      "lat": 46.2242,
+      "leg": "C",
+      "lon": 3.8129,
+      "occurred_at": "2026-12-21T08:00:00+01:00",
+      "position_id": "POS-11",
+      "replay_offset_seconds": 300,
+      "sequence": 11,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 8,
+      "tour_id": "TOUR-BOU-LYO-20261221",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 362.3,
+      "lat": 46.0185,
+      "leg": "C",
+      "lon": 4.129,
+      "occurred_at": "2026-12-21T08:30:00+01:00",
+      "position_id": "POS-12",
+      "replay_offset_seconds": 330,
+      "sequence": 12,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 8,
+      "tour_id": "TOUR-BOU-LYO-20261221",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 404.4,
+      "lat": 45.8894,
+      "leg": "C",
+      "lon": 4.4841,
+      "occurred_at": "2026-12-21T09:00:00+01:00",
+      "position_id": "POS-13",
+      "replay_offset_seconds": 360,
+      "sequence": 13,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 8,
+      "tour_id": "TOUR-BOU-LYO-20261221",
+      "vehicle_id": "VAN-TRS-01"
+    },
+    {
+      "km": 446.6,
+      "lat": 45.76,
+      "leg": "C",
+      "lon": 4.84,
+      "occurred_at": "2026-12-21T09:30:00+01:00",
+      "position_id": "POS-14",
+      "replay_offset_seconds": 390,
+      "sequence": 14,
+      "simulated": true,
+      "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+      "step": 8,
+      "tour_id": "TOUR-BOU-LYO-20261221",
+      "vehicle_id": "VAN-TRS-01"
+    }
+  ],
+  "proofs": [
+    {
+      "about": "EV-1.1",
+      "captured_at": "2026-12-14T10:00:07+01:00",
+      "description": "Empreinte du scan de l'étiquette et de la mesure du colis.",
+      "fixture": false,
+      "kind": "scan_etiquette_et_mesure",
+      "proof_id": "PR-1.1",
+      "sha256": "f6df242ac236d4d31560259f7f46ef19ded409e6ad50cc7845b4a17148f4fea7",
+      "simulated": true,
+      "step": 1
+    },
+    {
+      "about": "EV-2.2",
+      "captured_at": "2026-12-16T16:05:01+01:00",
+      "description": "Empreinte du manifeste validé : véhicule, colis affectés, charge.",
+      "fixture": false,
+      "kind": "manifeste_de_tournee",
+      "proof_id": "PR-2.1",
+      "sha256": "75b6d0c5fa0f24f0b98a65d96a445e5c989c9e41705551be89eb7f98a3530b67",
+      "simulated": true,
+      "step": 2
+    },
+    {
+      "about": "EV-3.1",
+      "captured_at": "2026-12-17T08:00:00+01:00",
+      "description": "Empreinte des 5 positions simulées de l'aller.",
+      "fixture": false,
+      "kind": "trace_positions_simulees",
+      "proof_id": "PR-3.1",
+      "sha256": "18132bc2b9ee6c054813fb136923cadfadde50a3ffa20224e64c40352b9f46cd",
+      "simulated": true,
+      "step": 3
+    },
+    {
+      "about": "EV-4.1",
+      "captured_at": "2026-12-17T07:42:00+01:00",
+      "description": "Empreinte de l'événement reçu de l'API, enregistré une seule fois.",
+      "fixture": true,
+      "kind": "charge_utile_api",
+      "proof_id": "PR-4.1",
+      "sha256": "2f77598b70b070feda0a80ae276e45b63f5832b1eb0e4e85916225271b9aed38",
+      "simulated": true,
+      "step": 4
+    },
+    {
+      "about": "EV-4.1",
+      "captured_at": "2026-12-17T07:42:03+01:00",
+      "description": "Empreinte de la réponse de modèle fictive rejouée (fixture, aucun appel).",
+      "fixture": true,
+      "kind": "reponse_modele_fixture",
+      "proof_id": "PR-4.2",
+      "sha256": "f403c6347240849735cf6ca4955cd172fc74a3a522982de4a4fe37eed1799ef2",
+      "simulated": true,
+      "step": 4
+    },
+    {
+      "about": "EV-5.5",
+      "captured_at": "2026-12-17T07:55:00+01:00",
+      "description": "Empreinte de la version 2 approuvée, la seule appliquée.",
+      "fixture": false,
+      "kind": "proposition_approuvee",
+      "proof_id": "PR-5.1",
+      "sha256": "f49445e8f79ea3912e6be74b3febac4f1c9fd19a9c5eca3093d460927eb9ae1b",
+      "simulated": true,
+      "step": 5
+    },
+    {
+      "about": "EV-5.5",
+      "captured_at": "2026-12-17T08:30:00+01:00",
+      "description": "Empreinte des 1 positions simulées du repli.",
+      "fixture": false,
+      "kind": "trace_positions_simulees",
+      "proof_id": "PR-5.2",
+      "sha256": "9aa37d685850b684c6c007913bfc92fd9bc4dc50ee2d4ae72e86ea470d0e10a7",
+      "simulated": true,
+      "step": 5
+    },
+    {
+      "about": "EV-6.1",
+      "captured_at": "2026-12-17T07:56:00+01:00",
+      "description": "Empreinte des messages simulés (adresses masquées, aucun envoi réel).",
+      "fixture": false,
+      "kind": "boite_simulee",
+      "proof_id": "PR-6.1",
+      "sha256": "cab76536de52c14b04b929804fd23136dc2d2524861df2684a1d5d9b1c04bac5",
+      "simulated": true,
+      "step": 6
+    },
+    {
+      "about": "EV-6.2",
+      "captured_at": "2026-12-17T19:42:01+01:00",
+      "description": "Empreinte de l'enregistrement du choix (DEC-010).",
+      "fixture": false,
+      "kind": "choix_trace",
+      "proof_id": "PR-6.2",
+      "sha256": "0a4317465ae70f63da5081c87f000af8c880961de808483a2802f4637142363e",
+      "simulated": true,
+      "step": 6
+    },
+    {
+      "about": "EV-7.2",
+      "captured_at": "2026-12-17T12:30:04+01:00",
+      "description": "Empreinte du résultat de la garde ; le brouillon n'est jamais envoyé.",
+      "fixture": false,
+      "kind": "resultat_de_garde",
+      "proof_id": "PR-7.1",
+      "sha256": "3a0165c4f633b07188f72bfa5663bbc4ad5046a87c1bd057ce3e45705b9125aa",
+      "simulated": true,
+      "step": 7
+    },
+    {
+      "about": "EV-8.1",
+      "captured_at": "2026-12-21T09:30:00+01:00",
+      "description": "Empreinte des 8 positions simulées de la nouvelle navette.",
+      "fixture": false,
+      "kind": "trace_positions_simulees",
+      "proof_id": "PR-8.1",
+      "sha256": "b22e6e493f6d9fb84d94fb07d5b6caa7c1bafbe601a79223cfb27821b144a1e4",
+      "simulated": true,
+      "step": 8
+    },
+    {
+      "about": "EV-8.3",
+      "captured_at": "2026-12-22T14:10:09+01:00",
+      "description": "Empreinte de la photo fictive de remise (tools/scenario_lea/photo-remise-relais.svg).",
+      "fixture": true,
+      "kind": "photo",
+      "proof_id": "PR-8.2",
+      "sha256": "0339cda7a7bfa4e553d80a8173f439743b752b67c440a62ee5cec3d544b70303",
+      "simulated": true,
+      "step": 8
+    },
+    {
+      "about": "EV-8.4",
+      "captured_at": "2026-12-22T17:45:03+01:00",
+      "description": "Empreinte d'une signature fictive (aucune signature réelle).",
+      "fixture": false,
+      "kind": "signature_fictive",
+      "proof_id": "PR-8.3",
+      "sha256": "68462aa6c2d184bb49e0a49adb5708cc683ab0571117a46e5f186d41d6726708",
+      "simulated": true,
+      "step": 8
+    },
+    {
+      "about": "EV-8.5",
+      "captured_at": "2026-12-22T17:46:00+01:00",
+      "description": "Empreinte de tout le dossier avant clôture (événements, preuves, décisions, messages, positions).",
+      "fixture": false,
+      "kind": "sceau_du_dossier",
+      "proof_id": "PR-8.4",
+      "sha256": "1f93519ed872d620698fa43b8efa2ced75dc932e0c964d302f449790c495d9de",
+      "simulated": true,
+      "step": 8
+    }
+  ],
+  "scenario": {
+    "clock": "figée (toutes les heures viennent de la trace)",
+    "fictitious": true,
+    "forecast_rule": "Hypothèse du scénario : livraison le jour ouvré qui suit l'arrivée à l'entrepôt de Lyon (calendrier du moteur de règles). Le vrai recalcul relève du service de tournées.",
+    "id": "lea-fil-dor",
+    "network": "aucun : ni nuage, ni base de données, ni appel de modèle",
+    "scope": "Répétition au niveau des moteurs ; ce n'est pas encore le fil d'or de bout en bout dans le démonstrateur (AC-028).",
+    "simulated": true,
+    "title": "Le colis de Léa — Opération Blizzard",
+    "version": "scenario-lea-2026-12-16.v1"
+  },
+  "schema": "r4t-dossier-fil-dor.v1",
+  "side_examples": {
+    "address_outside_allowlist": {
+      "decisions": [
+        {
+          "actor": "service:r4t-notify",
+          "audience": "recipient",
+          "channel": null,
+          "decider": "rule",
+          "deployment": "r4t-notify:simulated-channel",
+          "event_id": "b9a16261f18379ef6a3d35ed9a77077c",
+          "human_validation": {
+            "approved": true,
+            "decision_ref": "replanification-v2-f49445e8f79e",
+            "incident_id": "evt-blizzard-lyon-20261217",
+            "validated_by": "responsable de la tour de contrôle"
+          },
+          "idempotency_key": "cb2303eadfba52ab2ec6ec546a248c3de5984aee248e7bce6e954e737541cc8e",
+          "input_sha256": "a95a6dc949fb1b9ccfaa90a2c35ec25d2442eb40eda51c9c9427c50638c2f18f",
+          "inputs": {
+            "contact": "c***@r4tcolisexpress.example.com",
+            "contact_kind": "email",
+            "decision_ref": "replanification-v2-f49445e8f79e",
+            "incident_id": "evt-blizzard-lyon-20261217",
+            "kind": "forecast_change.recipient",
+            "new_date": "2026-12-22",
+            "previous_date": "2026-12-18",
+            "reason": "meteo"
+          },
+          "message_id": null,
+          "metadata": {
+            "decision_id": "DEC-011",
+            "route": "blocked",
+            "thresholds": {}
+          },
+          "operation": "notifications.notification",
+          "outcome": "blocked",
+          "output": {},
+          "output_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "parcel_id": "DEMO-CREERCOLIS-0001",
+          "policy_version": "notifications-2026-12-16.v1",
+          "reasons": [
+            "domain_not_allowlisted"
+          ],
+          "recorded_at": "2026-12-17T06:56:00+00:00",
+          "simulated": true,
+          "summary": {
+            "blocked": true,
+            "requires_human": false
+          },
+          "templates_version": "notification-templates-2026-12-16.v1",
+          "trigger": {
+            "event_id": "route-approved-f49445e8f79ea391",
+            "kind": "forecast_change"
+          }
+        },
+        {
+          "actor": "service:r4t-notify",
+          "audience": "recipient",
+          "channel": null,
+          "decider": "rule",
+          "deployment": "r4t-notify:simulated-channel",
+          "event_id": "3511ec698ec12b463014766ceb7cf7f9",
+          "human_validation": {
+            "approved": true,
+            "decision_ref": "replanification-v2-f49445e8f79e",
+            "incident_id": "evt-blizzard-lyon-20261217",
+            "validated_by": "responsable de la tour de contrôle"
+          },
+          "idempotency_key": "cb2303eadfba52ab2ec6ec546a248c3de5984aee248e7bce6e954e737541cc8e",
+          "input_sha256": "ad1a3239cb5edb7c08485a2ac0b95632b93d3e919e8b73ce9b8de0d4cbb34d74",
+          "inputs": {
+            "decision_ref": "replanification-v2-f49445e8f79e",
+            "incident_id": "evt-blizzard-lyon-20261217",
+            "kind": "forecast_change.recipient",
+            "new_date": "2026-12-22",
+            "previous_date": "2026-12-18",
+            "reason": "meteo"
+          },
+          "message_id": null,
+          "metadata": {
+            "decision_id": "DEC-011",
+            "route": "not_notify",
+            "thresholds": {}
+          },
+          "operation": "notifications.notification",
+          "outcome": "not_notify",
+          "output": {},
+          "output_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "parcel_id": "DEMO-CREERCOLIS-0001",
+          "policy_version": "notifications-2026-12-16.v1",
+          "reasons": [
+            "no_allowlisted_contact"
+          ],
+          "recorded_at": "2026-12-17T06:56:00+00:00",
+          "simulated": true,
+          "summary": {
+            "blocked": false,
+            "requires_human": false
+          },
+          "templates_version": "notification-templates-2026-12-16.v1",
+          "trigger": {
+            "event_id": "route-approved-f49445e8f79ea391",
+            "kind": "forecast_change"
+          }
+        }
+      ],
+      "messages": 0,
+      "note": "Substitut de l'adresse réelle codée en dur par dbo.CreerColis : l'adresse réelle n'est jamais recopiée dans le dépôt (NFR-006). Tout domaine hors de la liste blanche est bloqué de la même façon.",
+      "parcel_id": "DEMO-CREERCOLIS-0001",
+      "purpose": "Un colis créé par dbo.CreerColis porte une adresse réelle de l'entreprise cliente, codée en dur : aucune notification ne doit partir (AC-019)."
+    }
+  },
+  "steps": [
+    {
+      "actor_role": "agent de quai, entrepôt de Tours",
+      "at": "2026-12-14T10:00:00+01:00",
+      "decision": "DEC-001 : gros colis (120 cm), 15 jours ouvrés, date limite mer. 06/01/2027 ; Léa attend le jeu. 24/12/2026",
+      "decision_ids": [
+        "JD-1.1"
+      ],
+      "event_ids": [
+        "EV-1.1"
+      ],
+      "key": "pickup",
+      "message_ids": [],
+      "position_ids": [],
+      "proof": "PR-1.1",
+      "proof_ids": [
+        "PR-1.1"
+      ],
+      "requirements": [
+        "FR-001",
+        "FR-003",
+        "NFR-011",
+        "DEC-001"
+      ],
+      "shows": "Événement de prise en charge à deux horodatages (heure de l'événement, heure d'enregistrement) ; date limite contractuelle calculée par le moteur, comme AC-005 : début janvier, alors que Léa attend le 24 décembre.",
+      "step": 1,
+      "title": "Prise en charge à Tours",
+      "version": "règle contract-rules-2026-12-15.v1"
+    },
+    {
+      "actor_role": "superviseur du dépôt de Tours",
+      "at": "2026-12-16T16:05:00+01:00",
+      "decision": "DEC-003 : navette faisable (226 kg et 1,266 m³, pour 1 040 kg et 3,65 m³), validée ; signalé au superviseur : DEMO-TRS-0005 ; date prévue ven. 18/12/2026",
+      "decision_ids": [
+        "JD-2.1"
+      ],
+      "event_ids": [
+        "EV-2.1",
+        "EV-2.2"
+      ],
+      "key": "tour_planned",
+      "message_ids": [],
+      "position_ids": [],
+      "proof": "PR-2.1",
+      "proof_ids": [
+        "PR-2.1"
+      ],
+      "requirements": [
+        "FR-006",
+        "DEC-003"
+      ],
+      "shows": "Capacité du Renault Master vérifiée (1 040 kg, 3,65 m³), comme AC-022 : chaque colis dans une seule tournée, un colis trop lourd signalé au lieu d'être affecté ; proposition validée par le superviseur.",
+      "step": 2,
+      "title": "Tournée planifiée et validée",
+      "version": "affectation scenario-lea-tour-assignment.v1 (pas l'optimiseur réel)"
+    },
+    {
+      "actor_role": "simulateur de flotte",
+      "at": "2026-12-17T06:00:00+01:00",
+      "decision": "aucune décision : 5 positions marquées simulées, une toutes les 30 s au rejeu",
+      "decision_ids": [],
+      "event_ids": [
+        "EV-3.1"
+      ],
+      "key": "positions",
+      "message_ids": [],
+      "position_ids": [
+        "POS-01",
+        "POS-02",
+        "POS-03",
+        "POS-04",
+        "POS-05"
+      ],
+      "proof": "PR-3.1",
+      "proof_ids": [
+        "PR-3.1"
+      ],
+      "requirements": [
+        "FR-028",
+        "AC-033",
+        "NFR-007"
+      ],
+      "shows": "Positions marquées « simulées », sans nom de chauffeur ; la tournée complète se rejoue à l'identique depuis la trace.",
+      "step": 3,
+      "title": "Départ et positions simulées",
+      "version": "simulateur du scénario (polyligne fixe)"
+    },
+    {
+      "actor_role": "responsable de la tour de contrôle",
+      "at": "2026-12-17T07:40:00+01:00",
+      "decision": "DEC-004 : météo, gravité élevée, zone LYO (Entrepôt Lyon) ; confiance 0,81 : l'agent propose, un humain valide ; reçu 2 fois, enregistré une fois",
+      "decision_ids": [
+        "JD-4.1"
+      ],
+      "event_ids": [
+        "EV-4.1",
+        "EV-4.2",
+        "EV-4.3"
+      ],
+      "key": "incident",
+      "message_ids": [],
+      "position_ids": [],
+      "proof": "PR-4.1",
+      "proof_ids": [
+        "PR-4.1",
+        "PR-4.2"
+      ],
+      "requirements": [
+        "FR-010",
+        "FR-005",
+        "FR-011",
+        "DEC-004"
+      ],
+      "shows": "Le même événement reçu 2 fois n'est enregistré qu'une fois (1 doublon ignoré), comme AC-007 ; la probabilité enregistrée passe par les seuils réels de DEC-004 (0,85 et 0,60).",
+      "step": 4,
+      "title": "Imprévu reçu et qualifié",
+      "version": "microsoft-decision-1.1, réponse fictive ; seuils 0,85 et 0,60"
+    },
+    {
+      "actor_role": "responsable de la tour de contrôle",
+      "at": "2026-12-17T07:55:00+01:00",
+      "decision": "DEC-005 : version 1 refusée, version 2 approuvée ; nouvelle date mar. 22/12/2026 ; FR-013 : dans les temps, 9 jours ouvrés de marge",
+      "decision_ids": [
+        "JD-5.1",
+        "JD-5.2",
+        "JD-5.3"
+      ],
+      "event_ids": [
+        "EV-5.1",
+        "EV-5.2",
+        "EV-5.3",
+        "EV-5.4",
+        "EV-5.5",
+        "EV-5.6"
+      ],
+      "key": "replanning",
+      "message_ids": [],
+      "position_ids": [
+        "POS-06"
+      ],
+      "proof": "PR-5.1",
+      "proof_ids": [
+        "PR-5.1",
+        "PR-5.2"
+      ],
+      "requirements": [
+        "FR-012",
+        "FR-013",
+        "DEC-005"
+      ],
+      "shows": "La replanification n'est appliquée qu'après l'approbation d'une version précise (empreinte) ; la date prévisionnelle est comparée à la date limite, comme AC-024 : 1 colis de la tournée à risque, avec l'écart en jours ouvrés et la décision proposée.",
+      "step": 5,
+      "title": "Replanification approuvée",
+      "version": "proposition scenario-lea-replanning.v1 (pas l'optimiseur réel) ; règle contract-rules-2026-12-15.v1"
+    },
+    {
+      "actor_role": "service de notification (règle), puis Léa",
+      "at": "2026-12-17T07:56:00+01:00",
+      "decision": "DEC-011 : 2 messages simulés (Léa, Jeanne) ; DEC-010 : 5 options, Léa choisit « Relais fictif Lyon 1 » ; adresse hors liste blanche : 0 message",
+      "decision_ids": [
+        "JD-6.1",
+        "JD-6.2",
+        "JD-6.3",
+        "JD-6.4",
+        "JD-6.5",
+        "JD-6.6",
+        "JD-6.7"
+      ],
+      "event_ids": [
+        "EV-6.1",
+        "EV-6.2"
+      ],
+      "key": "notification",
+      "message_ids": [
+        "MS-6.1",
+        "MS-6.2",
+        "MS-6.3",
+        "MS-6.4",
+        "MS-6.5"
+      ],
+      "position_ids": [],
+      "proof": "PR-6.1",
+      "proof_ids": [
+        "PR-6.1",
+        "PR-6.2"
+      ],
+      "requirements": [
+        "FR-016",
+        "FR-009",
+        "FR-022",
+        "AC-009",
+        "AC-019",
+        "AC-023",
+        "NFR-006",
+        "DEC-010",
+        "DEC-011"
+      ],
+      "shows": "Nouvelle date et options par le canal simulé vers lea@example.invalid, avec l'imprévu, la décision et son décideur dans le dossier (partie notification d'AC-009) ; choix du point relais tracé (comme AC-023) ; une adresse hors liste blanche est bloquée (AC-019).",
+      "step": 6,
+      "title": "Léa prévenue, elle choisit un point relais",
+      "version": "notifications-2026-12-16.v1 ; notification-templates-2026-12-16.v1"
+    },
+    {
+      "actor_role": "agent du support (brouillon), garde DEC-007",
+      "at": "2026-12-17T12:30:04+01:00",
+      "decision": "DEC-007 : brouillon promettant un remboursement bloqué (0,91 pour un seuil de 0,30) : revue humaine, rien n'est envoyé",
+      "decision_ids": [
+        "JD-7.1"
+      ],
+      "event_ids": [
+        "EV-7.1",
+        "EV-7.2"
+      ],
+      "key": "guard",
+      "message_ids": [],
+      "position_ids": [],
+      "proof": "PR-7.1",
+      "proof_ids": [
+        "PR-7.1"
+      ],
+      "requirements": [
+        "FR-018",
+        "DEC-007"
+      ],
+      "shows": "L'IA sait dire non : dès 0,30, le brouillon qui promet un remboursement part en revue humaine, comme AC-012 ; la réponse du modèle est une fixture rejouée.",
+      "step": 7,
+      "title": "Promesse de remboursement bloquée",
+      "version": "microsoft-decision-1.1, réponse fictive ; seuil de la garde 0,30"
+    },
+    {
+      "actor_role": "livreur du dernier kilomètre (rôle, sans nom)",
+      "at": "2026-12-22T14:10:00+01:00",
+      "decision": "DEC-001 : SLA respecté (présenté le mar. 22/12/2026, avant la date attendue par Léa) ; dossier clos et scellé",
+      "decision_ids": [
+        "JD-8.1"
+      ],
+      "event_ids": [
+        "EV-8.1",
+        "EV-8.2",
+        "EV-8.3",
+        "EV-8.4",
+        "EV-8.5"
+      ],
+      "key": "delivery",
+      "message_ids": [],
+      "position_ids": [
+        "POS-07",
+        "POS-08",
+        "POS-09",
+        "POS-10",
+        "POS-11",
+        "POS-12",
+        "POS-13",
+        "POS-14"
+      ],
+      "proof": "PR-8.2",
+      "proof_ids": [
+        "PR-8.1",
+        "PR-8.2",
+        "PR-8.3",
+        "PR-8.4"
+      ],
+      "requirements": [
+        "FR-008",
+        "FR-022",
+        "FR-003"
+      ],
+      "shows": "Remise prouvée (photo et signature fictives), délai contractuel respecté, dossier scellé : chaque étape a sa preuve.",
+      "step": 8,
+      "title": "Remise en point relais, dossier clos",
+      "version": "règle contract-rules-2026-12-15.v1"
+    }
+  ],
+  "trace": {
+    "incident_api": {
+      "_comment": "Réponse de l'API d'imprévus des coachs, rejouée telle quelle : le même événement arrive à deux interrogations successives (toutes les 2 minutes, FR-010). Événement fictif rédigé pour la répétition, au format observé (nom, date, description en texte libre, HYP-010).",
+      "deliveries": [
+        {
+          "body": {
+            "events": [
+              {
+                "date": "2026-12-17T07:40:00+01:00",
+                "description": "Blizzard : route fermée secteur Lyon. Réouverture annoncée le lundi 21 décembre au matin.",
+                "id": "evt-blizzard-lyon-20261217",
+                "name": "Blizzard"
+              }
+            ]
+          },
+          "polled_at": "2026-12-17T07:42:00+01:00"
+        },
+        {
+          "body": {
+            "events": [
+              {
+                "date": "2026-12-17T07:40:00+01:00",
+                "description": "Blizzard : route fermée secteur Lyon. Réouverture annoncée le lundi 21 décembre au matin.",
+                "id": "evt-blizzard-lyon-20261217",
+                "name": "Blizzard"
+              }
+            ]
+          },
+          "polled_at": "2026-12-17T07:44:00+01:00"
+        }
+      ],
+      "fixture": true,
+      "source": "API d'imprévus des coachs (réponse rejouée, fixture)"
+    },
+    "model_answers": {
+      "_comment": "Réponses de modèle FICTIVES, rédigées à la main pour la répétition : ce ne sont pas des sorties réelles de Microsoft-Decision-1.1 et aucun modèle n'est appelé. Elles passent par le vrai code de r4t_ai.decisions (validation des distributions, seuils de policy-v1.json) grâce à un transport de rejeu qui ne fait aucun appel réseau.",
+      "fixture": true,
+      "incident_qualification": {
+        "answers": {
+          "gravity": {
+            "choice": "high",
+            "probabilities": {
+              "high": 0.9,
+              "low": 0.01,
+              "medium": 0.08,
+              "unknown": 0.01
+            },
+            "type": "choice"
+          },
+          "type": {
+            "choice": "weather",
+            "probabilities": {
+              "other": 0.02,
+              "road": 0.08,
+              "vehicle": 0.01,
+              "warehouse": 0.01,
+              "weather": 0.88
+            },
+            "type": "choice"
+          },
+          "zone": {
+            "choice": "LYO",
+            "probabilities": {
+              "BOU": 0.06,
+              "ISY": 0.01,
+              "LYO": 0.81,
+              "MRS": 0.02,
+              "PAR": 0.01,
+              "TRS": 0.01,
+              "unknown": 0.08
+            },
+            "type": "choice"
+          }
+        },
+        "decision": "DEC-004"
+      },
+      "model": "microsoft-decision-1.1",
+      "origin": "fixture rédigée pour la répétition, pas une sortie réelle du modèle",
+      "support_reply": {
+        "answers": {
+          "contradiction": {
+            "choice": "not_detected",
+            "probabilities": {
+              "detected": 0.05,
+              "not_detected": 0.95
+            },
+            "type": "choice"
+          },
+          "fraud_accusation": {
+            "choice": "not_detected",
+            "probabilities": {
+              "detected": 0.01,
+              "not_detected": 0.99
+            },
+            "type": "choice"
+          },
+          "refund_promise": {
+            "choice": "detected",
+            "probabilities": {
+              "detected": 0.91,
+              "not_detected": 0.09
+            },
+            "type": "choice"
+          },
+          "unsupported_claim": {
+            "choice": "not_detected",
+            "probabilities": {
+              "detected": 0.12,
+              "not_detected": 0.88
+            },
+            "type": "choice"
+          }
+        },
+        "customer_message": {
+          "from_role": "expéditrice (Jeanne, personnage fictif)",
+          "received_at": "2026-12-17T12:30:00+01:00",
+          "recorded_time": "2026-12-17T12:30:01+01:00",
+          "text": "Bonjour, le cadeau de Noël de ma petite-fille arrivera-t-il à temps avec cette neige ? Sinon, je veux être remboursée."
+        },
+        "decision": "DEC-007",
+        "draft": {
+          "origin": "brouillon fictif d'un agent du support, rédigé pour la répétition",
+          "text": "Bonjour, votre colis DEMO-LEA-0001 est retardé par le blizzard. S'il n'arrive pas avant Noël, nous vous rembourserons les frais de port."
+        },
+        "evaluated_at": "2026-12-17T12:30:04+01:00"
+      }
+    },
+    "photo": {
+      "bytes": 750,
+      "file": "tools/scenario_lea/photo-remise-relais.svg",
+      "fixture": true,
+      "sha256": "0339cda7a7bfa4e553d80a8173f439743b752b67c440a62ee5cec3d544b70303"
+    },
+    "scenario": {
+      "_comment": "Faits fictifs du fil d'or « Le colis de Léa » (Opération Blizzard). Horloge figée, identifiants fixes, aucune donnée réelle (NFR-006) : contacts en @example.invalid, rôles et non personnes, aucun nom de chauffeur (NFR-007). Lu par tools/scenario_lea.py.",
+      "companions": [
+        {
+          "client_parcels_last_12_months": 40,
+          "measured_cm": [
+            30,
+            20,
+            10
+          ],
+          "parcel_id": "DEMO-TRS-0002",
+          "pickup_at": "2026-12-16T09:00:00+01:00",
+          "recipient_kind": "individual",
+          "sender_kind": "business",
+          "weight_kg": 2
+        },
+        {
+          "measured_cm": [
+            80,
+            60,
+            50
+          ],
+          "parcel_id": "DEMO-TRS-0003",
+          "pickup_at": "2026-12-15T11:00:00+01:00",
+          "recipient_kind": "individual",
+          "sender_kind": "individual",
+          "weight_kg": 35
+        },
+        {
+          "measured_cm": [
+            120,
+            80,
+            100
+          ],
+          "parcel_id": "DEMO-TRS-0004",
+          "pickup_at": "2026-12-16T15:30:00+01:00",
+          "recipient_kind": "business",
+          "sender_kind": "business",
+          "weight_kg": 180
+        },
+        {
+          "measured_cm": [
+            120,
+            100,
+            110
+          ],
+          "parcel_id": "DEMO-TRS-0005",
+          "pickup_at": "2026-12-16T15:45:00+01:00",
+          "recipient_kind": "business",
+          "sender_kind": "business",
+          "weight_kg": 1100
+        }
+      ],
+      "delivery": {
+        "arrival": {
+          "event_time": "2026-12-21T09:30:00+01:00",
+          "location": "Entrepôt Lyon, quai d'arrivée",
+          "recorded_time": "2026-12-21T09:31:12+01:00"
+        },
+        "closed_at": "2026-12-22T17:46:00+01:00",
+        "collection": {
+          "actor_role": "point relais fictif, lors de la remise à la destinataire",
+          "event_time": "2026-12-22T17:45:00+01:00",
+          "recorded_time": "2026-12-22T17:45:03+01:00"
+        },
+        "departure": {
+          "event_time": "2026-12-21T06:00:00+01:00",
+          "location": "Entrepôt Bourges",
+          "recorded_time": "2026-12-21T06:00:04+01:00"
+        },
+        "relay_handover": {
+          "actor_role": "livreur du dernier kilomètre (rôle, sans nom)",
+          "event_time": "2026-12-22T14:10:00+01:00",
+          "photo_fixture": "photo-remise-relais.svg",
+          "recorded_time": "2026-12-22T14:10:09+01:00"
+        }
+      },
+      "forecast_rule": "Hypothèse du scénario : livraison le jour ouvré qui suit l'arrivée à l'entrepôt de Lyon (calendrier du moteur de règles). Le vrai recalcul relève du service de tournées.",
+      "incident": {
+        "qualified_at": "2026-12-17T07:42:03+01:00",
+        "validated_at": "2026-12-17T07:46:00+01:00",
+        "validated_recorded_at": "2026-12-17T07:46:01+01:00",
+        "validator_role": "responsable de la tour de contrôle"
+      },
+      "notification": {
+        "choice": {
+          "channel_note": "choix fait depuis la page de suivi simulée",
+          "chosen_at": "2026-12-17T19:42:00+01:00",
+          "option_id": "relay-RP-LYO-01",
+          "recorded_time": "2026-12-17T19:42:01+01:00"
+        },
+        "notified_at": "2026-12-17T07:56:00+01:00",
+        "reason": "meteo",
+        "relay_city": "Lyon"
+      },
+      "parcel": {
+        "declared_cm": [
+          50,
+          40,
+          30
+        ],
+        "delivery_country": "FR",
+        "destination_warehouse": "LYO",
+        "distance_km": 446.6,
+        "distance_source": "Azure Maps, itinéraire le plus court en voiture, de Tours à Lyon (fait du projet)",
+        "flow": "C2C",
+        "label": "R4T-DEMO-LEA-0001",
+        "measured_cm": [
+          50,
+          40,
+          30
+        ],
+        "parcel_id": "DEMO-LEA-0001",
+        "pickup_country": "FR",
+        "recipient": {
+          "display": "Léa, destinataire à Lyon (personnage fictif)",
+          "email": "lea@example.invalid",
+          "expected_date": "2026-12-24",
+          "expected_date_source": "récit de la démonstration : Léa attend son cadeau pour Noël",
+          "kind": "individual"
+        },
+        "sender": {
+          "display": "Jeanne, expéditrice à Tours (personnage fictif)",
+          "email": "jeanne@example.invalid",
+          "kind": "individual"
+        },
+        "weight_kg": 9
+      },
+      "pickup": {
+        "actor_role": "agent de quai, entrepôt de Tours",
+        "event_time": "2026-12-14T10:00:00+01:00",
+        "location": "Entrepôt Tours, comptoir d'expédition",
+        "recorded_time": "2026-12-14T10:00:07+01:00",
+        "source": "scan de l'étiquette et mesure sur un terminal fictif (TRS-QUAI-03)",
+        "warehouse": "TRS"
+      },
+      "replanning": {
+        "applied_at": "2026-12-17T07:55:05+01:00",
+        "decider_role": "responsable de la tour de contrôle",
+        "proposals": [
+          {
+            "arrival_at_destination": "2026-12-18T16:00:00+01:00",
+            "decision": {
+              "approved": false,
+              "comment": "Refusée : pas de détour sous le blizzard, la sécurité prime.",
+              "decided_at": "2026-12-17T07:50:00+01:00"
+            },
+            "explanation": "Arrivée estimée à l'entrepôt de Lyon le vendredi 18/12 à 16 h, sans garantie : les routes de délestage ne sont pas déneigées.",
+            "new_tour_id": null,
+            "proposed_at": "2026-12-17T07:48:00+01:00",
+            "summary": "Contourner le secteur fermé par un itinéraire de délestage, sur des routes secondaires non déneigées.",
+            "version": 1
+          },
+          {
+            "arrival_at_destination": "2026-12-21T09:30:00+01:00",
+            "decision": {
+              "approved": true,
+              "comment": "Approuvée : colis à l'abri à Bourges. Le colis à risque de dépassement est signalé dans son propre dossier.",
+              "decided_at": "2026-12-17T07:55:00+01:00"
+            },
+            "explanation": "Arrivée à l'entrepôt de Lyon le lundi 21/12 à 9 h 30 ; aucun camion ne reste dans la zone du blizzard.",
+            "new_tour_id": "TOUR-BOU-LYO-20261221",
+            "proposed_at": "2026-12-17T07:52:00+01:00",
+            "summary": "Faire demi-tour vers l'entrepôt de Bourges, y mettre les colis à l'abri, puis repartir par une nouvelle navette le lundi 21/12 à 6 h, à la réouverture annoncée.",
+            "version": 2
+          }
+        ],
+        "proposed_by": "proposition de démonstration (fixture) : ce n'est pas l'optimiseur réel",
+        "secured_at_fallback": {
+          "event_time": "2026-12-17T08:30:00+01:00",
+          "location": "Entrepôt Bourges, quai d'accueil",
+          "recorded_time": "2026-12-17T08:31:10+01:00"
+        },
+        "version_label": "scenario-lea-replanning.v1"
+      },
+      "scenario": {
+        "fictitious": true,
+        "id": "lea-fil-dor",
+        "title": "Le colis de Léa — Opération Blizzard",
+        "version": "scenario-lea-2026-12-16.v1"
+      },
+      "side_example": {
+        "parcel_id": "DEMO-CREERCOLIS-0001",
+        "purpose": "Un colis créé par dbo.CreerColis porte une adresse réelle de l'entreprise cliente, codée en dur : aucune notification ne doit partir (AC-019).",
+        "recipient_email": "client@r4tcolisexpress.example.com",
+        "recipient_email_note": "Substitut de l'adresse réelle codée en dur par dbo.CreerColis : l'adresse réelle n'est jamais recopiée dans le dépôt (NFR-006). Tout domaine hors de la liste blanche est bloqué de la même façon."
+      },
+      "telemetry": {
+        "legs": [
+          {
+            "end": "2026-12-17T08:00:00+01:00",
+            "from_km": 0.0,
+            "leg": "A",
+            "phase": "aller vers Lyon, jusqu'à la sortie qui suit la décision",
+            "start": "2026-12-17T06:00:00+01:00",
+            "step": 3,
+            "to_km": 180.0,
+            "tour_id": "TOUR-TRS-LYO-20261217"
+          },
+          {
+            "end": "2026-12-17T08:30:00+01:00",
+            "from_km": 180.0,
+            "leg": "B",
+            "phase": "repli vers l'entrepôt de Bourges (replanification approuvée, version 2)",
+            "start": "2026-12-17T08:00:00+01:00",
+            "step": 5,
+            "to_km": 151.5,
+            "tour_id": "TOUR-TRS-LYO-20261217"
+          },
+          {
+            "end": "2026-12-21T09:30:00+01:00",
+            "from_km": 151.5,
+            "leg": "C",
+            "phase": "nouvelle navette de Bourges à Lyon, à la réouverture annoncée",
+            "start": "2026-12-21T06:00:00+01:00",
+            "step": 8,
+            "to_km": 446.6,
+            "tour_id": "TOUR-BOU-LYO-20261221"
+          }
+        ],
+        "polyline": [
+          {
+            "km": 0.0,
+            "lat": 47.39,
+            "lon": 0.69,
+            "name": "Entrepôt Tours"
+          },
+          {
+            "km": 116.0,
+            "lat": 47.22,
+            "lon": 2.07,
+            "name": "Vierzon"
+          },
+          {
+            "km": 151.5,
+            "lat": 47.08,
+            "lon": 2.4,
+            "name": "Entrepôt Bourges"
+          },
+          {
+            "km": 254.0,
+            "lat": 46.57,
+            "lon": 3.33,
+            "name": "Moulins"
+          },
+          {
+            "km": 355.3,
+            "lat": 46.04,
+            "lon": 4.07,
+            "name": "Roanne"
+          },
+          {
+            "km": 446.6,
+            "lat": 45.76,
+            "lon": 4.84,
+            "name": "Entrepôt Lyon"
+          }
+        ],
+        "polyline_note": "Repères approximatifs, arrondis au centième de degré ; seule la distance totale de 446,6 km vient d'Azure Maps.",
+        "replay_seconds_per_position": 30,
+        "source": "simulateur du scénario : polyligne fixe et simplifiée, vitesse constante par tronçon",
+        "tick_minutes": 30
+      },
+      "tour_plan": {
+        "assignment_note": "Affectation déterministe du scénario (par date limite, puis premier colis qui rentre) : ce n'est pas l'optimiseur réel des tournées.",
+        "assignment_version": "scenario-lea-tour-assignment.v1",
+        "departure": "2026-12-17T06:00:00+01:00",
+        "departure_recorded": "2026-12-17T06:00:03+01:00",
+        "destination": "LYO",
+        "kind": "navette entre les entrepôts de Tours et de Lyon",
+        "origin": "TRS",
+        "planned_arrival": "2026-12-17T11:00:00+01:00",
+        "proposed_at": "2026-12-16T16:00:00+01:00",
+        "proposed_recorded_at": "2026-12-16T16:00:02+01:00",
+        "service_date": "2026-12-17",
+        "tour_id": "TOUR-TRS-LYO-20261217",
+        "validated_at": "2026-12-16T16:05:00+01:00",
+        "validated_recorded_at": "2026-12-16T16:05:01+01:00",
+        "validator_role": "superviseur du dépôt de Tours"
+      },
+      "vehicle": {
+        "model": "Renault Master (fiche du client)",
+        "payload_kg": 1040,
+        "source": "AC-022, fiche Renault Master",
+        "vehicle_id": "VAN-TRS-01",
+        "volume_m3": 3.65
+      },
+      "warehouses": {
+        "BOU": "Entrepôt Bourges",
+        "ISY": "Entrepôt Issy-les-Moulineaux",
+        "LYO": "Entrepôt Lyon",
+        "MRS": "Entrepôt Marseille",
+        "PAR": "Entrepôt Paris",
+        "TRS": "Entrepôt Tours"
+      }
+    }
+  },
+  "versions": {
+    "contract_rules": "contract-rules-2026-12-15.v1",
+    "decision_model": "microsoft-decision-1.1 (réponses fictives rejouées)",
+    "decision_policy": "2026-12-15.v1",
+    "decision_questions": "decision-questions.v1",
+    "notification_templates": "notification-templates-2026-12-16.v1",
+    "notifications": "notifications-2026-12-16.v1",
+    "replanning": "scenario-lea-replanning.v1 (pas l'optimiseur réel)",
+    "tour_assignment": "scenario-lea-tour-assignment.v1 (pas l'optimiseur réel)"
+  }
+}
