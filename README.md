@@ -10,6 +10,12 @@ documentation. Existing repository, Azure/Fabric resource names, database names,
 roles, environment variables and source archives keep their technical identifiers.
 Dated contractual copies in `docs/client/` remain unchanged as source evidence.
 
+- [Box Radar — Tour de contrôle](https://aka.ms/boxradar)
+- [Box Radar — Atelier de chargement](https://aka.ms/boxradar-atelier)
+
+These shortcuts keep the applications' authentication requirements. See
+[`docs/exploitation.md`](docs/exploitation.md) for deployment status and operations.
+
 > **Team Rouge — métier :** [analyse de la société](docs/analyse-metier-et-ia.md),
 > [24 spécifications MOA/MOE](docs/specifications-metier/README.md) et
 > [matrice impact/effort actualisée](docs/matrice-processus-ia.md).
