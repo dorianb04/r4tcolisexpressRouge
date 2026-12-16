@@ -54,10 +54,18 @@ let ready: ReturnType<typeof createClient> | null = null;
 const client = () => (ready ??= createClient());
 
 async function snapshots(c: Awaited<ReturnType<typeof createClient>>) {
+  // Index first (no payload), then fetch only the latest payload of each (kind, scenario).
+  const index = await c.connectors.colis.R4tTourSnapshot
+    .select(['id', 'kind', 'scenario', 'asOf'])
+    .orderBy({ asOf: 'desc' })
+    .first(500)
+    .execute();
+  const ids = new Map<string, number>();
+  for (const r of index) if (!ids.has(`${r.kind}/${r.scenario}`)) ids.set(`${r.kind}/${r.scenario}`, r.id);
   const rows = (await c.connectors.colis.R4tTourSnapshot
     .select(['kind', 'scenario', 'asOf', 'payload'])
-    .orderBy({ asOf: 'desc' })
-    .first(200)
+    .where({ id: { in: [...ids.values()] } })
+    .first(100)
     .execute()) as Snapshot[];
   const latest = new Map<string, Snapshot>();
   for (const r of rows) if (!latest.has(`${r.kind}/${r.scenario}`)) latest.set(`${r.kind}/${r.scenario}`, r);
@@ -136,6 +144,9 @@ async function etat() {
     comptes: comptes?.accounts_at_risk ?? comptes,
     politique,
     parametres: snap.get('parametres', 'tour'),
+    questions_quai: snap.get('quai', 'questions'),
+    croyances_transferts: snap.rows.filter((r) => r.kind === 'croyance' && r.scenario.startsWith('transfert-'))
+      .map((r) => JSON.parse(r.payload)),
     colis_actifs: { total: colis.length, par_statut: Object.fromEntries(ACTIVE.map((s) => [s, colis.filter((x) => x.c19 === s).length])) },
     incidents: incidents.length
       ? { source: 'dbo.r4t_incident (API des coachs)', items: incidents }

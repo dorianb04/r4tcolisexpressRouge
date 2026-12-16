@@ -95,9 +95,15 @@ def build_sql(rows, as_of: str = AS_OF, prune: bool = False) -> str:
 
 
 def _sqlcmd(sqlcmd: str, *extra: str, capture: bool = False):
-    return subprocess.run(
-        [sqlcmd, "-S", SERVER, "-d", DATABASE, "--authentication-method", "ActiveDirectoryAzCli", *extra],
-        check=True, capture_output=capture, text=capture, encoding="utf-8" if capture else None)
+    command = [sqlcmd, "-S", SERVER, "-d", DATABASE, "--authentication-method", "ActiveDirectoryAzCli", *extra]
+    for attempt in range(3):
+        try:
+            return subprocess.run(command, check=True, capture_output=capture, text=capture,
+                                  encoding="utf-8" if capture else None, stdin=subprocess.DEVNULL)
+        except subprocess.CalledProcessError:
+            if attempt == 2:
+                raise
+            time.sleep(3)
 
 
 def query_json(sqlcmd: str, select: str) -> list[dict]:
@@ -218,7 +224,9 @@ def main(argv=None) -> int:
             try:
                 rows += step(args.sqlcmd, now)
             except (subprocess.CalledProcessError, ValueError, KeyError, TypeError) as error:
-                print(f"[{now:%H:%M:%S}Z] {step.__name__} en échec : {error}", file=sys.stderr, flush=True)
+                detail = (getattr(error, "stderr", None) or getattr(error, "output", None) or str(error))
+                print(f"[{now:%H:%M:%S}Z] {step.__name__} en échec : {str(detail)[-300:]}",
+                      file=sys.stderr, flush=True)
         if rows and not args.dry_run:
             publish(rows, args.sqlcmd, now.strftime("%Y-%m-%dT%H:%M:%S"), prune=True)
         print(f"[{now:%H:%M:%S}Z] {len(rows)} instantanés en {time.perf_counter() - started:.1f} s", flush=True)
