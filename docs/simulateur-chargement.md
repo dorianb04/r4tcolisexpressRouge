@@ -11,6 +11,16 @@ La vue 3D interactive représente les positions réelles `(x, y, z)` et les dime
 
 Le **toggle Courante / Sensible en haut** est l'unique sélecteur de période, toujours visible. Il recalcule le même lot et change réellement le plan 3D ; après approbation il est verrouillé. Les panneaux des quatre contrôles et de comparaison des deux objectifs sont retirés de l'interface, pas les règles côté serveur.
 
+**Navigation commune :** depuis le portail habilité, « Ouvrir l'Atelier » reste
+dans le même onglet et affiche un retour au portail dans l'Atelier. Aucun jeton
+ni dossier colis n'est transmis : les sessions restent propres à chaque origine
+et une reconnexion peut être nécessaire. Le retour avertit si le lot n'a pas
+encore été calculé. Un plan calculé est enregistré côté serveur ; conserver son
+adresse permet de le reprendre après connexion, sous contrôle de propriété.
+Les recalculs et nouveaux lots conservent le chemin de retour. L'écran explique
+le prérequis du calcul et distingue le lot de simulation du colis métier ouvert
+dans le portail ; le CO₂ affiché reste une estimation de ce chargement.
+
 Après calcul, la préparation se replie pour mettre en premier les **quatre indicateurs**, le **camion 3D**, le **déchargement regroupé par client/arrêt**, puis l'approbation et le prochain chargement. Réglages du superviseur, détail SLA, séquence de chargement, exclusions et journal se déplient à la demande ; seuls les blocages à traiter restent affichés sans ouvrir ces détails. Le report et la date de prochaine présentation ne sont plus des champs opérateur. Les explications prospectives sur l'IA sont retirées de l'écran.
 
 Le remplissage mesure le **volume occupé en m³ divisé par le volume utile du véhicule** ; la surface au sol n'est plus l'indicateur principal.
@@ -382,3 +392,10 @@ npm run test:e2e
 ```
 
 Les tests navigateur nécessitent l'API locale sur le port 8000 ; Playwright lance lui-même Vite. Ils exercent de vrais glissements souris et tactiles, annulation tactile, sélection sans glisser, commandes clavier, filtre de niveau et défilement mobile hors du camion. Les suites couvrent aussi la persistance, les versions périmées, la libération sûre des anciennes réservations, le chargement ordonné, identité/portée/rôle/propriété, cumul budgétaire unique, occupation 3D à 100 %, collisions, supports, charges, rotations, arbitrages saisonniers, refus des anciens plans 2D, dates sources variables et exposition SLA inconnue. Elles ne valident pas un robot réel ni une tournée routière.
+
+La suite ciblée `navigation.spec.ts` utilise des réponses API synthétiques :
+elle vérifie sur ordinateur et mobile l'absence de nouvel onglet et de jeton
+dans le lien, le retour au portail, les prérequis affichés et la confirmation
+avant abandon du brouillon. Elle ne constitue pas une recette Azure.
+`PLAYWRIGHT_PORT` permet d'isoler le serveur Vite de test sans arrêter une autre
+prévisualisation (5173 par défaut) ; le port de l'API des autres suites reste 8000.

@@ -54,7 +54,11 @@ function updateWorkshopNavigation() {
   const visible = Boolean(config.loading_workshop_url && allowed);
   el("loading-workshop").hidden = !visible;
   const link = el("loading-workshop-link");
-  if (visible) link.href = config.loading_workshop_url;
+  if (visible) {
+    const destination = new URL(config.loading_workshop_url);
+    destination.searchParams.set("from", "portal");
+    link.href = destination.href;
+  }
   else link.removeAttribute("href");
 }
 function resetSession() {

@@ -29,6 +29,7 @@ const risk = (sla: SlaSummary) => sla.potential_loss_cents === null && sla.scena
 const shortId = (id: string) => id.replace(/^COLIS-[a-f0-9]{32}-(\d{3})$/, "COLIS-$1");
 
 function App() {
+  const [fromPortal] = useState(() => new URLSearchParams(location.search).get("from") === "portal");
   const [config, setConfig] = useState<Config>();
   const [connected, setConnected] = useState(false);
   const [robots, setRobots] = useState<Robot[]>([]);
@@ -119,6 +120,12 @@ function App() {
   const legacy = Boolean(plan && (legacy2d || plan.result.policy_version !== config?.policy_version));
   const locked = Boolean(plan && !legacy && plan.status !== "proposed");
   const robot = robots.find(r => r.id === robotId);
+  const calculationHint = busy ? "Action en cours : patientez."
+    : locked ? "Plan verrouillé : terminez ou annulez ce scénario avant d’en préparer un autre."
+      : !robot ? "Chargement du catalogue : choisissez ensuite un robot préparateur."
+        : !connected ? "Prochaine étape : simulez la connexion du robot préparateur."
+          : !parcels.length ? "Prochaine étape : récupérez les commandes du lot de simulation."
+            : "Prêt à calculer : aucun mouvement physique ni engagement de dépense.";
   const vehicle = vehicles.find(v => v.id === vehicleId);
   const selected = plan?.result.placements.find(p => p.id === focus);
   const next = plan?.result.load_order[plan.loaded.length];
@@ -135,7 +142,9 @@ function App() {
 
   function invalidate() {
     setPlan(undefined); setFocus(undefined); setError("");
-    history.replaceState(null, "", location.pathname);
+    const params = new URLSearchParams(location.search);
+    params.delete("plan");
+    history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}`);
   }
   async function action(work: () => Promise<void>) {
     setBusy(true); setError("");
@@ -146,7 +155,16 @@ function App() {
   function savePlan(value: SimulationPlan) {
     setPlan(value);
     if (value.execution) setDailyBudget(value.execution.budget);
-    history.replaceState(null, "", `?plan=${encodeURIComponent(value.id)}`);
+    const params = new URLSearchParams(location.search);
+    params.set("plan", value.id);
+    history.replaceState(null, "", `${location.pathname}?${params}`);
+  }
+  function returnToPortal() {
+    if (busy) return;
+    if (parcels.length && !plan && !window.confirm(
+      "Ce scénario n’a pas encore été calculé et ne sera pas conservé. Revenir au portail ?",
+    )) return;
+    history.back();
   }
   async function importOrders(distinct = false) {
     await action(async () => {
@@ -208,12 +226,15 @@ function App() {
   }
 
   return <div className="app-shell"><div className="main-shell workshop">
-    <header className="topbar"><span><Package size={20} /><strong>R4T Colis Express</strong></span><div className="session-tools"><span className="demo-pill">SIMULATION • DONNÉES FICTIVES</span>
+    <header className="topbar"><span><Package size={20} /><strong>R4T Colis Express</strong></span><div className="session-tools">
+      {fromPortal && <button className="text-button" disabled={busy} onClick={returnToPortal}>← Retour au portail</button>}
+      <span className="demo-pill">SIMULATION • DONNÉES FICTIVES</span>
       {config?.auth_mode === "password" && signedIn() && <button className="text-button" disabled={busy} onClick={() => action(async () => {
         try { await passwordSignOut(); } finally { clearWorkshop(); }
       })}>Se déconnecter</button>}</div></header>
     <main>
       <div className="page-heading"><div><p className="eyebrow">PRÉPARER LE PROCHAIN DÉPART</p><h1>Atelier de chargement</h1></div><Truck size={30} /></div>
+      {fromPortal && <p className="field-note">Votre plan calculé est enregistré et peut être repris depuis son adresse après connexion. Les sessions restent séparées du portail ; aucun identifiant de connexion n’est transmis.</p>}
       {error && <div role="alert" className="error"><AlertTriangle size={20} /><span>{error} Une action en erreur n’est pas confirmée ; rechargez le plan avant de la répéter.</span></div>}
       {!config ? <div className="empty"><LoaderCircle className="spin" /> Connexion au service…</div>
         : !signedIn()
@@ -261,6 +282,7 @@ function App() {
             </section>
             <section className="orders-bar"><div className="orders-copy"><h2>{parcels.length ? `${parcels.length} commandes dans votre atelier` : "Récupérez les commandes pour commencer."}</h2>
               {serviceDate && <p>Départ : {serviceDate} · Prochaine présentation du planning : <strong>{nextPresentation || "inconnue"}</strong></p>}
+              <p>{config.orders_source === "fabric" ? "Lot de simulation conservé dans Fabric" : "Lot de simulation généré"} · indépendant du dossier sélectionné dans le portail.</p>
               {parcels.length > 0 && <p>{planningSource === "fictitious-calendar" ? "Calendrier fictif fourni" : "Planning fourni"} · ordre des arrêts fourni, trajet non optimisé.</p>}</div>
               <div className="order-actions"><button className="secondary" disabled={busy || locked} onClick={() => importOrders()}><ArrowDownToLine size={16} />{parcels.length ? "Recharger le lot" : "Récupérer les commandes"}</button>{parcels.length > 0 && <button className="text-button" disabled={busy || locked} onClick={() => importOrders(true)}>Nouveau lot distinct</button>}</div>
             </section>
@@ -276,7 +298,7 @@ function App() {
                 : <button className="secondary" disabled={busy || budgetLoading || !serviceDate || !/^[a-zA-Z0-9_-]{1,64}$/.test(depotId)} onClick={openDailyBudget}>{budgetLoading ? "Lecture de la journée…" : "Ouvrir l’enveloppe simulée de la journée"}</button>}
               <p className="field-note">Une seule enveloppe cumulée par dépôt et jour, fixée à l’ouverture : +10 % en période courante, +25 % en période sensible. Le surcoût s’ajoute au coût du véhicule ({vehicle ? money(vehicle.reference_cost_cents) : "—"}), consomme cette enveloppe à l’approbation et ne réserve aucun renfort réel. Aucun plafond supplémentaire par scénario, aucune dépense réelle.</p>
             </details>}
-            <div className="calculate-row"><span>Aucun mouvement physique ni engagement de dépense.</span><button className="primary" disabled={busy || !connected || !parcels.length || locked} onClick={calculate}>{busy ? <LoaderCircle size={18} className="spin" /> : <Play size={16} />} Calculer le chargement <ArrowRight size={17} /></button></div>
+            <div className="calculate-row"><span id="calculation-hint" role="status">{calculationHint}</span><button className="primary" aria-describedby="calculation-hint" disabled={busy || !robot || !connected || !parcels.length || locked} onClick={calculate}>{busy ? <LoaderCircle size={18} className="spin" /> : <Play size={16} />} Calculer le chargement <ArrowRight size={17} /></button></div>
             </details>
 
             <section className="results" ref={resultRef} aria-label="Résultat du chargement">
