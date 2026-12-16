@@ -13,11 +13,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 COPY r4t_ai/requirements.txt r4t_ai/requirements.txt
 COPY api/requirements.txt api/requirements.txt
-RUN python -m pip install --no-cache-dir -r api/requirements.txt \
-    && apt-get update && apt-get install -y --no-install-recommends libstdc++6 libatomic1 \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl ca-certificates gnupg unixodbc libstdc++6 libatomic1 \
+    && curl -fsSL https://packages.microsoft.com/config/debian/12/packages-microsoft-prod.deb -o /app/ms.deb \
+    && dpkg -i /app/ms.deb \
+    && apt-get update \
+    && ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql18 \
+    && rm /app/ms.deb \
     && rm -rf /var/lib/apt/lists/* \
+    && python -m pip install --no-cache-dir -r api/requirements.txt \
     && groupadd --system --gid 10001 r4t \
     && useradd --system --uid 10001 --gid r4t --no-create-home r4t
+COPY parcel_core/ parcel_core/
 COPY r4t_ai/ r4t_ai/
 COPY api/ api/
 COPY --from=fabric-sdk /usr/local/bin/node /usr/local/bin/node
