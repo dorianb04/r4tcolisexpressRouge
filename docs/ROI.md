@@ -1,6 +1,8 @@
 # ROI
 
-## 1. CAC Client
+## 1. CAC — Coût d'acquisition client
+
+**CAC = Coût d'acquisition client.**
 
 **Pour ton prévisionnel, je retiendrais deux hypothèses : 500 € par entreprise acquise et 40 € par particulier acquis.** Ce sont des hypothèses budgétaires, pas des tarifs de marché établis pour R4T.
 
@@ -201,9 +203,9 @@ Situation observée le 16 décembre 2026. Montants en euros hors taxes.
 
 | Périmètre | Scénario 1 — déploiement actuel, 730 h/mois | Scénario 2 — développement optimisé |
 | --- | --- | --- |
-| Infrastructure, sans Work IQ | 1 020,38 à 1 271,43 € | 451,44 € |
-| Infrastructure + 46 tâches Work IQ intermédiaires par mois | 1 032,94 à 1 296,55 € | 464,00 à 476,55 € |
-| Infrastructure + 1 000 tâches Work IQ intermédiaires par mois | 1 293,38 à 1 817,43 € | 724,44 à 997,44 € |
+| Infrastructure, sans Work IQ | 864,84 à 1 115,89 € | 398,94 € |
+| Infrastructure + 46 tâches Work IQ intermédiaires par mois | 877,40 à 1 141,01 € | 411,50 à 424,06 € |
+| Infrastructure + 1 000 tâches Work IQ intermédiaires par mois | 1 137,84 à 1 661,89 € | 671,94 à 944,94 € |
 
 Ces montants sont des sous-totaux prévisionnels, pas une facture complète ni un plafond. Les consommations non chiffrées sont listées plus bas. Les fourchettes combinent les hypothèses Container Apps et Work IQ ; elles ne constituent pas une mesure d'usage.
 
@@ -213,6 +215,7 @@ Ces montants sont des sous-totaux prévisionnels, pas une facture complète ni u
 - Tarifs publics à la demande, sans réservation, remise contractuelle ou crédit promotionnel.
 - Socle principal en Sweden Central, Container Apps en France Central, compte Maps en North Europe.
 - Inventaire Azure du groupe `rg-dev-swc-r4t-clxp-0f36`.
+- La VM Standard D4s v5 et son disque Premium SSD P10 LRS sont exclus du périmètre du ROI et de tous les calculs des deux scénarios.
 - Référence documentaire et code : `origin/main`, révision `8fa26103d23016473e5b8381fd74e49646c65cbf`.
 - Aucun changement de ressources ou de configuration effectué pour cette estimation.
 
@@ -223,12 +226,10 @@ Ces montants sont des sous-totaux prévisionnels, pas une facture complète ni u
 | Microsoft Fabric F4 | Sweden Central | 4 CU × 730 h × 0,1732 €/CU/h | 505,74 € |
 | Azure AI Search Basic | Sweden Central | 1 partition × 1 réplica × 730 h × 0,0921 €/h | 67,23 € |
 | Container Registry Basic | Sweden Central | 730 / 24 jours × 0,1519 €/jour | 4,62 € |
-| VM Standard D4s v5 | Sweden Central | 730 h × 0,186 €/h, Hybrid Benefit configuré | 135,78 € |
-| Disque Premium SSD P10 LRS | Sweden Central | 1 disque/mois | 19,76 € |
 | API Management Basic v2 | Sweden Central | 1 unité × 730 h × 0,2461 €/h | 179,65 € |
-| **Sous-total fixe** | | | **912,79 €** |
+| **Sous-total fixe** | | | **757,25 €** |
 | 10 Container Apps, un réplica par application | France Central | 5,25 vCPU et 10,5 GiB alloués au total | 107,59 à 358,64 € |
-| **Sous-total infrastructure** | | | **1 020,38 à 1 271,43 €** |
+| **Sous-total infrastructure** | | | **864,84 à 1 115,89 €** |
 
 Les totaux sont calculés avant arrondi des lignes.
 
@@ -245,10 +246,6 @@ Tarifs du calculateur Azure pour France Central :
 | Mémoire active ou inactive | 0,00000259941 €/GiB-seconde |
 
 Calcul avant les franchises mensuelles partagées de la souscription : 180 000 vCPU-secondes, 360 000 GiB-secondes et 2 millions de requêtes HTTP. Les jobs, requêtes facturables et réplicas supplémentaires sont exclus. Le calculateur officiel est utilisé pour les microtarifs, arrondis à zéro dans les réponses Retail Prices consultées.
-
-#### Condition pour la VM
-
-Le calcul reprend `licenseType = Windows_Server`, donc Azure Hybrid Benefit configuré. L'éligibilité des licences doit être confirmée. Sans cet avantage, ajouter 122,42 €/mois, soit une infrastructure à 1 142,81 à 1 393,85 €/mois, avant les autres consommations.
 
 ### Work IQ — coût prévisionnel
 
@@ -320,7 +317,7 @@ Le modèle et ses tarifs ne sont pas arrêtés : aucun prix de tokens ni gain ne
 
 Avec l'infrastructure optimisée du scénario 2, le sous-total devient :
 
-**451,44 € + coût du modèle ci-dessus + consommations additionnelles exclues.**
+**398,94 € + coût du modèle ci-dessus + consommations additionnelles exclues.**
 
 Ne pas ajouter les crédits Work IQ si le flux n'appelle plus Work IQ. Ne pas compter deux fois les tokens si ces analyses sont déjà incluses dans un budget Foundry global. Aucun coût fixe Azure supplémentaire n'est supposé, à condition de réutiliser les services existants et de vérifier leur capacité.
 
@@ -352,7 +349,7 @@ Orientation budgétaire : Graph + Foundry pour le flux borné de réclamations ;
 
 ### Scénario 2 — développement optimisé
 
-Objectif : ramener le sous-total infrastructure à 451,44 €/mois, soit une économie indicative de 568,95 à 820,00 €/mois par rapport au scénario 1, à périmètre d'exclusions identique.
+Objectif : ramener le sous-total infrastructure à 398,94 €/mois, soit une économie indicative de 465,90 à 716,95 €/mois par rapport au scénario 1, à périmètre d'exclusions identique.
 
 Ce scénario est une proposition pour un environnement de développement ou de démonstration, pas pour un service disponible 24 h/24. Il n'est pas appliqué. Le maintien des performances avec F2 et l'acceptabilité des interruptions restent à valider.
 
@@ -360,7 +357,6 @@ Ce scénario est une proposition pour un environnement de développement ou de d
 
 - 176 heures d'ouverture par mois : 8 heures par jour, 22 jours par mois.
 - Fabric F2 au lieu de F4, actif uniquement sur cette plage, puis suspendu. Les données restent stockées et leur coût reste exclu.
-- VM désallouée hors plage, et non simplement arrêtée dans Windows ; disque P10 conservé. Azure Hybrid Benefit supposé éligible comme au scénario 1.
 - Dix Container Apps à zéro réplica hors plage, avec un seul réplica par application pendant les 176 heures. Calcul au tarif actif pendant toute cette plage, sans compter sur le tarif inactif ni sur les franchises.
 - AI Search Basic, API Management Basic v2 et registre conservés tout le mois : aucune économie fictive liée à une pause de ces services.
 - Work IQ : même nombre de tâches et même complexité que dans le scénario 1 ; aucune baisse non mesurée du coût par tâche n'est supposée.
@@ -372,15 +368,13 @@ Ce scénario est une proposition pour un environnement de développement ou de d
 | Fabric F2 | 2 CU × 176 h × 0,1732 €/CU/h | 60,97 € |
 | AI Search Basic | 1 unité × 730 h × 0,0921 €/h | 67,23 € |
 | Container Registry Basic | Maintenu tout le mois | 4,62 € |
-| VM D4s v5 avec Hybrid Benefit | 176 h × 0,186 €/h | 32,74 € |
-| Disque P10 LRS | Conservé tout le mois | 19,76 € |
 | API Management Basic v2 | 1 unité × 730 h × 0,2461 €/h | 179,65 € |
 | 10 Container Apps | 5,25 vCPU et 10,5 GiB × 176 h, tarif actif | 86,47 € |
-| **Sous-total infrastructure optimisée** | Calcul avant arrondi des lignes | **451,44 €** |
-| Avec 46 tâches Work IQ intermédiaires/mois | 12,56 à 25,12 € avant arrondi | 464,00 à 476,55 € |
-| Avec 1 000 tâches Work IQ intermédiaires/mois | 273,00 à 546,00 € | 724,44 à 997,44 € |
+| **Sous-total infrastructure optimisée** | Calcul avant arrondi des lignes | **398,94 €** |
+| Avec 46 tâches Work IQ intermédiaires/mois | 12,56 à 25,12 € avant arrondi | 411,50 à 424,06 € |
+| Avec 1 000 tâches Work IQ intermédiaires/mois | 273,00 à 546,00 € | 671,94 à 944,94 € |
 
-Si F2 ne suffit pas, conserver F4 sur les mêmes horaires porte l'infrastructure à 512,40 €/mois, sans changer les autres hypothèses. Le scénario optimisé reste au-dessus du budget historique de 300 €, même avant les consommations exclues.
+Si F2 ne suffit pas, conserver F4 sur les mêmes horaires porte l'infrastructure à 459,91 €/mois, sans changer les autres hypothèses. Le scénario optimisé reste au-dessus du budget historique de 300 €, même avant les consommations exclues.
 
 #### Mise en œuvre et compromis
 
@@ -399,7 +393,6 @@ Ces options changent le périmètre fonctionnel ou d'exploitation et nécessiten
 
 | Option | Économie supplémentaire par rapport au scénario 2 |
 | --- | --- |
-| Supprimer la VM et son disque devenus inutiles, après sauvegarde | 52,50 €/mois |
 | Retirer AI Search si aucune fonctionnalité n'en dépend | 67,23 €/mois |
 
 Ne pas retirer les contrôles de gouvernance d'API Management pour atteindre un objectif de coût. Une éventuelle alternative exige une étude de compatibilité et de sécurité ; aucune économie correspondante n'est incluse ici.
@@ -411,9 +404,7 @@ Ces économies sont des scénarios alternatifs, non appliqués et non cumulables
 | Action | Économie indicative |
 | --- | --- |
 | Limiter Fabric F4 à 176 h/mois au lieu de 730 h | 383,81 €/mois de calcul Fabric |
-| Désallouer la VM hors de ces mêmes horaires | 103,04 €/mois ; disque toujours facturé |
 | Passer Fabric F4 à F2 après validation de charge, sur 176 h/mois | 60,97 €/mois supplémentaires |
-| Supprimer la VM et son disque s'ils sont inutiles | 155,54 €/mois par rapport au fonctionnement continu |
 | Retirer AI Search s'il n'est pas utilisé | 67,23 €/mois ; recréation et réindexation à prévoir |
 
 Pour Work IQ, mesurer un lot représentatif de tâches et extrapoler la consommation moyenne, en incluant les relances. Configurer des limites de dépenses côté Microsoft 365 et limiter les tâches répétées. Pour Container Apps, envisager zéro réplica minimum si les démarrages à froid sont acceptables.
