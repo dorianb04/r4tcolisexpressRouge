@@ -29,6 +29,13 @@ def migrate(engine, password_auth=False):
         IdentityBase.metadata.create_all(engine)
 
 
+def prepare_receipt_schema(engine):
+    Base.metadata.create_all(engine, tables=[
+        Base.metadata.tables["r4t_receipt_manifest"],
+        Base.metadata.tables["r4t_receipt_command"],
+    ])
+
+
 def ensure_sql_principal(connection, name, client_id):
     client_id = uuid.UUID(client_id)
     sid = connection.scalar(
@@ -65,6 +72,16 @@ def grant_sql_permissions(engine, client_ids):
             name = f"r4t-{component}"
             ensure_sql_principal(connection, name, client_ids[component])
             for table in Base.metadata.tables:
+                if table in {"r4t_receipt_manifest", "r4t_receipt_command"}:
+                    if component == "operations":
+                        verbs = (
+                            "SELECT, INSERT, UPDATE" if table == "r4t_receipt_manifest"
+                            else "SELECT, INSERT"
+                        )
+                        connection.execute(
+                            text(f"GRANT {verbs} ON OBJECT::dbo.[{table}] TO [{name}]")
+                        )
+                    continue
                 if table in {"r4t_claim_instruction", "r4t_claim_command", "r4t_claim_advisory"}:
                     verbs = {
                         ("operations", "r4t_claim_instruction"): "SELECT, INSERT, UPDATE",
@@ -197,13 +214,16 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "command",
-        choices=["prepare-auth-schema", "migrate", "seed", "import-existing", "rotate-accounts"],
+        choices=["prepare-auth-schema", "prepare-receipt-schema", "migrate", "seed",
+                 "import-existing", "rotate-accounts"],
     )
     args = parser.parse_args()
     settings = Settings.from_env()
     settings.validate(require_gateway=False)
     engine = engine_for(settings)
-    if args.command == "prepare-auth-schema":
+    if args.command == "prepare-receipt-schema":
+        prepare_receipt_schema(engine)
+    elif args.command == "prepare-auth-schema":
         from parcel_core.passwords import IdentityBase
 
         if settings.auth_mode != "password":

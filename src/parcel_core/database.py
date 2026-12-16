@@ -141,6 +141,31 @@ class Proof(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
 
+class ReceiptManifest(Base):
+    __tablename__ = "r4t_receipt_manifest"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    warehouse: Mapped[str] = mapped_column(String(80), index=True)
+    window_start: Mapped[datetime] = mapped_column(DateTime)
+    window_end: Mapped[datetime] = mapped_column(DateTime)
+    expected: Mapped[list] = mapped_column(JSON)
+    created_by: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    snapshot: Mapped[dict | None] = mapped_column(JSON)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    __mapper_args__: ClassVar[dict] = {"version_id_col": version}
+
+
+class ReceiptManifestCommand(Base):
+    __tablename__ = "r4t_receipt_command"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    manifest_id: Mapped[str] = mapped_column(ForeignKey("r4t_receipt_manifest.id"), index=True)
+    actor: Mapped[str] = mapped_column(String(80))
+    payload: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
 class Route(Base):
     __tablename__ = "r4t_route"
     id: Mapped[str] = mapped_column(String(80), primary_key=True)

@@ -37,6 +37,23 @@
     <div class="heading workspace-heading"><div><p class="eyebrow" id="identity"></p><h1 id="workspace-title">Mes colis</h1></div>
       <button id="refresh" class="secondary">Actualiser</button></div>
     <div class="metrics" id="metrics"></div>
+    <details id="receipts" hidden>
+      <summary>Réception dépôt — rapprochement borné des attendus et reçus</summary>
+      <p class="help">Le manifeste fige des références, jamais une prise de garde. Réceptionnez les colis par les commandes habituelles. Aucun contrôle physique ni poids mesuré déduit. Les habilitations sont vérifiées par le serveur.</p>
+      <form id="receipt-create" class="receipt-form">
+        <label>Dépôt autorisé (référence exacte)<input name="warehouse" required maxlength="80"></label>
+        <label>Début de fenêtre (heure locale)<input name="window_start" type="datetime-local" required></label>
+        <label>Fin de fenêtre (heure locale, sept jours maximum)<input name="window_end" type="datetime-local" required></label>
+        <label>Attendus (une référence canonique par ligne, 200 maximum)<textarea name="expected" required rows="3" maxlength="16200"></textarea></label>
+        <button type="submit">Figer les attendus</button>
+      </form>
+      <div id="receipt-list"></div>
+      <div class="claim-controls">
+        <button type="button" id="receipt-previous" class="secondary">Page précédente</button>
+        <button type="button" id="receipt-next" class="secondary">Page suivante</button>
+      </div>
+      <section id="receipt-detail" tabindex="-1" aria-live="polite"></section>
+    </details>
     <section id="claims" hidden aria-labelledby="claims-title">
       <h2 id="claims-title">Instruction des réclamations de retard</h2>
       <p class="help">Périmètre explicitement habilité · rédaction humaine factuelle sans IA · aucune notification réelle ni remboursement.</p>

@@ -4,6 +4,7 @@ let mapSource, markerLayer, routeLayer;
 let sessionGeneration = 0, detailRequest = 0, switching = false;
 let clientMap;
 let selectedClaim, claimRequest = 0;
+let selectedReceipt, receiptRequest = 0, receiptOffset = 0;
 let sessionController = new AbortController();
 const photoUrls = new Set();
 const profiles = [
@@ -50,6 +51,7 @@ function setView(view) {
 function resetSession() {
   sessionGeneration++; detailRequest++;
   claimRequest++; selectedClaim = undefined;
+  receiptRequest++; selectedReceipt = undefined; receiptOffset = 0;
   sessionController.abort(); sessionController = new AbortController();
   clearInterval(poll); clearPhotoUrls(); pendingProposals.clear();
   disposeClientMap();
@@ -60,6 +62,10 @@ function resetSession() {
   delete el("detail").dataset.snapshot; delete el("detail").dataset.version;
   el("metrics").replaceChildren(); el("routes").replaceChildren(); el("network").replaceChildren();
   el("claims").hidden = true; el("claim-list").replaceChildren(); el("claim-detail").replaceChildren();
+  el("receipts").hidden = true; el("receipts").open = false;
+  el("receipt-list").replaceChildren(); el("receipt-detail").replaceChildren();
+  delete el("receipt-list").dataset.snapshot; delete el("receipt-detail").dataset.snapshot;
+  el("receipt-create").reset(); delete el("receipt-create").dataset.eventId;
   if (map) map.dispose();
   truckMarkers.clear();
   map = undefined; mapReady = false; el("map").replaceChildren();
@@ -156,6 +162,7 @@ async function connected() {
   el("profile-switch").value = profile?.[0] || "";
   el("fleet-tab").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
   el("claims").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
+  el("receipts").hidden = !identity.roles.some(r => ["Tour", "Workshop"].includes(r));
   setView("parcels");
   if (poll) clearInterval(poll);
   await refresh();
@@ -197,7 +204,103 @@ async function refresh(preserveForm = false) {
   if (selected) await detail(selected, preserveForm);
   if (identity.roles.some(r => ["Tour", "Support"].includes(r))) await refreshClaims(preserveForm);
   if (identity.roles.some(r => ["Tour", "Support"].includes(r))) await fleet();
+  if (identity.roles.some(r => ["Tour", "Workshop"].includes(r))) await refreshReceipts();
 }
+async function refreshReceipts() {
+  const result = await request("operations", `/operations/receipts/manifests?limit=20&offset=${receiptOffset}`);
+  const list = el("receipt-list"), snapshot = JSON.stringify(result);
+  if (list.dataset.snapshot !== snapshot) {
+    list.dataset.snapshot = snapshot;
+    list.replaceChildren(...result.items.map(item => button(
+      `${item.warehouse} · ${date(item.window_start)} → ${date(item.window_end)} · ${item.status}`,
+      async () => { await receiptDetail(item.id); el("receipt-detail").focus(); },
+    )));
+    if (!result.items.length) list.append(node("p", "Aucun manifeste entièrement visible sur cette page. Une habilitation dépôt explicite est requise.", "muted"));
+  }
+  el("receipt-previous").disabled = receiptOffset === 0;
+  el("receipt-next").disabled = receiptOffset >= 10000;
+  if (selectedReceipt) await receiptDetail(selectedReceipt);
+}
+async function receiptDetail(id) {
+  const revision = ++receiptRequest;
+  selectedReceipt = id;
+  const target = el("receipt-detail");
+  let item;
+  try {
+    item = await request("operations", `/operations/receipts/manifests/${encodeURIComponent(id)}`);
+  } catch (error) {
+    if (revision === receiptRequest) {
+      selectedReceipt = undefined; target.replaceChildren(); delete target.dataset.snapshot;
+    }
+    throw error;
+  }
+  if (revision !== receiptRequest) return;
+  const snapshot = JSON.stringify(item);
+  if (target.dataset.snapshot === snapshot) return;
+  target.dataset.snapshot = snapshot;
+  const result = item.reconciliation;
+  target.replaceChildren(node("h3", `Manifeste ${item.id}`),
+    node("p", `${item.warehouse} · ${date(item.window_start)} → ${date(item.window_end)} · ${item.status}`),
+    node("p", item.stale ? "INSTANTANÉ PÉRIMÉ — de nouvelles réceptions sont enregistrées."
+      : item.closed_at ? "Instantané clôturé conservé séparément des gestes de réception."
+      : "Rapprochement ouvert — résultats provisoires avant clôture de la fenêtre."),
+    node("p", item.next_action, item.stale ? "alert" : "help"));
+  for (const [key, title] of [
+    ["expected_received", "Attendus reçus"],
+    ["expected_absent", "Attendus absents — pas déclarés perdus"],
+    ["unexpected_received", "Reçus inattendus — investigation humaine"],
+  ]) {
+    const section = node("section"), list = node("ul");
+    section.append(node("h3", `${title} (${result[key].length})`));
+    for (const reference of result[key]) list.append(node("li", reference));
+    section.append(result[key].length ? list : node("p", "Aucun.")); target.append(section);
+  }
+  target.append(node("p", result.controls), node("p", result.measurements_status),
+    node("p", "Poids mesuré : inconnu. Aucun blocage n'est levé.", "help"),
+    node("p", item.limits, "help"));
+  const evidence = node("details");
+  evidence.append(node("summary", "Événements de réception sources"));
+  for (const receipt of result.receipts) evidence.append(node("p",
+    `${receipt.parcel_id} · ${receipt.event_id} · fait ${date(receipt.occurred_at)} · enregistré ${date(receipt.recorded_at)}`));
+  target.append(evidence);
+  if (!item.closed_at) {
+    const eventId = crypto.randomUUID();
+    const close = button("Clôturer l'instantané (aucun refus des réceptions ultérieures)", async () => {
+      await request("operations", `/operations/receipts/manifests/${encodeURIComponent(id)}/close`,
+        { event_id: eventId, expected_version: item.version });
+      await refreshReceipts();
+    });
+    target.append(close);
+  }
+}
+el("receipt-create").addEventListener("input", () => { delete el("receipt-create").dataset.eventId; });
+el("receipt-create").addEventListener("submit", event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  act(async () => {
+    const submit = form.querySelector("button");
+    submit.disabled = true;
+    try {
+      const data = new FormData(form);
+      form.dataset.eventId ||= crypto.randomUUID();
+      const result = await request("operations", "/operations/receipts/manifests", {
+        event_id: form.dataset.eventId, expected_version: 0,
+        warehouse: data.get("warehouse"),
+        window_start: new Date(data.get("window_start")).toISOString(),
+        window_end: new Date(data.get("window_end")).toISOString(),
+        expected: data.get("expected").split(/\r?\n/).map(value => value.trim()).filter(Boolean),
+      });
+      delete form.dataset.eventId; receiptOffset = 0;
+      selectedReceipt = result.id; await refreshReceipts();
+    } finally { submit.disabled = false; }
+  });
+});
+el("receipt-previous").onclick = () => act(async () => {
+  receiptOffset = Math.max(0, receiptOffset - 20); await refreshReceipts();
+});
+el("receipt-next").onclick = () => act(async () => {
+  receiptOffset = Math.min(10000, receiptOffset + 20); await refreshReceipts();
+});
 async function detail(id, preserveForm = false) {
   const revision = ++detailRequest;
   selected = id;
