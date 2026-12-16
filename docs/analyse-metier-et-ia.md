@@ -4,6 +4,8 @@
 
 **Vue de synthèse :** [matrice impact × effort et réalisation hackathon](matrice-processus-ia.md), avec statut par processus, recommandations et [source draw.io modifiable](matrice-processus-ia.drawio).
 
+**Complément du 16 décembre :** [24 fiches de spécification MOA/MOE](specifications-metier/README.md), avec règles, parcours, exceptions, données, interfaces et recette. Ce sont des brouillons cibles, pas des réalisations. [Réseau et CO₂](specifications-metier/23-reseau-co2.md) est détaillé comme prochain candidat à valider.
+
 ## 1. Ce que fait la société
 
 **R4T Colis Express est un transporteur de colis dont le principal enjeu est de passer d'une logistique réactive à une logistique capable d'anticiper et de tenir ses engagements. La rupture par l'IA ne serait pas un meilleur chatbot : ce serait une entreprise qui résout les problèmes avant que ses clients les subissent.**

@@ -3,6 +3,11 @@
 Welcome to the Ready4Tech hackathon. Follow this guide to create your
 Microsoft Fabric environment and prepare the challenge data.
 
+> **Team Rouge — métier :** [analyse de la société](docs/analyse-metier-et-ia.md),
+> [24 spécifications MOA/MOE](docs/specifications-metier/README.md) et
+> [matrice impact/effort actualisée](docs/matrice-processus-ia.md).
+> Les spécifications sont des cibles à valider, pas des fonctionnalités livrées.
+
 ## Step 1: Deploy the environment
 
 - [Option 1: Deploy with Terraform](#option-1-deploy-with-terraform)

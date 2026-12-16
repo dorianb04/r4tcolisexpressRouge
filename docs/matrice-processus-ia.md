@@ -1,16 +1,14 @@
 # R4T — Matrice des processus : impact, effort et réalisation
 
-> Photographie du 15 décembre 2026, vers 23 h 30–23 h 40, heure de Paris. L'heure exacte de génération figure dans le visuel et le fichier de données. Les sessions continuent de travailler : ce document n'est pas un suivi en temps réel.
-
-> Mise à jour ciblée du 16 décembre à 00 h 08 : corrections du prototype de chargement rapportées par sa session propriétaire (S5). Le statut reste partiel ; les autres processus conservent leur photographie initiale.
-
-> Mise à jour ciblée du 16 décembre à 00 h 18 : suivi/opérations publiés sur `main` à `0391e164b8c89a312bd23053ec0f9d12dba2cb28`, guide vérifié dans cette révision. Les processus 06, 09, 10, 12 et 14 passent en V : sous-périmètres testés localement, pas déploiement métier cloud. Les autres statuts restent ceux de la photographie initiale.
-
-> Correction utilisateur du 16 décembre à 00 h 25 (U1) : **la brique Réclamations support n'est pas testée**. Le processus 15 passe en C, ambre, et non en V. Les essais techniques rapportés antérieurement ne constituent pas sa validation métier.
+> Revue du 16 décembre 2026 à 01 h 44 +01:00 (R1), sur `main` à `48da9db90dcc06ec2cbd792164e5a3a75853a864`, inventaire Azure en lecture seule et confirmations des sessions. Photographie, pas suivi en temps réel.
+>
+> **Corrections : 06 = partiel à recetter ; 15 = assistants sans processus de dossier validé ; 22 = parcours qualité non démontré.** Les anciens essais de composants ne constituent pas une implémentation de ces processus.
+>
+> Les **24 processus disposent désormais d'une spécification cible en brouillon**, avec règles et recette. Rédigé ne signifie ni approuvé ni implémenté.
 
 ![Matrice des 24 processus métier : impact et effort, maturité hackathon et recommandations](images/matrice-processus-ia.svg)
 
-**[Ouvrir la source modifiable draw.io](matrice-processus-ia.drawio)** · [Image PNG](images/matrice-processus-ia.png) · [Visuel SVG vectoriel](images/matrice-processus-ia.svg) · [Données et preuves par processus](matrice-processus-ia.json) · [Analyse métier complète](analyse-metier-et-ia.md)
+**[Lire les 24 fiches MOA/MOE](specifications-metier/README.md)** · **[Fiche réseau/CO₂](specifications-metier/23-reseau-co2.md)** · [Source draw.io](matrice-processus-ia.drawio) · [PNG](images/matrice-processus-ia.png) · [SVG](images/matrice-processus-ia.svg) · [Données et preuves](matrice-processus-ia.json) · [Analyse initiale](analyse-metier-et-ia.md)
 
 ## Comment lire la matrice
 
@@ -27,12 +25,12 @@ Les quatre quadrants adaptent le principe d'une matrice marketing sans reprendre
 
 | Code | Fond | Signification et limite |
 |---|---|---|
-| **I** | Vert | Réinvention du processus intégralement vérifiée sur le périmètre annoncé, y compris les intégrations nécessaires. **Aucun des 24 n'est classé ainsi à cet instant.** Cela n'exclut pas les parcours de démonstration locaux vérifiés décrits en S3. |
-| **V** | Bleu | Une brique ou un prototype a été exercé/testé. Le processus reste **partiel**, éventuellement local, non intégré ou non déployé. |
-| **C** | Ambre | Réalisation en cours signalée par une session ; pas de preuve de parcours complet. |
-| **N** | Gris | Réinvention non implémentée constatée dans le périmètre consulté ; peut être spécifiée ou exister sous forme de legacy. Ce n'est pas une preuve d'absence universelle. |
+| **I** | Vert | Parcours complet vérifié sur le périmètre annoncé et ses intégrations nécessaires. **Aucun à cet instant.** N'interdit pas de reconnaître un E2E local borné. |
+| **V** | Bleu | Sous-parcours métier exercé : le processus reste **partiel**, souvent local. Pas une couleur « terminé ». |
+| **C** | Ambre | Code partiel ou gestes adjacents présents, mais processus métier à construire/recetter. Ne prouve pas qu'une session y travaille actuellement. |
+| **N** | Gris | Parcours métier augmenté non démontré dans le périmètre examiné. Peut être spécifié, exister en legacy ou bénéficier de primitives techniques adjacentes. Pas une preuve d'absence universelle. |
 
-**Bilan après correction : 0 processus intégralement vérifié, 9 avec une brique/prototype testé, 1 en cours non testée (Réclamations support), 14 non implémentés constatés.** Des parcours locaux de bout en bout ont été vérifiés pour le suivi ; les intégrations cloud restent à valider. Les travaux partiels continuent malgré le passage en V. Ces nombres décrivent le portefeuille, pas un pourcentage d'achèvement.
+**Bilan R1 : 0 parcours complet vérifié, 7 sous-parcours exercés, 2 partiels à recetter (06 et 15), 15 parcours non démontrés.** Ces nombres décrivent la preuve disponible, pas un pourcentage d'avancement. Les 24 fiches de spécification restent des brouillons à valider ; elles n'améliorent pas automatiquement la couleur de réalisation.
 
 Le niveau V ne signifie jamais « conformité obtenue », « prêt pour la production » ou « résultat économique démontré ». Les vérifications locales de tests rapportées par les autres sessions sont attribuées à ces sessions ; elles n'ont pas toutes été rejouées ici.
 
@@ -40,7 +38,7 @@ Le niveau V ne signifie jamais « conformité obtenue », « prêt pour la produ
 
 Un processus peut être à la fois bleu ou ambre **et** recommandé. La recommandation ne remplace donc pas sa couleur de maturité.
 
-- **P1** : consolider maintenant le parcours utile et ses garde-fous.
+- **P1** : prochain candidat à valider ou sous-parcours à consolider ; pas autorisation de lancer un agent.
 - **P2** : préparer après disponibilité du socle et des données.
 
 | Processus recommandé | Pourquoi | Prochain périmètre utile et condition |
@@ -48,10 +46,13 @@ Un processus peut être à la fois bleu ou ambre **et** recommandé. La recomman
 | **14 — Suivi proactif · P1** | Dossier, portail filtré et alerte de retard exercés localement. | Valider le déploiement et les intégrations réelles, en conservant la distinction entre faits, estimation et engagement ; sans notification à une personne réelle dans le démonstrateur. |
 | **10 — Remise au premier passage · P1** | Valeur directe pour le coût de service et la satisfaction. | Relier le choix autorisé du destinataire à la tentative et à sa preuve, plutôt que multiplier les écrans. |
 | **11 — Gestion des imprévus · P1** | Brique IA consultative déjà exercée et forte valeur du fil d'or. | Relier qualification, impact sur les colis, proposition faisable, approbation et information ; ne jamais confondre explication et replanification exécutée. |
-| **15 — Réclamations · P1** | Socle technique présent, mais brique métier non testée : priorité à sa validation. | Tester une réponse factuelle sur dossier fictif intégré ou une transmission humaine complète. Ne pas revendiquer l'évaluation sur 46 mails tant que le corpus autorisé et ses labels humains manquent. |
-| **08 — Chargement · P1** | Prototype local réutilisable ; quatre défauts corrigés et tests réussis selon la session propriétaire. | Consolider l'intégration aux commandes et vérifier le parcours opérationnel. Aucun déploiement Azure, calcul routier ou pilotage de robot réel ; SLA conditionnel. |
+| **15 — Réclamations · P1** | Assistants existants, mais **dossier et cycle de résolution à construire**, pas simplement un test à lancer. | Implémenter après validation un parcours fictif de retard : dossier, responsabilité, enquête, réponse approuvée et clôture. Les 46 mails non accessibles restent hors évaluation. |
+| **08 — Chargement · P1** | Prototype publié, géométrie et réservations réutilisables ; tables Fabric de simulation rapportées. | Valider le branchement des données et la frontière avec les gestes Operations ; pas de robot ou mouvement réel, pas d'atelier cloud prouvé. |
 | **16 — Indemnisation · P2** | Incrément borné explicable et différenciant pour la confiance. | Calcul déterministe simulé sur quelques cas, après ajout des prix, profils et dates fiables. Le SLA complet n'est pas livré ; un LLM ne calcule pas le contrat et ne rembourse pas seul. |
 | **03 — Promesse réalisable · P2** | Plus forte rupture commerciale : promettre ce que le réseau peut exécuter. | Comparer des options réalisables avant acceptation, après fiabilisation des capacités et des calendriers. Ce n'est pas un « quick win » sans ces prérequis. |
+| **23 — Réseau/CO₂ · P1** | Candidat de récit à impact service/coût/environnement ; intérêt du jury supposé, pas confirmé. | Comparateur borné référence/alternatives à demande constante, avec facteurs et distances versionnés. Non implémenté ; pas de bilan certifié ou gain réel revendiqué. |
+
+**Repositionnements d'effort R1 :** Support 15 et indemnisation 16 passent des leviers immédiats aux paris structurants, car un dossier et une résolution intégrés exigent plus qu'un appel IA. Réseau/CO₂ 23 passe au quadrant de fort impact potentiel ; la stratégie complète reste structurante même si un démonstrateur peut être borné. Ce sont des jugements de conception révisables, pas des mesures.
 
 ## Qualification des 24 processus
 
@@ -64,27 +65,39 @@ Les numéros reprennent l'[analyse initiale](analyse-metier-et-ia.md). Les motif
 | 03 | Promesse de livraison réalisable | N · P2 | Pas de promesse commerciale calculée avant acceptation ; dépend de capacités et règles fiables. |
 | 04 | Commande et préparation de l'envoi | N | Création legacy fournie, mais pas de prise de commande IA démontrée. |
 | 05 | Planification des enlèvements | N | Pas de planificateur conjoint de collectes démontré ; une opération de garde n'en tient pas lieu. |
-| 06 | Réception et contrôle | V | Réception, contrôle apparent et sortie exercés dans le navigateur local ; pas d'inspection physique automatique ou de déploiement métier vérifiés. |
+| 06 | Réception et contrôle | **C** | Gestes manuels existants ; pas de rapprochement exhaustif, mesures, quarantaine ou levée autoritative. Processus complet à recetter. |
 | 07 | Tri et stockage | N | Pas de moteur de tri ni d'emplacements WMS démontré. |
-| 08 | Chargement des véhicules | V · P1 | Prototype local testé ; quatre défauts corrigés selon S5 au 16/12 à 00 h 08. Toujours non déployé, sans commandes Fabric actives ni robot réel. |
+| 08 | Chargement des véhicules | V · P1 | Prototype 3D publié sur main ; écriture/relecture Fabric de simulation rapportée. Pas d'atelier déployé ni de commande robot/métier. |
 | 09 | Tournées et transferts | V | Transferts, simulation GPS/ETA et propositions testés localement ; pas d'optimisation multi-arrêts, de trajet Maps réel ni d'Eventhouse vérifiés. |
 | 10 | Livraison / premier passage | V · P1 | Chargement/livraison avec photo décodée exercés localement ; pas de gain réel au premier passage mesuré. |
 | 11 | Gestion des imprévus | V · P1 | Qualification/explication IA exercées ; aucune action de replanification métier exécutée démontrée. |
 | 12 | Retours et refus | V | Rappel, livraison refusée et retour approuvé/prouvé exercés localement ; pas de collecte optimisée démontrée. |
 | 13 | International et partenaires | N | Références documentaires présentes, pas de chaîne internationale automatisée démontrée. |
 | 14 | Suivi proactif | V · P1 | Portail à six rôles, filtrage client et alerte après bouchon simulé exercés localement ; cloud et Entra réel non vérifiés. |
-| 15 | Réclamations et support | C · P1 | **Non testée**, selon correction utilisateur U1. Les essais techniques ne prouvent pas le parcours métier ; intégration et évaluation du corpus complet manquantes. |
+| 15 | Réclamations et support | C · P1 | Assistants codés, mais **pas de processus de dossier opérationnel implémenté/validé**. Les essais techniques ne lèvent pas ce manque. |
 | 16 | Indemnisation et sinistres | N · P2 | Moteur SLA/indemnité complet non réalisé ; données financières et preuves nécessaires. |
 | 17 | Prévision de demande et capacité | N | La sélection saisonnière ne constitue pas une prévision de demande validée. |
 | 18 | Maintenance de flotte | N | Pas de maintenance prédictive démontrée. |
 | 19 | Achats et sous-traitance | N | Pas de mobilisation automatique de capacités partenaires démontrée. |
 | 20 | Planning RH et formation | N | Pas de processus RH augmenté identifié ; pas de profilage de chauffeurs à introduire. |
 | 21 | Facturation et finance | N | Budgets cloud/simulation ne prouvent ni facturation ni marge métier réelle. |
-| 22 | Qualité et conformité | V | Garde et audit IA exercés, pas de conformité globale ni de chaîne sinistres complète démontrée. |
-| 23 | Stratégie réseau et environnement | N | Pas de simulation stratégique ou mesure CO2 validée identifiée. |
-| 24 | SI, données et gouvernance | V | Socle et modèles présents ; registre présent mais fonctions authentifiées/activation non validées ; APIM et applications métier non provisionnés à cet instant. |
+| 22 | Qualité et conformité | **N** | Audit IA ≠ processus qualité. Pas de chaîne écart/action corrective/efficacité/clôture démontrée. |
+| 23 | Stratégie réseau et environnement | **N · P1** | Spécification de comparateur proposée ; aucun calcul réseau/carbone implémenté. |
+| 24 | SI, données et gouvernance | V | Socle partiel ; APIM présente, quatre applications encore en image d'exemple .NET lors de la lecture Azure R1. Pas de parcours cloud métier prouvé. |
 
 ## Sources et niveau de preuve
+
+### R1 — Revue MOA/MOE du 16 décembre
+
+- Lecture de l'arbre `src`/`tests`/`docs` sur main `1b0d553c8e9e762c00076b01ced4c670c61f57ae`, puis récupération de `48da9db90dcc06ec2cbd792164e5a3a75853a864` et relecture ciblée du guide chargement.
+- [Processus cible et règles RG-P](https://github.com/dorianb04/r4tcolisexpressRouge/blob/1b0d553c8e9e762c00076b01ced4c670c61f57ae/docs/processus-metier-colis.md), [spécification FR/DEC/AC](https://github.com/dorianb04/r4tcolisexpressRouge/blob/1b0d553c8e9e762c00076b01ced4c670c61f57ae/docs/specification.md), [hub d'exploitation](https://github.com/dorianb04/r4tcolisexpressRouge/blob/1b0d553c8e9e762c00076b01ced4c670c61f57ae/docs/exploitation.md) : exigences et états déclarés, pas preuve automatique d'exécution.
+- Lecture `src/operations/main.py`, objets `src/parcel_core/database.py`, assistants `src/r4t_ai/workflow.py` et prompt Support : aucune équivalence entre ces primitives et les processus complets P06/P15/P22.
+- Confirmation de la session suivi : pas de nouvelle preuve P06, seulement garde/contrôle apparent manuels ; chantier d'authentification distinct, non déployé lors de la réponse.
+- Confirmation de la session IA : pas de parcours Support ou qualité complet. Révision poussée `6ea1515416b799756e71007ccfb6f18a928f21d3` annoncée pour APIM/Entra/FIC ; `/ai`, OBO distant et politique active non validés. Composition de preuves locale annoncée, sans readiness complète. Rapports attribués, non rejoués ici.
+- Confirmation de la session chargement : main `48da9db90dcc06ec2cbd792164e5a3a75853a864`, 404 tests Python repo, 17 Playwright réussis/1 ignoré annoncés. Quatre tables `TransportSimulation*`, deux vues et lot fictif écrits/relus dans Fabric selon cette session ; pas de lecture live intégrée dans l'atelier déployé ni robot. Guide publié relu, tests/écritures non rejoués ici.
+- Inventaire Azure direct, sans changement de compte, rôle ou ressource : APIM présente ; quatre Container Apps `Succeeded` avec l'image `mcr.microsoft.com/dotnet/samples:aspnetapp`. Aucune ne démontre les services métier du dépôt. Pas de nouvelle vérification des flux Fabric par cette session.
+
+Les sources S1 à S7 ci-dessous conservent la provenance des photographies antérieures. **R1 prévaut pour les faits corrigés ; leurs anciennes absences cloud ne sont pas un état actuel.**
 
 ### S1 — Dépôt principal et analyse
 
@@ -120,9 +133,9 @@ La session rapporte un corpus Search de six sources / 176 chunks et des essais f
 
 **U1 — Correction utilisateur du 16/12 à 00 h 25 : la brique Réclamations support n'est pas testée.** Ce constat prévaut pour le statut du processus 15. Le rapport antérieur reste attribué à sa source et limité aux essais techniques annoncés ; il ne justifie plus une couleur « brique testée » pour le support. Son parcours métier reste à tester.
 
-### S5 — Chargement saisonnier
+### S5 — Chargement saisonnier, historique et remplacement R1
 
-État communiqué par la session propriétaire : prototype React/FastAPI local, persistance SQLite, sélection saisonnière et placement 3D ; code encore non commité au moment de la réponse, non déployé, pas de raccordement actif aux commandes Fabric.
+État initial communiqué : prototype React/FastAPI local, persistance SQLite, sélection saisonnière et placement 3D ; alors non commité. **Constat remplacé par R1 : code publié et écritures Fabric de simulation rapportées.** Le prototype n'est toujours pas une exécution physique.
 
 **Mise à jour du 16/12/2026 à 00 h 08, rapportée par la session propriétaire :** les quatre défauts précédemment reproduits sont corrigés dans le prototype `seasonal-draft-0.2` : dernier départ utile fondé sur la prochaine présentation explicitement confirmée, accessibilité au déchargement par arrêt, réservation unique globale des colis entre plans et budget cumulé dépôt/jour. Un panneau pédagogique présente ces quatre contrôles et des lots distincts permettent de démontrer les conflits.
 
@@ -132,7 +145,7 @@ La session rapporte **97 tests pytest et 12 parcours Playwright ordinateur/mobil
 
 L'aperçu de la session de ce nom ne suffit pas à démontrer une inspection physique ou une vision automatisée. Aucune capacité de ce type n'est colorée comme réalisée sur cette seule base.
 
-### S7 — Lectures directes Azure et Fabric
+### S7 — Lectures initiales Azure et Fabric, historique
 
 Lectures effectuées en mode consultation sur le périmètre du hackathon, sans modifier la souscription active ni déployer de ressource :
 
@@ -146,4 +159,8 @@ Le détail Search/agents et les essais de bout de brique sont rapportés par S4 
 
 ## Décision suggérée
 
-**Terminer un fil d'or prouvé — imprévu → décision approuvée → suivi utile → remise — avant d'ajouter de nouveaux agents.** Réutiliser la brique support, intégrer le prototype de chargement corrigé, puis préparer indemnisation déterministe et promesse réalisable. Le violet exprime cette recommandation, pas une autorisation de modifier les autres chantiers.
+**Relire les fiches et choisir un périmètre avant les prochains agents d'implémentation.** Réseau/CO₂ est maintenant un candidat explicite : commencer par calculateur déterministe, hypothèses visibles et comparaison à service constant. Consolider en parallèle les chantiers déjà engagés sans présenter leurs primitives comme des processus terminés.
+
+## Régénération
+
+Le JSON porte les statuts et preuves ; `python tools\generer_matrice_processus.py` régénère SVG et draw.io sans modifier ces preuves. Le PNG est un rendu du SVG avec Edge headless, sur fond blanc, fenêtre 1420 × 1460. Mettre à jour la notice et les fiches si le périmètre change ; une nouvelle spec seule ne justifie jamais un passage en bleu ou vert.
