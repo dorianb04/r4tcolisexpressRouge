@@ -158,6 +158,13 @@ _BINARY = {
     "detected": "The specified risk or condition is present.",
     "not_detected": "The specified risk or condition is absent.",
 }
+INCIDENT_TYPES = {
+    "road": "Road closure, roadworks, accident or traffic disruption.",
+    "weather": "Weather disruption.",
+    "vehicle": "Vehicle breakdown or capacity problem.",
+    "warehouse": "Warehouse or handling disruption.",
+    "other": "Other or unknown incident.",
+}
 _REFERENCE = re.compile(
     r"\b(?:colis|parcel|package)\s*(?:n[°ºo.]|numéro|number|id|référence|reference|#)"
     r"\s*[:#]?\s*([A-Z0-9][A-Z0-9_-]{0,63})\b",
@@ -165,7 +172,97 @@ _REFERENCE = re.compile(
 )
 
 
-def _parse_answers(response, questions, expected_model):
+def _first_present(answer, keys):
+    for key in keys:
+        if key in answer:
+            return answer[key]
+    return None
+
+
+def _parse_noul(answer):
+    """Live shape (2026-12-16): ``{"type": "noul", "noul": p}``; ``probability`` is an alias."""
+    try:
+        probability = _probability(_first_present(answer, ("noul", "probability")))
+    except (TypeError, ValueError) as error:
+        raise InvalidDecisionResponse("Invalid noul probability.") from error
+    return {
+        "probability": probability,
+        "confidence": max(probability, 1 - probability),
+    }
+
+
+def _score_distribution(raw, levels):
+    """Accept per-level probabilities as a list, a label/index mapping or value objects."""
+    if isinstance(raw, Mapping):
+        items = list(raw.items())
+    elif isinstance(raw, list) and all(isinstance(item, Mapping) for item in raw):
+        items = [
+            (
+                item["value"] if isinstance(item.get("value"), int) else item.get("label"),
+                item.get("probability"),
+            )
+            for item in raw
+        ]
+    elif isinstance(raw, list):
+        items = list(enumerate(raw))
+    else:
+        raise InvalidDecisionResponse("Missing score level probabilities.")
+    distribution = {}
+    for key, value in items:
+        if isinstance(key, str) and key in levels:
+            index = levels.index(key)
+        elif isinstance(key, str) and re.fullmatch(r"\d{1,3}", key):
+            index = int(key)
+        elif isinstance(key, int) and not isinstance(key, bool):
+            index = key
+        else:
+            raise InvalidDecisionResponse("Unknown score level.")
+        if not 0 <= index < len(levels) or index in distribution:
+            raise InvalidDecisionResponse("Unknown or duplicate score level.")
+        try:
+            distribution[index] = _probability(value)
+        except (TypeError, ValueError) as error:
+            raise InvalidDecisionResponse("Invalid score probability.") from error
+    if len(distribution) != len(levels):
+        raise InvalidDecisionResponse("Incomplete score distribution.")
+    return [distribution[index] for index in range(len(levels))]
+
+
+def _parse_score(answer, levels):
+    """Live shape (2026-12-16): ``score``, ``confidence``, ``legend`` and ``probabilities``
+    keyed by level index; the separate ``confidence`` is ignored for the top-level probability."""
+    legend = answer.get("legend")
+    if legend is not None and (
+        not isinstance(legend, Mapping)
+        or {str(index): level for index, level in enumerate(levels)} != dict(legend)
+    ):
+        raise InvalidDecisionResponse("Score legend disagrees with the requested levels.")
+    raw = _first_present(answer, ("probabilities", "levels", "distribution"))
+    score = answer.get("score")
+    if raw is None:
+        # Shape not verified live: a bare score has no calibrated confidence, so a human decides.
+        if isinstance(score, bool) or not isinstance(score, (float, int)) or not (
+            math.isfinite(score) and 0 <= score <= len(levels) - 1
+        ):
+            raise InvalidDecisionResponse("Invalid score value.")
+        return {"score": float(score), "confidence": 0.0, "probabilities": None}
+    distribution = _score_distribution(raw, levels)
+    if not math.isclose(sum(distribution), 1.0, rel_tol=0, abs_tol=1e-4):
+        raise InvalidDecisionResponse("Score probabilities do not sum to one.")
+    expected = sum(index * probability for index, probability in enumerate(distribution))
+    score = expected if score is None else score
+    if isinstance(score, bool) or not isinstance(score, (float, int)) or not math.isfinite(score):
+        raise InvalidDecisionResponse("Invalid score value.")
+    if not math.isclose(score, expected, rel_tol=0, abs_tol=0.05):
+        raise InvalidDecisionResponse("Score disagrees with its probability distribution.")
+    return {
+        "score": float(score),
+        "confidence": max(distribution),
+        "probabilities": distribution,
+    }
+
+
+def _parse_answers(response, questions, expected_model, *, allow_refusals=False):
     if not isinstance(response, Mapping) or response.get("model") != expected_model:
         raise InvalidDecisionResponse("Missing or unexpected model version.")
     answers = response.get("answers")
@@ -174,8 +271,22 @@ def _parse_answers(response, questions, expected_model):
     parsed = {}
     for name, question in questions.items():
         answer = answers[name]
-        if not isinstance(answer, Mapping) or answer.get("type") != "choice":
-            raise InvalidDecisionResponse("Only documented choice answers are supported.")
+        kind = question.get("type", "choice")
+        if allow_refusals and isinstance(answer, Mapping) and answer.get("type") == "refusal":
+            parsed[name] = {"refused": True, "confidence": 0.0}
+            continue
+        if kind == "noul" and isinstance(answer, Mapping) and answer.get("type") in (
+            "noul", "predicate", None
+        ):
+            parsed[name] = _parse_noul(answer)
+            continue
+        if kind == "score" and isinstance(answer, Mapping) and answer.get("type") in (
+            "score", None
+        ):
+            parsed[name] = _parse_score(answer, list(question["criteria"]))
+            continue
+        if kind != "choice" or not isinstance(answer, Mapping) or answer.get("type") != "choice":
+            raise InvalidDecisionResponse("Only documented choice, noul and score answers.")
         choice = answer.get("choice")
         probabilities = answer.get("probabilities")
         labels = question["criteria"]
@@ -221,7 +332,10 @@ class DecisionService:
             "reasons": [],
         }
 
-    def _evaluate(self, state, questions, decision_type, *, assets=None, scope=FOUNDRY_SCOPE):
+    def _evaluate(
+        self, state, questions, decision_type, *, assets=None, scope=FOUNDRY_SCOPE,
+        allow_refusals=False,
+    ):
         result = self._base(decision_type)
         try:
             response = self.client.request(
@@ -243,7 +357,9 @@ class DecisionService:
             _log_failure(result)
             return result, None
         try:
-            answers = _parse_answers(response, questions, self.policy["model_version"])
+            answers = _parse_answers(
+                response, questions, self.policy["model_version"], allow_refusals=allow_refusals
+            )
         except InvalidDecisionResponse:
             result["reasons"] = ["decision_response_invalid"]
             result["error"] = {
@@ -312,13 +428,7 @@ class DecisionService:
         ) or "unknown" in warehouses:
             raise ValueError("Warehouse IDs and names must be nonempty strings, not 'unknown'.")
         questions = {
-            "type": _choice(_BOUNDARY + "Identify the incident type.", {
-                "road": "Road closure, roadworks, accident or traffic disruption.",
-                "weather": "Weather disruption.",
-                "vehicle": "Vehicle breakdown or capacity problem.",
-                "warehouse": "Warehouse or handling disruption.",
-                "other": "Other or unknown incident.",
-            }),
+            "type": _choice(_BOUNDARY + "Identify the incident type.", dict(INCIDENT_TYPES)),
             "gravity": _choice(_BOUNDARY + "Assess operational impact, not driver performance.", {
                 "low": "Limited disruption without a stated blocked operation.",
                 "medium": "Delivery delays or an affected route.",

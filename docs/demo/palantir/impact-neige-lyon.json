@@ -1,0 +1,277 @@
+{
+ "text": "ALERTE METEO 07h40 - BLIZZARD SECTEUR LYON !! neige + verglas, visibilité < 50 m. Préfecture du Rhône : PL > 3,5 t interdits sur l'A89 (Balbigny > Lyon), sur l'A6 entre Villefranche-sur-Saône et Lyon et sur l'A47 Givors / St-Étienne ; route fermée secteur Lyon. Levée possible en fin d'après-midi pour les VL, réouverture PL annoncée lundi 21/12 au matin. Contrairement à ce qui circule, l'A7 au sud de Vienne n'est PAS fermée (ça roule vers Valence). RAS sur l'A10 et en IDF. Manif prévue au Vieux-Port à Marseille cet aprem, sans rapport avec nos quais.",
+ "schema": "r4t.impact-matrix.v1",
+ "incident_id": "evt-blizzard-lyon-20261217",
+ "received_at": "2026-12-17T06:40:00Z",
+ "source_sha256": "d11a83c88a19e9b53782c07dc6f5562d493f36a2ddc39ed5b73f97cf88e3a18a",
+ "question_version": "impact-questions.v1",
+ "model_version": "microsoft-decision-1.1",
+ "policy_version": "2026-12-15.v1",
+ "simulated": false,
+ "incident": {
+  "type": {
+   "choice": "weather",
+   "p": {
+    "other": 0.0015,
+    "road": 0.0047,
+    "vehicle": 0.0002,
+    "warehouse": 0.0005,
+    "weather": 0.9932
+   }
+  },
+  "severity_score": 2.8054,
+  "severity_levels": {
+   "faible": 0.0031,
+   "moyenne": 0.0063,
+   "forte": 0.1727,
+   "bloquante": 0.8179
+  },
+  "duration": {
+   "choice": "plus_6h",
+   "p": {
+    "2h_6h": 0.0203,
+    "inconnue": 0.1513,
+    "moins_2h": 0.0063,
+    "plus_6h": 0.8221
+   }
+  }
+ },
+ "corridors": [
+  {
+   "corridor": "Tours>Lyon",
+   "p_affected": 0.9577,
+   "delay_levels": {
+    "aucun": 0.0071,
+    "moins_30": 0.0091,
+    "30_120": 0.0987,
+    "plus_120": 0.8851
+   },
+   "expected_delay_min": 166.9,
+   "route": "automatic"
+  },
+  {
+   "corridor": "Bourges>Lyon",
+   "p_affected": 0.9306,
+   "delay_levels": {
+    "aucun": 0.0191,
+    "moins_30": 0.0237,
+    "30_120": 0.1945,
+    "plus_120": 0.7627
+   },
+   "expected_delay_min": 152.2,
+   "route": "human_validates"
+  },
+  {
+   "corridor": "Paris>Lyon",
+   "p_affected": 0.98,
+   "delay_levels": {
+    "aucun": 0.0086,
+    "moins_30": 0.0119,
+    "30_120": 0.2581,
+    "plus_120": 0.7214
+   },
+   "expected_delay_min": 149.4,
+   "route": "human_validates"
+  },
+  {
+   "corridor": "Issy-les-Moulineaux>Lyon",
+   "p_affected": 0.9428,
+   "delay_levels": {
+    "aucun": 0.0233,
+    "moins_30": 0.0333,
+    "30_120": 0.3438,
+    "plus_120": 0.5996
+   },
+   "expected_delay_min": 134.2,
+   "route": "human_decides"
+  },
+  {
+   "corridor": "Lyon>Marseille",
+   "p_affected": 0.831,
+   "delay_levels": {
+    "aucun": 0.1398,
+    "moins_30": 0.1054,
+    "30_120": 0.3395,
+    "plus_120": 0.4153
+   },
+   "expected_delay_min": 101.8,
+   "route": "human_decides"
+  },
+  {
+   "corridor": "Lyon>Tours",
+   "p_affected": 0.9079,
+   "delay_levels": {
+    "aucun": 0.0111,
+    "moins_30": 0.0147,
+    "30_120": 0.0875,
+    "plus_120": 0.8867
+   },
+   "expected_delay_min": 166.4,
+   "route": "automatic"
+  },
+  {
+   "corridor": "Lyon>Lyon",
+   "p_affected": 0.9881,
+   "delay_levels": {
+    "aucun": 0.0019,
+    "moins_30": 0.0025,
+    "30_120": 0.0082,
+    "plus_120": 0.9874
+   },
+   "expected_delay_min": 178.4,
+   "route": "automatic"
+  },
+  {
+   "corridor": "Marseille>Marseille",
+   "p_affected": 0.0186,
+   "delay_levels": {
+    "aucun": 0.7348,
+    "moins_30": 0.1198,
+    "30_120": 0.0775,
+    "plus_120": 0.0678
+   },
+   "expected_delay_min": 19.8,
+   "route": "automatic"
+  },
+  {
+   "corridor": "Tours>Tours",
+   "p_affected": 0.0017,
+   "delay_levels": {
+    "aucun": 0.8755,
+    "moins_30": 0.0381,
+    "30_120": 0.0283,
+    "plus_120": 0.0581
+   },
+   "expected_delay_min": 13.1,
+   "route": "automatic"
+  },
+  {
+   "corridor": "Paris>Paris",
+   "p_affected": 0.0097,
+   "delay_levels": {
+    "aucun": 0.6711,
+    "moins_30": 0.1031,
+    "30_120": 0.0706,
+    "plus_120": 0.1551
+   },
+   "expected_delay_min": 34.8,
+   "route": "automatic"
+  },
+  {
+   "corridor": "Tours>Paris",
+   "p_affected": 0.0011,
+   "delay_levels": {
+    "aucun": 0.9687,
+    "moins_30": 0.0135,
+    "30_120": 0.0084,
+    "plus_120": 0.0093
+   },
+   "expected_delay_min": 2.5,
+   "route": "automatic"
+  },
+  {
+   "corridor": "Tours>Issy-les-Moulineaux",
+   "p_affected": 0.0014,
+   "delay_levels": {
+    "aucun": 0.9698,
+    "moins_30": 0.0135,
+    "30_120": 0.0062,
+    "plus_120": 0.0104
+   },
+   "expected_delay_min": 2.5,
+   "route": "automatic"
+  },
+  {
+   "corridor": "Marseille>Tours",
+   "p_affected": 0.0208,
+   "delay_levels": {
+    "aucun": 0.7872,
+    "moins_30": 0.0689,
+    "30_120": 0.0601,
+    "plus_120": 0.0838
+   },
+   "expected_delay_min": 20.6,
+   "route": "automatic"
+  }
+ ],
+ "vehicles": [
+  {
+   "vehicle_id": "VAN-TRS-01",
+   "p_affected": 0.9577,
+   "p_unavailable": 0.0003,
+   "delay_levels": {
+    "aucun": 0.0071,
+    "moins_30": 0.0091,
+    "30_120": 0.0987,
+    "plus_120": 0.8851
+   },
+   "expected_delay_min": 166.9,
+   "route": "automatic"
+  },
+  {
+   "vehicle_id": "VAN-LYO-01",
+   "p_affected": 0.9881,
+   "p_unavailable": 0.0001,
+   "delay_levels": {
+    "aucun": 0.0019,
+    "moins_30": 0.0025,
+    "30_120": 0.0082,
+    "plus_120": 0.9874
+   },
+   "expected_delay_min": 178.4,
+   "route": "automatic"
+  },
+  {
+   "vehicle_id": "VAN-MRS-01",
+   "p_affected": 0.0186,
+   "p_unavailable": 0.0001,
+   "delay_levels": {
+    "aucun": 0.7348,
+    "moins_30": 0.1198,
+    "30_120": 0.0775,
+    "plus_120": 0.0678
+   },
+   "expected_delay_min": 19.8,
+   "route": "automatic"
+  }
+ ],
+ "route": "human_decides",
+ "questions_for_humans": [
+  {
+   "variable": "corridors[Issy-les-Moulineaux>Lyon].delay_levels",
+   "question": "Sur le corridor Issy-les-Moulineaux>Lyon, le retard dépasse-t-il 2 h ?",
+   "to_role": "Tour de contrôle",
+   "reason": "confiance 0,59 sous 0,60"
+  },
+  {
+   "variable": "incident.severity_levels",
+   "question": "Des opérations ou un corridor sont-ils bloqués (et pas seulement ralentis) ?",
+   "to_role": "Tour de contrôle",
+   "reason": "confiance 0,81 entre 0,60 et 0,85"
+  },
+  {
+   "variable": "incident.duration",
+   "question": "La perturbation doit-elle durer moins de 6 h à partir de son début ?",
+   "to_role": "Tour de contrôle",
+   "reason": "confiance 0,82 entre 0,60 et 0,85"
+  },
+  {
+   "variable": "corridors[Lyon>Marseille].p_affected",
+   "question": "La circulation des véhicules R4T est-elle perturbée aujourd'hui sur Lyon>Marseille (sortie de Lyon puis A7 vers le sud par Vienne, Valence et Orange) ?",
+   "to_role": "Tour de contrôle",
+   "reason": "confiance 0,83 entre 0,60 et 0,85"
+  },
+  {
+   "variable": "corridors[Paris>Lyon].delay_levels",
+   "question": "Sur le corridor Paris>Lyon, le retard dépasse-t-il 2 h ?",
+   "to_role": "Tour de contrôle",
+   "reason": "confiance 0,72 entre 0,60 et 0,85"
+  },
+  {
+   "variable": "corridors[Bourges>Lyon].delay_levels",
+   "question": "Sur le corridor Bourges>Lyon, le retard dépasse-t-il 2 h ?",
+   "to_role": "Tour de contrôle",
+   "reason": "confiance 0,76 entre 0,60 et 0,85"
+  }
+ ]
+}

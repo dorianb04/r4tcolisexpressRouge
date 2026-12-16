@@ -1,0 +1,9 @@
+{
+ "source": "docs/ROI.md §4 (analyse du support : menaces d'annulation, colis 360 et 1475) ; chiffre d'affaires annuel estimé de la base Fabric R4TColisExpress (données fictives)",
+ "accounts_at_risk": [
+  {"account_id": "10", "name": "Zara", "kind": "business", "annual_revenue_eur": 6737.90,
+   "signal": "Menace d'annulation (colis 360, Tours → Le Plessis-Robinson) ; 40 présentations ratées sur 146"},
+  {"account_id": "25", "name": "Vertbaudet", "kind": "business", "annual_revenue_eur": 2556.39,
+   "signal": "Menace d'annulation (colis 1475, Saint-Mandé → Bagnolet) ; 41 de ses 46 colis encore « Enregistre »"}
+ ]
+}

@@ -1,0 +1,413 @@
+{
+ "source": "geo.api.gouv.fr (centre de la commune)",
+ "communes": {
+  "13001|Marseille": {
+   "insee": "13055",
+   "nom": "Marseille",
+   "lat": 43.2803,
+   "lon": 5.3806
+  },
+  "13190|Allauch": {
+   "insee": "13002",
+   "nom": "Allauch",
+   "lat": 43.3522,
+   "lon": 5.5103
+  },
+  "13240|Septemes-les-Vallons": {
+   "insee": "13106",
+   "nom": "Septèmes-les-Vallons",
+   "lat": 43.3931,
+   "lon": 5.3828
+  },
+  "13260|Cassis": {
+   "insee": "13022",
+   "nom": "Cassis",
+   "lat": 43.2185,
+   "lon": 5.5503
+  },
+  "13380|Plan-de-Cuques": {
+   "insee": "13075",
+   "nom": "Plan-de-Cuques",
+   "lat": 43.3642,
+   "lon": 5.4639
+  },
+  "13400|Aubagne": {
+   "insee": "13005",
+   "nom": "Aubagne",
+   "lat": 43.2904,
+   "lon": 5.5643
+  },
+  "13420|Gemenos": {
+   "insee": "13042",
+   "nom": "Gémenos",
+   "lat": 43.2969,
+   "lon": 5.6518
+  },
+  "13470|Carnoux-en-Provence": {
+   "insee": "13119",
+   "nom": "Carnoux-en-Provence",
+   "lat": 43.259,
+   "lon": 5.5655
+  },
+  "13821|La Penne-sur-Huveaune": {
+   "insee": "13070",
+   "nom": "La Penne-sur-Huveaune",
+   "lat": 43.2778,
+   "lon": 5.5185
+  },
+  "13830|Roquefort-la-Bedoule": {
+   "insee": "13085",
+   "nom": "Roquefort-la-Bédoule",
+   "lat": 43.2518,
+   "lon": 5.6297
+  },
+  "18000|Bourges": {
+   "insee": "18033",
+   "nom": "Bourges",
+   "lat": 47.078,
+   "lon": 2.3983
+  },
+  "18110|Fussy": {
+   "insee": "18097",
+   "nom": "Fussy",
+   "lat": 47.1436,
+   "lon": 2.427
+  },
+  "18230|Saint-Doulchard": {
+   "insee": "18205",
+   "nom": "Saint-Doulchard",
+   "lat": 47.1116,
+   "lon": 2.3554
+  },
+  "18340|Plaimpied-Givaudins": {
+   "insee": "18180",
+   "nom": "Plaimpied-Givaudins",
+   "lat": 47.0116,
+   "lon": 2.445
+  },
+  "18390|Saint-Germain-du-Puy": {
+   "insee": "18213",
+   "nom": "Saint-Germain-du-Puy",
+   "lat": 47.1102,
+   "lon": 2.4817
+  },
+  "18500|Marmagne": {
+   "insee": "18138",
+   "nom": "Marmagne",
+   "lat": 47.0933,
+   "lon": 2.2759
+  },
+  "18500|Mehun-sur-Yevre": {
+   "insee": "18141",
+   "nom": "Mehun-sur-Yèvre",
+   "lat": 47.1316,
+   "lon": 2.225
+  },
+  "18570|La Chapelle-Saint-Ursin": {
+   "insee": "18050",
+   "nom": "La Chapelle-Saint-Ursin",
+   "lat": 47.0546,
+   "lon": 2.3211
+  },
+  "18570|Le Subdray": {
+   "insee": "18255",
+   "nom": "Le Subdray",
+   "lat": 47.0187,
+   "lon": 2.3039
+  },
+  "18570|Trouy": {
+   "insee": "18267",
+   "nom": "Trouy",
+   "lat": 47.0273,
+   "lon": 2.3618
+  },
+  "31000|Toulouse": {
+   "insee": "31555",
+   "nom": "Toulouse",
+   "lat": 43.6007,
+   "lon": 1.4328
+  },
+  "33000|Bordeaux": {
+   "insee": "33063",
+   "nom": "Bordeaux",
+   "lat": 44.8624,
+   "lon": -0.5848
+  },
+  "34000|Montpellier": {
+   "insee": "34172",
+   "nom": "Montpellier",
+   "lat": 43.61,
+   "lon": 3.8742
+  },
+  "35000|Rennes": {
+   "insee": "35238",
+   "nom": "Rennes",
+   "lat": 48.1159,
+   "lon": -1.6884
+  },
+  "37000|Tours": {
+   "insee": "37261",
+   "nom": "Tours",
+   "lat": 47.3943,
+   "lon": 0.6949
+  },
+  "37170|Chambray-les-Tours": {
+   "insee": "37050",
+   "nom": "Chambray-lès-Tours",
+   "lat": 47.3329,
+   "lon": 0.7205
+  },
+  "37230|Fondettes": {
+   "insee": "37109",
+   "nom": "Fondettes",
+   "lat": 47.4127,
+   "lon": 0.6032
+  },
+  "37270|Montlouis-sur-Loire": {
+   "insee": "37156",
+   "nom": "Montlouis-sur-Loire",
+   "lat": 47.383,
+   "lon": 0.8432
+  },
+  "37300|Joue-les-Tours": {
+   "insee": "37122",
+   "nom": "Joué-lès-Tours",
+   "lat": 47.3374,
+   "lon": 0.6544
+  },
+  "37510|Ballan-Mire": {
+   "insee": "37018",
+   "nom": "Ballan-Miré",
+   "lat": 47.3393,
+   "lon": 0.5997
+  },
+  "37520|La Riche": {
+   "insee": "37195",
+   "nom": "La Riche",
+   "lat": 47.3815,
+   "lon": 0.6371
+  },
+  "37540|Saint-Cyr-sur-Loire": {
+   "insee": "37214",
+   "nom": "Saint-Cyr-sur-Loire",
+   "lat": 47.4188,
+   "lon": 0.6554
+  },
+  "37550|Saint-Avertin": {
+   "insee": "37208",
+   "nom": "Saint-Avertin",
+   "lat": 47.3545,
+   "lon": 0.7338
+  },
+  "37700|Saint-Pierre-des-Corps": {
+   "insee": "37233",
+   "nom": "Saint-Pierre-des-Corps",
+   "lat": 47.3876,
+   "lon": 0.7334
+  },
+  "44000|Nantes": {
+   "insee": "44109",
+   "nom": "Nantes",
+   "lat": 47.2382,
+   "lon": -1.5603
+  },
+  "59000|Lille": {
+   "insee": "59350",
+   "nom": "Lille",
+   "lat": 50.6311,
+   "lon": 3.0468
+  },
+  "67000|Strasbourg": {
+   "insee": "67482",
+   "nom": "Strasbourg",
+   "lat": 48.5691,
+   "lon": 7.7621
+  },
+  "69001|Lyon": {
+   "insee": "69123",
+   "nom": "Lyon",
+   "lat": 45.758,
+   "lon": 4.8351
+  },
+  "69100|Villeurbanne": {
+   "insee": "69266",
+   "nom": "Villeurbanne",
+   "lat": 45.7719,
+   "lon": 4.8898
+  },
+  "69130|Ecully": {
+   "insee": "69081",
+   "nom": "Écully",
+   "lat": 45.7822,
+   "lon": 4.7737
+  },
+  "69150|Decines-Charpieu": {
+   "insee": "69275",
+   "nom": "Décines-Charpieu",
+   "lat": 45.7759,
+   "lon": 4.9589
+  },
+  "69160|Tassin-la-Demi-Lune": {
+   "insee": "69244",
+   "nom": "Tassin-la-Demi-Lune",
+   "lat": 45.7637,
+   "lon": 4.7521
+  },
+  "69200|Venissieux": {
+   "insee": "69259",
+   "nom": "Vénissieux",
+   "lat": 45.7012,
+   "lon": 4.8805
+  },
+  "69300|Caluire-et-Cuire": {
+   "insee": "69034",
+   "nom": "Caluire-et-Cuire",
+   "lat": 45.7986,
+   "lon": 4.8494
+  },
+  "69500|Bron": {
+   "insee": "69029",
+   "nom": "Bron",
+   "lat": 45.7355,
+   "lon": 4.9116
+  },
+  "69600|Oullins-Pierre-Benite": {
+   "insee": "69149",
+   "nom": "Oullins-Pierre-Bénite",
+   "lat": 45.708,
+   "lon": 4.8112
+  },
+  "69800|Saint-Priest": {
+   "insee": "69290",
+   "nom": "Saint-Priest",
+   "lat": 45.7014,
+   "lon": 4.9474
+  },
+  "75001|Paris": {
+   "insee": "75056",
+   "nom": "Paris",
+   "lat": 48.8589,
+   "lon": 2.347
+  },
+  "75011|PARIS": {
+   "insee": "75056",
+   "nom": "Paris",
+   "lat": 48.8589,
+   "lon": 2.347
+  },
+  "92100|Boulogne-Billancourt": {
+   "insee": "92012",
+   "nom": "Boulogne-Billancourt",
+   "lat": 48.8375,
+   "lon": 2.2429
+  },
+  "92130|Issy-les-Moulineaux": {
+   "insee": "92040",
+   "nom": "Issy-les-Moulineaux",
+   "lat": 48.824,
+   "lon": 2.2628
+  },
+  "92140|Clamart": {
+   "insee": "92023",
+   "nom": "Clamart",
+   "lat": 48.7957,
+   "lon": 2.2518
+  },
+  "92170|Vanves": {
+   "insee": "92075",
+   "nom": "Vanves",
+   "lat": 48.8214,
+   "lon": 2.2869
+  },
+  "92190|Meudon": {
+   "insee": "92048",
+   "nom": "Meudon",
+   "lat": 48.8028,
+   "lon": 2.2288
+  },
+  "92240|Malakoff": {
+   "insee": "92046",
+   "nom": "Malakoff",
+   "lat": 48.817,
+   "lon": 2.2943
+  },
+  "92310|Sevres": {
+   "insee": "92072",
+   "nom": "Sèvres",
+   "lat": 48.8223,
+   "lon": 2.2056
+  },
+  "92320|Chatillon": {
+   "insee": "92020",
+   "nom": "Châtillon",
+   "lat": 48.8031,
+   "lon": 2.2887
+  },
+  "92350|Le Plessis-Robinson": {
+   "insee": "92060",
+   "nom": "Le Plessis-Robinson",
+   "lat": 48.7815,
+   "lon": 2.2592
+  },
+  "92370|Chaville": {
+   "insee": "92022",
+   "nom": "Chaville",
+   "lat": 48.8091,
+   "lon": 2.191
+  },
+  "93000|Bobigny": {
+   "insee": "93008",
+   "nom": "Bobigny",
+   "lat": 48.9073,
+   "lon": 2.4432
+  },
+  "93100|Montreuil": {
+   "insee": "93048",
+   "nom": "Montreuil",
+   "lat": 48.8637,
+   "lon": 2.4491
+  },
+  "93170|Bagnolet": {
+   "insee": "93006",
+   "nom": "Bagnolet",
+   "lat": 48.8671,
+   "lon": 2.4252
+  },
+  "93200|Saint-Denis": {
+   "insee": "93066",
+   "nom": "Saint-Denis",
+   "lat": 48.9378,
+   "lon": 2.3657
+  },
+  "93300|Aubervilliers": {
+   "insee": "93001",
+   "nom": "Aubervilliers",
+   "lat": 48.9128,
+   "lon": 2.3886
+  },
+  "93500|Pantin": {
+   "insee": "93055",
+   "nom": "Pantin",
+   "lat": 48.9006,
+   "lon": 2.4085
+  },
+  "93700|Drancy": {
+   "insee": "93029",
+   "nom": "Drancy",
+   "lat": 48.925,
+   "lon": 2.4446
+  },
+  "94160|Saint-Mande": {
+   "insee": "94067",
+   "nom": "Saint-Mandé",
+   "lat": 48.8414,
+   "lon": 2.4195
+  },
+  "94300|Vincennes": {
+   "insee": "94080",
+   "nom": "Vincennes",
+   "lat": 48.8471,
+   "lon": 2.4383
+  }
+ }
+}

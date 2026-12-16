@@ -1,0 +1,470 @@
+{
+  "schema": "r4t.belief.demo.v1",
+  "notice": "Démonstration : événements réels de l'historique (source « historique ») prolongés par une suite simulée (marquée « simulé ») ; les lieux nommés au-delà de l'historique sont fictifs.",
+  "parcel_id": "360",
+  "route": "Tours → Le Plessis-Robinson",
+  "account": {
+    "account_id": "10",
+    "name": "Zara",
+    "segment": "grand compte",
+    "annual_revenue_eur": 6737.9,
+    "at_risk": true
+  },
+  "contract_deadline": "2027-01-07",
+  "stake": {
+    "penalty_eur": 15.0,
+    "retention_eur": 7237.9,
+    "stake_eur": 7252.9,
+    "rule": "HYP-B15 : pénalité contractuelle + valeur de rétention du compte à risque (chiffre d'affaires annuel + 500 € de coût d'acquisition)"
+  },
+  "real_events_until": "2026-12-14T22:57:00Z",
+  "simulated_continuation": "aucun nouvel événement jusqu'au 17/12 au matin : seule l'horloge avance (le silence est le signal)",
+  "question_to_ask": {
+    "to_role": "Quai",
+    "target_id": "entrepôt 6",
+    "question": "Le colis 360 est-il physiquement présent sur votre quai (entrepôt 6) ?",
+    "expected_entropy_reduction_bits": 0.5407,
+    "stake_eur": 7252.9,
+    "score": 3921.4894
+  },
+  "snapshots": [
+    {
+      "label": "Enregistré chez Zara à Tours (historique)",
+      "simulated": false,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "360",
+        "as_of": "2026-12-14T10:47:00Z",
+        "locations": [
+          {
+            "place_kind": "sender",
+            "place_id": "",
+            "p": 1.0
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "sender",
+          "id": "",
+          "since": "2026-12-14T10:47:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 0.0,
+        "anomaly_p": 0.0,
+        "entropy_bits": 0.0,
+        "p_on_time": 1.0,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "registered",
+            "at": "2026-12-14T10:47:00Z",
+            "source": "historique : Enregistre"
+          }
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
+      }
+    },
+    {
+      "label": "Pris en charge, entrepôt 6 (historique)",
+      "simulated": false,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "360",
+        "as_of": "2026-12-14T18:47:00Z",
+        "locations": [
+          {
+            "place_kind": "depot",
+            "place_id": "entrepôt 6",
+            "p": 1.0
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "depot",
+          "id": "entrepôt 6",
+          "since": "2026-12-14T18:47:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 0.0,
+        "anomaly_p": 0.0,
+        "entropy_bits": 0.0,
+        "p_on_time": 1.0,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "registered",
+            "at": "2026-12-14T10:47:00Z",
+            "source": "historique : Enregistre"
+          },
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T18:47:00Z",
+            "source": "historique : EnTransit"
+          }
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
+      }
+    },
+    {
+      "label": "Fin de l'extraction : toujours en transit (historique)",
+      "simulated": false,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "360",
+        "as_of": "2026-12-14T22:57:00Z",
+        "locations": [
+          {
+            "place_kind": "depot",
+            "place_id": "entrepôt 6",
+            "p": 0.8963
+          },
+          {
+            "place_kind": "unknown",
+            "place_id": "",
+            "p": 0.1037
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "depot",
+          "id": "entrepôt 6",
+          "since": "2026-12-14T18:47:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 4.17,
+        "anomaly_p": 0.1037,
+        "entropy_bits": 0.8956,
+        "p_on_time": 0.8963,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "registered",
+            "at": "2026-12-14T10:47:00Z",
+            "source": "historique : Enregistre"
+          },
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T18:47:00Z",
+            "source": "historique : EnTransit"
+          }
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
+      }
+    },
+    {
+      "label": "Toujours sans nouvelles : l'incertitude dépasse le seuil, question au quai",
+      "simulated": true,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "360",
+        "as_of": "2026-12-15T01:00:00Z",
+        "locations": [
+          {
+            "place_kind": "depot",
+            "place_id": "entrepôt 6",
+            "p": 0.8805
+          },
+          {
+            "place_kind": "unknown",
+            "place_id": "",
+            "p": 0.1195
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "depot",
+          "id": "entrepôt 6",
+          "since": "2026-12-14T18:47:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 6.22,
+        "anomaly_p": 0.1195,
+        "entropy_bits": 1.0056,
+        "p_on_time": 0.8805,
+        "questions": [
+          {
+            "to_role": "Quai",
+            "target_id": "entrepôt 6",
+            "question": "Le colis 360 est-il physiquement présent sur votre quai (entrepôt 6) ?",
+            "expected_entropy_reduction_bits": 0.3419,
+            "stake_eur": 7252.9,
+            "score": 2479.9887
+          }
+        ],
+        "evidence": [
+          {
+            "kind": "registered",
+            "at": "2026-12-14T10:47:00Z",
+            "source": "historique : Enregistre"
+          },
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T18:47:00Z",
+            "source": "historique : EnTransit"
+          }
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
+      }
+    },
+    {
+      "label": "Matin du 15/12 : aucun scan au tri ni au départ",
+      "simulated": true,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "360",
+        "as_of": "2026-12-15T07:00:00Z",
+        "locations": [
+          {
+            "place_kind": "depot",
+            "place_id": "entrepôt 6",
+            "p": 0.831
+          },
+          {
+            "place_kind": "unknown",
+            "place_id": "",
+            "p": 0.169
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "depot",
+          "id": "entrepôt 6",
+          "since": "2026-12-14T18:47:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 12.22,
+        "anomaly_p": 0.169,
+        "entropy_bits": 1.3312,
+        "p_on_time": 0.831,
+        "questions": [
+          {
+            "to_role": "Quai",
+            "target_id": "entrepôt 6",
+            "question": "Le colis 360 est-il physiquement présent sur votre quai (entrepôt 6) ?",
+            "expected_entropy_reduction_bits": 0.4397,
+            "stake_eur": 7252.9,
+            "score": 3188.8254
+          }
+        ],
+        "evidence": [
+          {
+            "kind": "registered",
+            "at": "2026-12-14T10:47:00Z",
+            "source": "historique : Enregistre"
+          },
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T18:47:00Z",
+            "source": "historique : EnTransit"
+          }
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
+      }
+    },
+    {
+      "label": "24 h sans nouvelles",
+      "simulated": true,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "360",
+        "as_of": "2026-12-15T18:47:00Z",
+        "locations": [
+          {
+            "place_kind": "depot",
+            "place_id": "entrepôt 6",
+            "p": 0.5941
+          },
+          {
+            "place_kind": "unknown",
+            "place_id": "",
+            "p": 0.4059
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "depot",
+          "id": "entrepôt 6",
+          "since": "2026-12-14T18:47:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 24.0,
+        "anomaly_p": 0.4059,
+        "entropy_bits": 2.5981,
+        "p_on_time": 0.5941,
+        "questions": [
+          {
+            "to_role": "Quai",
+            "target_id": "entrepôt 6",
+            "question": "Le colis 360 est-il physiquement présent sur votre quai (entrepôt 6) ?",
+            "expected_entropy_reduction_bits": 0.6928,
+            "stake_eur": 7252.9,
+            "score": 5025.0218
+          }
+        ],
+        "evidence": [
+          {
+            "kind": "registered",
+            "at": "2026-12-14T10:47:00Z",
+            "source": "historique : Enregistre"
+          },
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T18:47:00Z",
+            "source": "historique : EnTransit"
+          }
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
+      }
+    },
+    {
+      "label": "Zara menace de résilier en citant le colis n° 360",
+      "simulated": true,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "360",
+        "as_of": "2026-12-16T09:12:00Z",
+        "locations": [
+          {
+            "place_kind": "unknown",
+            "place_id": "",
+            "p": 0.5607
+          },
+          {
+            "place_kind": "depot",
+            "place_id": "entrepôt 6",
+            "p": 0.4393
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "depot",
+          "id": "entrepôt 6",
+          "since": "2026-12-14T18:47:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 38.42,
+        "anomaly_p": 0.5607,
+        "entropy_bits": 3.232,
+        "p_on_time": 0.4393,
+        "questions": [
+          {
+            "to_role": "Quai",
+            "target_id": "entrepôt 6",
+            "question": "Le colis 360 est-il physiquement présent sur votre quai (entrepôt 6) ?",
+            "expected_entropy_reduction_bits": 0.705,
+            "stake_eur": 7252.9,
+            "score": 5113.2059
+          }
+        ],
+        "evidence": [
+          {
+            "kind": "registered",
+            "at": "2026-12-14T10:47:00Z",
+            "source": "historique : Enregistre"
+          },
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T18:47:00Z",
+            "source": "historique : EnTransit"
+          }
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
+      }
+    },
+    {
+      "label": "Jeudi 17/12 au matin : 60 h sans nouvelles",
+      "simulated": true,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "360",
+        "as_of": "2026-12-17T07:00:00Z",
+        "locations": [
+          {
+            "place_kind": "unknown",
+            "place_id": "",
+            "p": 0.7664
+          },
+          {
+            "place_kind": "depot",
+            "place_id": "entrepôt 6",
+            "p": 0.2336
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "depot",
+          "id": "entrepôt 6",
+          "since": "2026-12-14T18:47:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 60.22,
+        "anomaly_p": 0.7664,
+        "entropy_bits": 3.8499,
+        "p_on_time": 0.2336,
+        "questions": [
+          {
+            "to_role": "Quai",
+            "target_id": "entrepôt 6",
+            "question": "Le colis 360 est-il physiquement présent sur votre quai (entrepôt 6) ?",
+            "expected_entropy_reduction_bits": 0.5407,
+            "stake_eur": 7252.9,
+            "score": 3921.4894
+          }
+        ],
+        "evidence": [
+          {
+            "kind": "registered",
+            "at": "2026-12-14T10:47:00Z",
+            "source": "historique : Enregistre"
+          },
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T18:47:00Z",
+            "source": "historique : EnTransit"
+          }
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
+      }
+    }
+  ]
+}
