@@ -48,6 +48,7 @@ function resetSession() {
   sessionGeneration++; detailRequest++;
   sessionController.abort(); sessionController = new AbortController();
   clearInterval(poll); clearPhotoUrls(); pendingProposals.clear();
+  document.querySelectorAll("dialog[data-proof-dialog]").forEach(dialog => dialog.close());
   token = identity = selected = undefined;
   el("parcels").replaceChildren(); delete el("parcels").dataset.snapshot;
   el("detail").replaceChildren(node("h2", "Dossier du colis"), node("p", "Ouvrez un colis pour commencer."));
@@ -58,6 +59,7 @@ function resetSession() {
   el("fleet").hidden = true; el("fleet-tab").hidden = true;
   el("workspace").hidden = true; el("login").hidden = false; el("logout").hidden = true;
   el("profile-switch").value = ""; setView("parcels");
+  if (config.local) el("space").textContent = "Démo colis";
 }
 async function responseFor(service, path, body, method) {
   const generation = sessionGeneration, signal = sessionController.signal;
@@ -117,6 +119,7 @@ async function showProof(parcelId, proofId) {
   const response = await responseFor("operations", `/operations/parcels/${encodeURIComponent(parcelId)}/proofs/${encodeURIComponent(proofId)}`);
   const url = URL.createObjectURL(await response.blob());
   const dialog = node("dialog"), image = node("img");
+  dialog.dataset.proofDialog = "true";
   image.src = url; image.alt = `Preuve enregistrée pour ${parcelId}`;
   image.style.cssText = "display:block;max-width:80vw;max-height:70vh";
   dialog.append(image, button("Fermer la preuve", () => dialog.close()));
