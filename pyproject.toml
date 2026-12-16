@@ -23,6 +23,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 r4t_ai = ["*.json", "prompts/*.txt"]
+r4t_notify = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/acceptance"]

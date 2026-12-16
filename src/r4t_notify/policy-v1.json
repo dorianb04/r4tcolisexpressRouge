@@ -1,0 +1,224 @@
+{
+  "policy_version": "notifications-2026-12-16.v1",
+  "templates_version": "notification-templates-2026-12-16.v1",
+  "status": "Proposition de l'agent du 16/12/2026, à valider par l'équipe (A : Marion pour 3.7, Nora pour 4.6)",
+  "source": {
+    "document": "docs/specification.md",
+    "parameters": "docs/specification.md#paramètres-versionnés",
+    "requirements": ["FR-005", "FR-007", "FR-009", "FR-016", "FR-022", "FR-027"],
+    "decisions": ["DEC-007", "DEC-010", "DEC-011"],
+    "non_functional": ["NFR-005", "NFR-006", "NFR-007", "NFR-008", "NFR-009"],
+    "acceptance": ["AC-009", "AC-019", "AC-023", "AC-030"]
+  },
+  "decider": "rule",
+  "actor": "service:r4t-notify",
+  "allowlist": {
+    "email_domains": ["example.invalid"],
+    "phone": {
+      "sms_enabled": true,
+      "country_code": "+33",
+      "national_digits": 9,
+      "fictitious_prefixes": ["0", "19900", "26191", "35301", "46571", "53649"]
+    }
+  },
+  "forecast_change": {
+    "notify": ["recipient", "sender"],
+    "offer": ["new_date", "relay_point"],
+    "notify_first_forecast": false
+  },
+  "eta_change": {
+    "notify": ["recipient"],
+    "threshold_minutes": 15,
+    "notify_earlier": true
+  },
+  "options": {
+    "proposed_dates": 3,
+    "relay_points_per_offer": 2,
+    "minimum_options": 2,
+    "offer_validity_hours": 48
+  },
+  "choice": {
+    "notify": ["recipient", "sender"],
+    "inform_relay_point": true,
+    "access_instructions_max_length": 300
+  },
+  "outcomes": {
+    "livre": {
+      "failure": false,
+      "structured_labels": ["Livré"],
+      "legacy_prefixes": [],
+      "offer": [],
+      "request_access_instructions": false,
+      "handoff": null,
+      "notify": []
+    },
+    "absent": {
+      "failure": true,
+      "structured_labels": ["Absent", "Destinataire absent"],
+      "legacy_prefixes": ["Destinataire absent"],
+      "offer": ["new_date", "relay_point"],
+      "request_access_instructions": false,
+      "handoff": null,
+      "notify": ["recipient"]
+    },
+    "acces_impossible": {
+      "failure": true,
+      "structured_labels": ["Accès impossible"],
+      "legacy_prefixes": ["Accès impossible"],
+      "offer": ["new_date", "relay_point"],
+      "request_access_instructions": true,
+      "handoff": null,
+      "notify": ["recipient"]
+    },
+    "adresse_incorrecte": {
+      "failure": true,
+      "structured_labels": ["Adresse incorrecte"],
+      "legacy_prefixes": ["Adresse incorrecte"],
+      "offer": [],
+      "request_access_instructions": false,
+      "handoff": "support",
+      "notify": ["recipient", "sender"]
+    },
+    "refus": {
+      "failure": true,
+      "structured_labels": ["Refus", "Refusé"],
+      "legacy_prefixes": ["Refus"],
+      "offer": [],
+      "request_access_instructions": false,
+      "handoff": "return_process",
+      "notify": ["sender"]
+    },
+    "colis_endommage": {
+      "failure": true,
+      "structured_labels": ["Colis endommagé", "Endommagé"],
+      "legacy_prefixes": ["Colis endommagé"],
+      "offer": [],
+      "request_access_instructions": false,
+      "handoff": "support",
+      "notify": ["recipient", "sender"]
+    },
+    "autre": {
+      "failure": true,
+      "structured_labels": ["Autre"],
+      "legacy_prefixes": [],
+      "offer": [],
+      "request_access_instructions": false,
+      "handoff": "human",
+      "notify": ["recipient"]
+    }
+  },
+  "forbidden_terms": ["rembours", "indemn", "dédommag", "compens", "geste commercial"],
+  "warehouse_aliases": {
+    "DEMO-TOURS": "Tours"
+  },
+  "relay_points": {
+    "Paris": [
+      {
+        "id": "RP-PAR-01",
+        "fictitious": true,
+        "name": "Relais fictif Paris 1",
+        "address": "1 rue des relais fictifs, 75001 Paris",
+        "opening_hours": "du lundi au samedi, de 9 h à 19 h",
+        "contact_email": "relais-paris-1@example.invalid"
+      },
+      {
+        "id": "RP-PAR-02",
+        "fictitious": true,
+        "name": "Relais fictif Paris 2",
+        "address": "2 rue des relais fictifs, 75001 Paris",
+        "opening_hours": "du mardi au samedi, de 10 h à 20 h",
+        "contact_email": "relais-paris-2@example.invalid"
+      }
+    ],
+    "Lyon": [
+      {
+        "id": "RP-LYO-01",
+        "fictitious": true,
+        "name": "Relais fictif Lyon 1",
+        "address": "1 rue des relais fictifs, 69001 Lyon",
+        "opening_hours": "du lundi au samedi, de 9 h à 19 h",
+        "contact_email": "relais-lyon-1@example.invalid"
+      },
+      {
+        "id": "RP-LYO-02",
+        "fictitious": true,
+        "name": "Relais fictif Lyon 2",
+        "address": "2 rue des relais fictifs, 69001 Lyon",
+        "opening_hours": "du mardi au samedi, de 10 h à 20 h",
+        "contact_email": "relais-lyon-2@example.invalid"
+      }
+    ],
+    "Marseille": [
+      {
+        "id": "RP-MRS-01",
+        "fictitious": true,
+        "name": "Relais fictif Marseille 1",
+        "address": "1 rue des relais fictifs, 13001 Marseille",
+        "opening_hours": "du lundi au samedi, de 9 h à 19 h",
+        "contact_email": "relais-marseille-1@example.invalid"
+      },
+      {
+        "id": "RP-MRS-02",
+        "fictitious": true,
+        "name": "Relais fictif Marseille 2",
+        "address": "2 rue des relais fictifs, 13001 Marseille",
+        "opening_hours": "du mardi au samedi, de 10 h à 20 h",
+        "contact_email": "relais-marseille-2@example.invalid"
+      }
+    ],
+    "Tours": [
+      {
+        "id": "RP-TRS-01",
+        "fictitious": true,
+        "name": "Relais fictif Tours 1",
+        "address": "1 rue des relais fictifs, 37000 Tours",
+        "opening_hours": "du lundi au samedi, de 9 h à 19 h",
+        "contact_email": "relais-tours-1@example.invalid"
+      },
+      {
+        "id": "RP-TRS-02",
+        "fictitious": true,
+        "name": "Relais fictif Tours 2",
+        "address": "2 rue des relais fictifs, 37000 Tours",
+        "opening_hours": "du mardi au samedi, de 10 h à 20 h",
+        "contact_email": "relais-tours-2@example.invalid"
+      }
+    ],
+    "Bourges": [
+      {
+        "id": "RP-BOU-01",
+        "fictitious": true,
+        "name": "Relais fictif Bourges 1",
+        "address": "1 rue des relais fictifs, 18000 Bourges",
+        "opening_hours": "du lundi au samedi, de 9 h à 19 h",
+        "contact_email": "relais-bourges-1@example.invalid"
+      },
+      {
+        "id": "RP-BOU-02",
+        "fictitious": true,
+        "name": "Relais fictif Bourges 2",
+        "address": "2 rue des relais fictifs, 18000 Bourges",
+        "opening_hours": "du mardi au samedi, de 10 h à 20 h",
+        "contact_email": "relais-bourges-2@example.invalid"
+      }
+    ],
+    "Issy-les-Moulineaux": [
+      {
+        "id": "RP-ISY-01",
+        "fictitious": true,
+        "name": "Relais fictif Issy-les-Moulineaux 1",
+        "address": "1 rue des relais fictifs, 92130 Issy-les-Moulineaux",
+        "opening_hours": "du lundi au samedi, de 9 h à 19 h",
+        "contact_email": "relais-issy-1@example.invalid"
+      },
+      {
+        "id": "RP-ISY-02",
+        "fictitious": true,
+        "name": "Relais fictif Issy-les-Moulineaux 2",
+        "address": "2 rue des relais fictifs, 92130 Issy-les-Moulineaux",
+        "opening_hours": "du mardi au samedi, de 10 h à 20 h",
+        "contact_email": "relais-issy-2@example.invalid"
+      }
+    ]
+  }
+}
