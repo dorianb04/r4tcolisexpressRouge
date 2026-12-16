@@ -406,13 +406,19 @@ FIC designe la MI API existante. Aucune attribution utilisateur, aucun
 consentement Fabric ni client utilisateur n'a ete ajoute implicitement.
 Ces identifiants ne prouvent pas un parcours OBO ou IA fonctionnel.
 
-Le backend ACA `ca-api-clxp-dev-0f36`, revision active `0000002`, utilise
-`crdevswcr4tclxp0f36.azurecr.io/r4t-api@sha256:e24742d552f0e29e90748e69aa0cd4dc774e886c7a2afb0697c39b10875c3132`.
+Le backend ACA `ca-api-clxp-dev-0f36`, revision active `0000003`, utilise
+`crdevswcr4tclxp0f36.azurecr.io/r4t-api@sha256:b6cae790aff83c30456cc7f676aca2b54f32feffa15f20bbf3675dd0fe6a40bf`.
 Cette image Python remplace uniquement le placeholder de l'API. Les valeurs
 reelles du serveur/catalogue SQL, d'Eventhouse, du backend Fabric/Rayfin, de
 l'audience et de la MI APIM sont transmises par Terraform, sans endpoint invente.
 L'historique de reprise du socle est dans
 [`deploiement.md`, section 5](deploiement.md).
+
+La republication demandee le 16/12 a produit le build ACR `dtn` depuis
+`dc1c87ee17e05d0e4c6980a356045e3aab52c8f0`. Le plan Terraform examine a modifie
+uniquement l'image de l'API : environnement et identite inchanges, aucune autre
+ressource modifiee. La nouvelle revision recoit 100 % du trafic ; le plan cible
+suivant ne propose aucun changement. Cela ne valide pas un plan global.
 
 Les lectures HTTP sur cette revision active donnent `/healthz` **200**
 (`{"status":"alive"}`), `/readyz` **503**. Les POST anonymes vers

@@ -261,9 +261,15 @@ distants sont confirmés :
 
 Cette reprise corrige le migrateur et actualise les portails et le chargement ;
 **une publication ACR ne constitue pas un déploiement des applications**.
-L'API IA n'avait aucun push à rejouer : son image existante
-`r4t-api@sha256:e24742d552f0e29e90748e69aa0cd4dc774e886c7a2afb0697c39b10875c3132`
-est conservée. Les incréments uniquement locaux d'autres branches ne sont pas
+L'API IA a ensuite été republiée sur demande explicite : build ACR `dtn`, source
+`dc1c87ee17e05d0e4c6980a356045e3aab52c8f0`, image
+`r4t-api@sha256:b6cae790aff83c30456cc7f676aca2b54f32feffa15f20bbf3675dd0fe6a40bf`.
+Un apply Terraform limité à son image a activé la révision `0000003`, trafic
+100 %, sans changer son identité, son environnement ni les autres ressources.
+Le plan ciblé suivant est sans changement ; `/healthz` répond 200, les dix
+contrôles anonymes/forgés des routes IA via APIM et ACA donnent 401, et
+`/readyz` reste 503 faute de prérequis métier validés.
+Les incréments uniquement locaux d'autres branches ne sont pas
 inclus implicitement dans ces images. L'exclusion de réplication des tables
 d'authentification reste à vérifier ; le retour des droits ARM/ACR ne l'atteste
 pas et ne justifie pas de passer ce verrou à `true`.
