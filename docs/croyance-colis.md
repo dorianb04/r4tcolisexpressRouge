@@ -183,7 +183,8 @@ tests) :
 
 1. Dans la fiche colis : `parcel_core_events(parcel, events, positions)` puis
    `believe(events, now, default_params(), deadline=compute_deadline(...), eta=position_eta(last_position), stake_eur=stake_from_exposure(estimate_exposure(...)))`
-   et `.to_dict()` ; aucune nouvelle route HTTP n'est nécessaire.
+   et `.to_dict()` ; aucune nouvelle route HTTP n'est nécessaire. En Python, `belief.state`
+   (état de garde) et `belief.alert` (seuil θ atteint) aident au tri sans sortir du contrat.
 2. Émettre `planned` (avec `expected_at`) quand une tournée est validée ou replanifiée.
 3. Les réponses aux questions deviennent des événements (`scan` au lieu confirmé) ; la
    croyance se recalcule.

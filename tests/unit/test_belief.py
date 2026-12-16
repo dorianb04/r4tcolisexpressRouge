@@ -110,13 +110,19 @@ def test_delivered_closes_the_belief():
 def test_p_on_time_combines_eta_distribution_and_anomaly():
     eta = {"p10": h(10), "p50": h(20), "p90": h(30)}
     assert eta_cdf(eta, h(15)) == pytest.approx(0.3)
+    assert eta_cdf({"0.1": h(10), "0.9": h(30)}, h(20)) == pytest.approx(0.5)
+    assert eta_cdf({0.1: h(10), 0.5: h(20), 0.9: h(20)}, h(20)) == pytest.approx(0.9)
     belief = believe(journey(), h(1), PARAMS, deadline=h(15), eta=eta)
     assert belief.p_on_time == pytest.approx(0.3 * (1 - belief.anomaly_p), abs=1e-4)
     assert believe(journey(), h(1), PARAMS, deadline=h(15)).p_on_time is None
+    assert believe(journey(), h(1), PARAMS, deadline=h(15), eta={}).p_on_time is None
     assert believe(journey(), h(1), PARAMS, eta=eta).p_on_time is None
     end_of_day = believe(journey(), h(1), PARAMS, deadline=date(2026, 12, 16),
                          eta={0.5: datetime(2026, 12, 16, 22, 59, tzinfo=UTC)})
     assert end_of_day.p_on_time == pytest.approx(1 - end_of_day.anomaly_p, abs=1e-4)
+    deadline_result = SimpleNamespace(deadline=date(2026, 12, 16))
+    assert believe(journey(), h(1), PARAMS, deadline=deadline_result,
+                   eta={0.5: h(16)}).p_on_time == 0.0
 
 
 def test_questions_are_ranked_closed_about_the_parcel_and_weighted_by_stake():
@@ -143,6 +149,19 @@ def test_delivery_silence_puts_doubt_on_an_unscanned_handover():
     kinds = {k for k, _, _ in belief.locations}
     assert {"vehicle", "recipient", "unknown"} <= kinds
     assert "Destinataire" in {q["to_role"] for q in belief.questions}
+
+
+def test_no_question_to_a_place_nobody_can_be_identified_for():
+    events = journey(Event("P1", "out_for_delivery", h(2), place_kind="vehicle"))
+    questions = believe(events, h(30), PARAMS).questions
+    assert questions and {q["to_role"] for q in questions} == {"Destinataire"}
+
+
+def test_only_positions_known_gives_an_unlocated_belief():
+    position = Event("P1", "position", h(0), place_kind="vehicle", place_id="VAN-07")
+    belief = believe([position], h(1), PARAMS).to_dict()
+    assert belief["locations"] == [{"place_kind": "unknown", "place_id": "", "p": 1.0}]
+    assert belief["holder_confirmed"] is None and belief["questions"] == []
 
 
 def test_answer_from_the_dock_restores_certainty():

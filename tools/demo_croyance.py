@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from r4t_belief import Event, believe, default_params, stake_from_exposure  # noqa: E402
+from r4t_belief.events import iso  # noqa: E402
 from r4t_rules import estimate_exposure  # noqa: E402
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -118,7 +119,7 @@ def lea(golden: dict, params) -> dict:
         snapshots.append({
             "step": ref,
             "label": label,
-            "eta_quantiles": {f"p{int(k * 100)}": v.isoformat() for k, v in eta.items()},
+            "eta_quantiles": {f"p{round(k * 100)}": iso(v) for k, v in eta.items()},
             "p_before_recipient_expectation": before.p_on_time,
             "belief": belief.to_dict(),
         })
@@ -179,7 +180,7 @@ def silent(params) -> dict:
         "stake_eur": stake,
         "question_asked": top,
         "answer": {"from_role": "Quai", "target_id": LYON, "text": "oui, étagère B",
-                   "recorded_as": {"kind": answer.kind, "at": answer.at.isoformat(),
+                   "recorded_as": {"kind": answer.kind, "at": iso(answer.at),
                                    "source": answer.source}},
         "snapshots": snapshots,
     }

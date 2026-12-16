@@ -68,8 +68,15 @@ def rank_questions(parcel_id, locations, params, *, stake_eur=None, sender_id=""
         )
         if gain < MIN_GAIN_BITS:
             continue
-        target = ident or (f"destinataire:{parcel_id}" if kind == "recipient" else sender_id)
-        place = ident or ("" if kind != "sender" else sender_id)
+        if kind == "recipient":
+            target = ident or f"destinataire:{parcel_id}"
+        elif kind == "sender":
+            target = ident or sender_id or f"expéditeur:{parcel_id}"
+        elif ident:
+            target = ident
+        else:
+            continue  # nobody identifiable to ask (place without id)
+        place = ident or (sender_id if kind == "sender" else "")
         question = " ".join(TEMPLATES[kind].format(parcel=parcel_id, place=place).split())
         candidates.append({
             "to_role": ROLE_OF[kind],

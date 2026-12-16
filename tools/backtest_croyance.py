@@ -177,7 +177,10 @@ def run(path: Path, write_params: bool) -> str:
         (threshold, measure(replay(prepared, folds.get, belief_rule(threshold))))
         for threshold in THRESHOLDS
     ]
-    full_recall = [g for g in grid if g[1]["caught"] == flat["caught"]]
+    full_recall = [g for g in grid if g[1]["caught"] >= flat["caught"]]
+    if not full_recall:  # no θ reaches the flat recall: keep the closest one
+        top = max(g[1]["caught"] for g in grid)
+        full_recall = [g for g in grid if g[1]["caught"] == top]
     best = min(full_recall, key=lambda g: (g[1]["delivered_alerted"], -g[0]))
     flat_lead = lead_stats(flat["leads"])[0] or 0.0
     same_lead = [

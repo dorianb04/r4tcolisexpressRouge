@@ -112,12 +112,14 @@ def eta_cdf(eta, at: datetime) -> float:
     """
     if isinstance(eta, (datetime, str)):
         return 1.0 if utc(eta) <= at else 0.0
-    points = []
+    merged: dict[float, float] = {}
     for level, moment in eta.items():
         if isinstance(level, str):
-            level = float(level.lstrip("pP")) / 100
-        points.append((utc(moment).timestamp(), float(level)))
-    points.sort()
+            text = level.strip()
+            level = float(text[1:]) / 100 if text[:1] in ("p", "P") else float(text)
+        moment = utc(moment).timestamp()
+        merged[moment] = max(float(level), merged.get(moment, 0.0))
+    points = sorted(merged.items())
     x = at.timestamp()
     if len(points) == 1:
         return 1.0 if x >= points[0][0] else 0.0
@@ -141,7 +143,7 @@ def _p_on_time(situation, anomaly, deadline, eta) -> float | None:
         return 1.0 if situation.terminal_at <= limit else 0.0
     if situation.terminal:
         return 0.0
-    if eta is None:
+    if eta is None or (isinstance(eta, dict) and not eta):
         return None
     return round((1.0 - anomaly) * eta_cdf(eta, limit), 4)
 
@@ -152,6 +154,16 @@ def _evidence(events: list[Event]) -> list[dict]:
     positions = [e for e in events if e.kind == "position"][-1:]
     chosen = sorted(news + positions, key=Event.sort_key)
     return [{"kind": e.kind, "at": iso(e.at), "source": e.source} for e in chosen]
+
+
+def _unknown(parcel_id: str, now: datetime, history: list[Event]) -> Belief:
+    """Only positions or plans are known: nowhere to place the parcel yet."""
+    return Belief(
+        parcel_id=parcel_id, as_of=now, locations=(("unknown", "", 1.0),),
+        holder_confirmed=None, open_transfer=None, silence_h=0.0, anomaly_p=0.0,
+        entropy_bits=0.0, p_on_time=None, questions=(), evidence=tuple(_evidence(history)),
+        state="none", alert=False,
+    )
 
 
 def believe(
@@ -167,6 +179,8 @@ def believe(
     if len({e.parcel_id for e in history}) != 1:
         raise ValueError("Les événements doivent concerner un seul colis")
     situation = replay(history)
+    if situation.last_news_at is None:
+        return _unknown(history[0].parcel_id, now, history)
     state = situation.state_key
     if situation.terminal:
         silence = 0.0

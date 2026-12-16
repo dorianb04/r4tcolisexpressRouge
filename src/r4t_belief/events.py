@@ -91,7 +91,10 @@ class Event:
         return cls(**values)
 
     def sort_key(self) -> tuple:
-        return (self.at, self.recorded_at, _ORDER[self.kind], self.place_kind, self.place_id)
+        return (
+            self.at, self.recorded_at, _ORDER[self.kind], self.place_kind, self.place_id,
+            self.to_kind, self.to_id, self.source, self.actor_id,
+        )
 
 
 def known_at(events, now: datetime) -> list[Event]:
