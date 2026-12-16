@@ -35,11 +35,12 @@ const MAPX={mode:null,spec:{},timer:0,vans:[],
   },
   useAzure(){this.mode='azure';AZ.setup();this.apply()},
   useSvg(reason){if(this.mode==='svg')return;this.mode='svg';SV.setup(reason);this.apply()},
-  set(spec){this.spec=Object.assign({snow:false,corr:false,relays:false,plan:null,lea:null,pin:null,fly:null},spec||{});this.apply()},
+  set(spec){this.spec=Object.assign({snow:false,corr:false,relays:false,plan:null,lea:null,pin:null,fly:null,focus:null,draw:false},spec||{});this.apply()},
   apply(){
     snowLayer(this.spec.snow);
     this.vans=this.spec.plan?vanTracks(this.spec.plan):[];
     if(this.mode==='azure')AZ.apply(this.spec);else if(this.mode==='svg')SV.apply(this.spec);
+    if(window.PZFX)window.PZFX.apply(this.spec,this.mode);
   },
   frame(now){if(this.mode==='azure')AZ.frame(now);else if(this.mode==='svg')SV.frame(now)}
 };
@@ -48,6 +49,9 @@ const FLY={
   centre:{c:[2.9,46.6],z:6.4,b:[0.2,45.2,5.6,47.9]},
   lyon:{c:[4.62,45.9],z:7.7,b:[3.6,45.3,5.5,46.4]},
   paris:{c:[2.35,48.84],z:10.5,b:[2.05,48.70,2.65,48.97]},
+  rhone:{c:[4.9,44.6],z:7,b:[3.9,43.1,6.0,46.1]},
+  mande:{c:[2.42,48.85],z:12,b:[2.30,48.80,2.52,48.90]},
+  lyonq:{c:[4.92,45.72],z:11,b:[4.75,45.64,5.05,45.80]},
   ouest:{c:[1.6,48.1],z:7,b:[0.3,47.1,2.8,49.0]},
   quai:{c:[4.82,45.79],z:11.5,b:[4.70,45.72,4.95,45.86]},
   south:{c:[3.6,45.6],z:6.1,b:[-0.2,43.0,6.2,48.9]}
@@ -66,7 +70,8 @@ const AZ={ds:null,dsV:null,mk:[],rev:0,revT:0,
     add(new atlas.layer.LineLayer(this.ds,'pz-lea',{strokeColor:'#d7f36a',strokeWidth:5,strokeOpacity:.9,lineJoin:'round',filter:['==',['get','k'],'lea']}));
     add(new atlas.layer.LineLayer(this.ds,'pz-corr-glow',{strokeColor:col,strokeWidth:['+',8,['*',14,['get','p']]],strokeOpacity:.22,blur:6,lineCap:'round',filter:['all',['==',['get','k'],'corr'],['<',['get','rank'],0]]}));
     add(new atlas.layer.LineLayer(this.ds,'pz-corr',{strokeColor:col,strokeWidth:['+',2,['*',6,['get','p']]],strokeOpacity:.95,lineCap:'round',lineJoin:'round',filter:['all',['==',['get','k'],'corr'],['<',['get','rank'],0]]}));
-    add(new atlas.layer.LineLayer(this.ds,'pz-mis',{strokeColor:['get','col'],strokeWidth:['case',['get','chg'],4,2],strokeOpacity:['case',['get','chg'],.95,.4],lineJoin:'round',lineCap:'round',filter:['==',['get','k'],'mis']}));
+    add(new atlas.layer.LineLayer(this.ds,'pz-mis-glow',{strokeColor:['get','col'],strokeWidth:['case',['get','hl'],12,0],strokeOpacity:.25,blur:5,lineJoin:'round',lineCap:'round',filter:['==',['get','k'],'mis']}));
+    add(new atlas.layer.LineLayer(this.ds,'pz-mis',{strokeColor:['get','col'],strokeWidth:['case',['get','hl'],4.5,1.6],strokeOpacity:['case',['get','hl'],.95,.28],lineJoin:'round',lineCap:'round',filter:['==',['get','k'],'mis']}));
     M.layers.add(new atlas.layer.BubbleLayer(this.dsV,'pz-vans',{radius:7,color:['get','col'],strokeColor:'#06141a',strokeWidth:2,pitchAlignment:'map'}));
     M.layers.add(new atlas.layer.SymbolLayer(this.dsV,'pz-vans-t',{iconOptions:{image:'none'},textOptions:{textField:['get','id'],size:10,offset:[0,1.4],color:'#ffffff',haloColor:'#06141a',haloWidth:2,optional:true}}));
   },
@@ -79,7 +84,8 @@ const AZ={ds:null,dsV:null,mk:[],rev:0,revT:0,
     if(s.corr){const cs=corridorPairs();cs.forEach(c=>this.ds.add(new atlas.data.Feature(new atlas.data.LineString(c.geom),{k:'corr',p:c.p,rank:c.rank})));
       this.rev=RM?99:0;const step=()=>{['pz-corr','pz-corr-glow'].forEach(id=>{const l=M.layers.getLayerById(id);l&&l.setOptions({filter:['all',['==',['get','k'],'corr'],['<',['get','rank'],this.rev]]})})};step();
       if(!RM)this.revT=setInterval(()=>{this.rev++;step();if(this.rev>cs.length)clearInterval(this.revT)},260)}
-    if(s.plan)((s.plan.missions)||[]).forEach(m=>{if(m.geom&&m.geom.length>1)this.ds.add(new atlas.data.Feature(new atlas.data.LineString(m.geom),{k:'mis',col:kind(m.kind)[1],chg:!!m.changed_from_previous}))});
+    if(s.plan){const hl=m=>s.focus?s.focus.includes(m.vehicle_id):!!m.changed_from_previous;((s.plan.missions)||[]).forEach(m=>{if(m.geom&&m.geom.length>1)this.ds.add(new atlas.data.Feature(new atlas.data.LineString(s.draw?m.geom.slice(0,2):m.geom),{k:'mis',col:hl(m)?(s.focusCol||kind(m.kind)[1]):kind(m.kind)[1],chg:!!m.changed_from_previous,hl:hl(m),vid:m.vehicle_id}))});
+      if(s.draw&&!RM){const full=Object.fromEntries(((s.plan.missions)||[]).map(m=>[m.vehicle_id,m.geom]));let st=0;clearInterval(this.drawT);this.drawT=setInterval(()=>{st++;const u=st/28;this.ds.getShapes().forEach(sh=>{const p=sh.getProperties();if(p.k!=='mis')return;const g=full[p.vid]||[];const n=Math.max(2,Math.ceil(g.length*Math.min(1,u)));sh.setCoordinates(g.slice(0,n))});if(u>=1)clearInterval(this.drawT)},45)}}
     if(s.relays)Object.entries(GEO.relays||{}).forEach(([k,ll])=>this.html(ll,`<div class="pz-relaym"><i class="r"></i><i class="r b"></i><i class="c"></i><b>relais</b></div>`));
     if(s.pin)this.html(s.pin.ll,`<div class="pz-pin"><span class="c">${ic('box',13)}</span><b>${esc(s.pin.label)}</b></div>`);
     (s.pins||[]).forEach(p=>{const m=this.html(p.ll,`<div class="pz-accb ${p.cls||''}"><i></i>${esc(p.label)}</div>`);m.setOptions({anchor:p.dx<0?'bottom-right':'bottom-left',pixelOffset:[p.dx<0?-10:10,-10]})});
@@ -112,13 +118,14 @@ const SV={el:null,svg:null,vb:[0,0,1040,1020],anim:0,
   },
   setU(){if(!this.svg)return;const r=this.svg.getBoundingClientRect(),s=Math.max(this.vb[2]/Math.max(r.width,1),this.vb[3]/Math.max(r.height,1));this.svg.style.setProperty('--u',s.toFixed(3));this.svg.classList.toggle('zoomed',this.vb[2]<420)},
   fit(b){
-    const r=this.svg.getBoundingClientRect();const padR=document.body.classList.contains('dr')?470:40,padL=320;
+    const r=this.svg.getBoundingClientRect();const tw=document.body.classList.contains('pz-tower');const padR=tw?(document.body.classList.contains('pz-qcol')?90:470):document.body.classList.contains('dr')?470:40,padL=tw?40:320;
     const x0=X(b[0]),x1=X(b[2]),y0=Y(b[3]),y1=Y(b[1]);const vw=Math.max(r.width-padR-padL,200),vh=Math.max(r.height-260,200);
     const s=Math.max((x1-x0)/vw,(y1-y0)/vh);const W=r.width*s,H=r.height*s;const cx=(x0+x1)/2,cy=(y0+y1)/2;
-    const left=cx-(padL+vw/2)*s,topY=cy-(130+vh/2)*s;return [left,topY,W,H];
+    const left=cx-(padL+vw/2)*s,topY=cy-((tw?80:130)+vh/2)*s;return [left,topY,W,H];
   },
   flyTo(b){
-    const to=this.fit(b),from=this.vb.slice(),t0=performance.now(),D=RM?1:1400;cancelAnimationFrame(this.anim);
+    const to=this.fit(b),from=this.vb.slice(),t0=performance.now(),D=1400;cancelAnimationFrame(this.anim);
+    if(RM){this.vb=to;this.svg.setAttribute('viewBox',to.map(v=>v.toFixed(2)).join(' '));this.setU();return}
     const st=now=>{const u=clamp((now-t0)/D,0,1),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;this.vb=from.map((v,i)=>lerp(v,to[i],e));this.svg.setAttribute('viewBox',this.vb.map(v=>v.toFixed(2)).join(' '));this.setU();if(u<1)this.anim=requestAnimationFrame(st)};
     this.anim=requestAnimationFrame(st);
   },
@@ -128,7 +135,7 @@ const SV={el:null,svg:null,vb:[0,0,1040,1020],anim:0,
     g('sv-lea').innerHTML=s.lea&&LEA_LINE.length>1?`<path d="${path(LEA_LINE)}" fill="none" stroke="#d7f36a" stroke-width="5" stroke-linejoin="round" style="vector-effect:non-scaling-stroke" opacity=".9"/>`:'';
     if(s.corr){const cs=corridorPairs();g('sv-corr').innerHTML=cs.map(c=>`<path class="pz-corr-glow" data-r="${c.rank}" d="${path(c.geom)}" stroke="${heatCol(c.p)}" stroke-width="${10+14*c.p}"/><path class="pz-corr" data-r="${c.rank}" d="${path(c.geom)}" stroke="${heatCol(c.p)}" stroke-width="${2+6*c.p}"><title>${esc(c.label)} · p = ${pr(c.p)}</title></path>`).join('');
       cs.forEach(c=>later(()=>$$(`[data-r="${c.rank}"]`,this.svg).forEach(e=>e.classList.add('on')),RM?0:120+c.rank*260))}else g('sv-corr').innerHTML='';
-    g('sv-mis').innerHTML=s.plan?((s.plan.missions)||[]).filter(m=>m.geom&&m.geom.length>1).map(m=>`<path class="pz-mission" d="${path(m.geom)}" stroke="${kind(m.kind)[1]}" stroke-opacity="${m.changed_from_previous?.95:.35}" ${m.changed_from_previous?'':'stroke-dasharray="3 5"'}/>`).join(''):'';
+    {const hl=m=>s.focus?s.focus.includes(m.vehicle_id):!!m.changed_from_previous;g('sv-mis').innerHTML=s.plan?((s.plan.missions)||[]).filter(m=>m.geom&&m.geom.length>1).map(m=>`<path class="pz-mission ${hl(m)?'hl':''} ${s.draw&&!RM?'pz-draw':''}" d="${path(m.geom)}" stroke="${hl(m)?(s.focusCol||kind(m.kind)[1]):kind(m.kind)[1]}" stroke-opacity="${hl(m)?.95:.3}" stroke-width="${hl(m)?4:1.6}"/>`).join(''):''}
     g('sv-relay').innerHTML=s.relays?Object.entries(GEO.relays||{}).map(([k,ll])=>{const[x,y]=pt(ll);return `<g class="pz-relay" transform="translate(${x} ${y})"><circle class="r" r="7" style="r:calc(var(--u) * 7px)"/><circle class="r b" r="7" style="r:calc(var(--u) * 7px)"/><circle class="c" r="7" style="r:calc(var(--u) * 7px)"/><text class="lbl" y="20" text-anchor="middle" fill="#c4b5fd" style="font-size:calc(var(--u) * 11px);transform:translateY(calc(var(--u) * 8px))">relais</text></g>`}).join(''):'';
     this.drawPin(s.pin);this.drawPins(s.pins||[]);
     if(s.fly){const f=FLY[s.fly]||s.fly;this.flyTo(f.b)}

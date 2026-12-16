@@ -3,7 +3,7 @@ const R=window.__R4T;
 const P=window.__PZ_P;
 /* identité : capacités fournies par la source (Rayfin : SSO Fabric ; local : profil simulé explicite) */
 const CAP=P.capacites||{roles:[],actions:[]};
-const ROLE_OF={'plan.valider':'Tour de contrôle','plan.refuser':'Tour de contrôle','question.repondre':'Tour de contrôle','question.poser':'Tour de contrôle ou Superviseur de dépôt','compte.proteger':'Tour de contrôle ou Support','enlevement.affecter':'Tour de contrôle ou Superviseur de dépôt','quai.repondre':'Quai'};
+const ROLE_OF={'plan.valider':'Tour de contrôle','plan.refuser':'Tour de contrôle','question.repondre':'Tour de contrôle','question.poser':'Tour de contrôle ou Superviseur de dépôt','compte.proteger':'Tour de contrôle ou Support','enlevement.affecter':'Tour de contrôle ou Superviseur de dépôt','quai.repondre':'Quai','expediteurs.prevenir':'Tour de contrôle ou Support'};
 const can=a=>!a||(CAP.actions||[]).includes(a);
 const gate=a=>can(a)?'':`aria-disabled="true" title="Réservé au rôle ${ROLE_OF[a]||'…'}"`;
 const roleFor=a=>{const r=window.R4T_ROLES||{};return (CAP.roles||[]).find(x=>(r[x]||[]).includes(a))||(CAP.roles||[])[0]||'aucun rôle'};

@@ -17,6 +17,7 @@
     async etat(){const r=await appeler('r4t_tour_etat');return Object.assign({mode:'direct'},r)},
     async imprevu(texte){return appeler('r4t_tour_imprevu',{texte})},
     async repondre(questionId,reponse){return appeler('r4t_tour_repondre',{question_id:questionId,reponse})},
+    async positions(){const r=await appeler('r4t_tour_positions');return Object.assign({mode:'direct'},r)},
     async capacites(){const r=await appeler('r4t_tour_capacites');return Object.assign({simule:false},r)}
   };
   if(cfg.source==='rayfin'){
@@ -26,6 +27,7 @@
       etat:()=>rf.etat().catch(e=>loc?loc.etat().then(s=>Object.assign(s,{erreur:'Rayfin : '+(e.message||e)})):Promise.reject(e)),
       imprevu:t=>rf.imprevu(t),
       repondre:(q,r)=>rf.repondre(q,r),
+      positions:()=>rf.positions().catch(e=>({mode:'instantane',positions:[],erreur:'Rayfin : '+(e.message||e)})),
       capacites:()=>rf.capacites().catch(()=>({sujet:null,nom:'Non connecté',roles:[],actions:[],simule:false,erreur:'identité Fabric indisponible'}))
     };
   }

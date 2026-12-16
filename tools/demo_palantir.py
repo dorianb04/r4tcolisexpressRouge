@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import unicodedata
@@ -32,7 +33,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = Path(__file__).resolve().parent / "demo_palantir_assets"
-JS_PARTS = ("pz-core.js", "pz-map.js", "pz-beliefs.js", "pz-impact.js", "pz-app.js", "pz-pages.js")
+JS_PARTS = ("pz-core.js", "pz-map.js", "pz-beliefs.js", "pz-impact.js", "pz-fx.js", "pz-queue.js")
 OUTPUT = ROOT / "docs" / "demo" / "palantir.html"
 STATIC = ROOT / "web" / "tour-controle"
 SOURCES_JS = ("source-locale.js", "source-rayfin.js")
@@ -338,7 +339,8 @@ def shape_plan(plan: dict | None, limit: int = 40) -> dict | None:
         if key:
             accounts[key] = {**accounts.get(key, {}), **acc}
     out["accounts"] = accounts
-    out["parcels"] = top
+    out["parcels"] = top + [p for p in parcels if p.get("account_id") in ("10", "25") and p not in top]
+    out["flagged"] = [p for p in parcels if p.get("status") == "flagged"]
     return out
 
 
@@ -502,6 +504,49 @@ def vue_etat(root: Path, mode: str = "instantane") -> dict:
 
 
 LIMITE_S = 8.0
+SQLCMD = os.environ.get("R4T_SQLCMD", r"C:\Users\dboucher\.copilot\session-state\7504e9ff-4672-4d46-8e0a-69758e772af4"
+                        r"\files\tools\sqlcmd\sqlcmd.exe")
+FABRIC_SERVER = os.environ.get("R4T_FABRIC_SERVER",
+                               "qzovzsba4mme5lekugg2h4vvju-yafhkf35mzmeplznvdd7tu2ffa.database.fabric.microsoft.com,1433")
+FABRIC_DB = os.environ.get("R4T_FABRIC_DB", "R4TColisExpress-45abf7f0-e176-4309-be92-2fb2b7bd6ddb")
+POSITIONS_SQL = ("SET NOCOUNT ON; SELECT truck, tour, latitude, longitude, CONVERT(varchar(33), occurred_at, 127), "
+                 "CONVERT(varchar(33), eta, 127), simulated FROM (SELECT truck, tour, latitude, longitude, occurred_at, "
+                 "eta, simulated, ROW_NUMBER() OVER (PARTITION BY truck ORDER BY occurred_at DESC) AS rn "
+                 "FROM dbo.r4t_position) x WHERE rn <= 2 ORDER BY truck, occurred_at DESC")
+
+
+def fabric_select(query: str) -> list[list[str]]:
+    """Exécute un SELECT en lecture seule sur Fabric via go-sqlcmd (authentification az CLI)."""
+    if not query.lstrip().upper().startswith(("SET NOCOUNT ON; SELECT", "SELECT")):
+        raise ValueError("lecture seule : SELECT uniquement")
+    import subprocess
+
+    out = subprocess.run([SQLCMD, "-S", FABRIC_SERVER, "-d", FABRIC_DB, "--authentication-method",
+                          "ActiveDirectoryAzCli", "-W", "-s", "|", "-h", "-1", "-Q", query],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=LIMITE_S)
+    if out.returncode != 0:
+        raise RuntimeError(f"sqlcmd a échoué (code {out.returncode})")
+    return [line.split("|") for line in out.stdout.splitlines() if line.strip() and "|" in line]
+
+
+def live_positions() -> dict:
+    """Dernière position (et la précédente) de chaque camion, lue en direct dans dbo.r4t_position."""
+    from datetime import datetime, timezone
+
+    try:
+        rows = _with_timeout(lambda: fabric_select(POSITIONS_SQL))
+    except Exception as exc:  # noqa: BLE001
+        return {"mode": "instantane", "positions": [], "erreur": f"Fabric indisponible ({type(exc).__name__})"}
+    trucks: dict[str, dict] = {}
+    for truck, tour, lat, lon, occurred, eta, simulated in (r[:7] for r in rows if len(r) >= 7):
+        point = {"lat": float(lat), "lon": float(lon), "occurred_at": occurred}
+        if truck not in trucks:
+            trucks[truck] = {"truck": truck, "tour": tour, **point, "eta": eta,
+                             "simulated": simulated.strip() in ("1", "True", "true"), "prev": None}
+        elif trucks[truck]["prev"] is None:
+            trucks[truck]["prev"] = point
+    return {"mode": "direct", "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "positions": list(trucks.values()), "source": "dbo.r4t_position"}
 
 
 def _with_timeout(fn, seconds: float = LIMITE_S):
@@ -585,6 +630,8 @@ def serve(root: Path, port: int) -> None:
         def do_GET(self):
             if self.path.split("?")[0] == "/api/etat":
                 return self._json(200, vue_etat(root, "instantane"))
+            if self.path.split("?")[0] == "/api/positions":
+                return self._json(200, live_positions())
             return super().do_GET()
 
         def do_POST(self):

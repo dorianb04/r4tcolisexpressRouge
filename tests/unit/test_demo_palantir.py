@@ -13,10 +13,11 @@ SPEC.loader.exec_module(demo)
 
 
 
-def test_page_is_deterministic_and_wires_the_tower_features():
+def test_page_is_deterministic_and_is_a_decision_queue_over_the_map():
     html = demo.render(ROOT)
     assert html == demo.render(ROOT)
-    for hook in ("window.PZ_KPIS", "window.PZ_DRAWER", "window.PZ_PAGE", "window.R4T_SOURCE", "capacites()"):
+    for hook in ('id="pz-qp"', "window.R4T_SOURCE", "capacites()", "positions()", "Ce que je propose",
+                 "Si vous refusez"):
         assert hook in html
     assert "PALANTIR_FALLBACK" in html and "pz-svgmap" in html
     assert '<script src="assets/source-locale.js">' in demo.render(ROOT, inline_sources=False)
