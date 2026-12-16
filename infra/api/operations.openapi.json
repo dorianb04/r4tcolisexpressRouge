@@ -505,7 +505,7 @@
       }
     },
     "securitySchemes": {
-      "EntraBearer": {
+      "ParcelBearer": {
         "type": "http",
         "scheme": "bearer"
       }
@@ -513,7 +513,7 @@
   },
   "security": [
     {
-      "EntraBearer": []
+      "ParcelBearer": []
     }
   ]
 }

@@ -2,6 +2,16 @@
 let config, token, identity, selected, poll, authClient, account, map, mapReady = false;
 let mapSource, markerLayer, routeLayer;
 const pendingProposals = new Map();
+const libraries = new Map();
+function loadLibrary(url) {
+  if (!libraries.has(url)) libraries.set(url, new Promise((resolve, reject) => {
+    const script = document.createElement("script"); script.src = url;
+    script.onload = resolve;
+    script.onerror = () => { libraries.delete(url); script.remove(); reject(new Error("Bibliothèque externe indisponible")); };
+    document.head.append(script);
+  }));
+  return libraries.get(url);
+}
 const el = id => document.getElementById(id);
 const node = (tag, text, className) => {
   const result = document.createElement(tag);
@@ -24,8 +34,12 @@ async function responseFor(service, path, body, method) {
     body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
   });
   if (!response.ok) {
+    if (response.status === 401 && config.auth_mode === "password" && token && path !== "/identity/login") {
+      token = undefined; clearInterval(poll); location.reload();
+    }
     const payload = await response.json().catch(() => ({ detail: `HTTP ${response.status}` }));
-    throw new Error(typeof payload.detail === "string" ? payload.detail : JSON.stringify(payload.detail));
+    const detail = payload.detail ?? payload.message ?? `HTTP ${response.status}`;
+    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
   }
   return response;
 }
@@ -208,6 +222,14 @@ async function fleet() {
   }
   if (!map && !config.local) {
     try {
+      if (!window.atlas) {
+        if (!el("atlas-style")) {
+          const style = node("link"); style.id = "atlas-style"; style.rel = "stylesheet";
+          style.href = "https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.css";
+          document.head.append(style);
+        }
+        await loadLibrary("https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.js");
+      }
       const authorization = await request("mobility", "/mobility/maps-token");
       map = new atlas.Map("map", {
         center: routes[0]?.geometry[0] || [2.35, 48.85], zoom: 10, language: "fr-FR",
@@ -258,12 +280,14 @@ async function boot() {
   el("space").textContent = ({ tour: "Tour de contrôle", terrain: "Terrain", suivi: "Suivi de mes colis" })[config.space] || config.space;
   el("refresh").onclick = () => act(refresh);
   el("logout").onclick = () => act(async () => {
+    if (config.auth_mode === "password") await request("identity", "/identity/logout", {});
     clearInterval(poll); token = undefined;
     if (authClient && account) await authClient.logoutPopup({ account });
     location.reload();
   });
   el("entra").onclick = () => act(async () => {
     if (!config.client_id || !config.audience) throw new Error("Connexion Entra non configurée ; aucun accès de secours ouvert.");
+    if (!window.msal) await loadLibrary("https://alcdn.msauth.net/browser/3.28.1/js/msal-browser.min.js");
     authClient = new msal.PublicClientApplication({ auth: {
       clientId: config.client_id, authority: `https://login.microsoftonline.com/${config.tenant}`,
       redirectUri: `${location.origin}/`,
@@ -272,7 +296,24 @@ async function boot() {
     const result = await authClient.loginPopup({ scopes: [`api://${config.audience}/access_as_user`] });
     account = result.account; token = result.accessToken; await connected();
   });
-  if (config.local) {
+  if (config.auth_mode === "password") {
+    el("entra").hidden = true; el("password-login").hidden = false;
+    el("password-login").onsubmit = event => {
+      event.preventDefault();
+      act(async () => {
+        const submit = el("password-login").querySelector("button");
+        submit.disabled = true;
+        try {
+          const result = await request("identity", "/identity/login", {
+            username: el("username").value, password: el("password").value,
+          });
+          token = result.access_token;
+          el("password").value = "";
+          await connected();
+        } finally { submit.disabled = false; }
+      });
+    };
+  } else if (config.local) {
     el("entra").hidden = true; el("profiles").hidden = false;
     for (const name of ["client", "expediteur", "atelier", "chauffeur", "superviseur", "support"])
       el("profiles").append(button(name, async () => {

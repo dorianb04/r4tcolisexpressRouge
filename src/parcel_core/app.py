@@ -5,6 +5,8 @@ from typing import Annotated
 
 from azure.core.exceptions import AzureError
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -34,6 +36,20 @@ def create_app(component, settings=None, engine=None):
     app.state.settings = settings
     app.state.sessions = sessions_for(engine)
     app.state.engine = engine
+    if settings.auth_mode == "password":
+
+        @app.middleware("http")
+        async def no_cache(request, call_next):
+            response = await call_next(request)
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["Pragma"] = "no-cache"
+            return response
+
+        @app.exception_handler(RequestValidationError)
+        async def validation_error(request, exc):
+            if request.url.path.startswith("/identity/"):
+                return JSONResponse(status_code=422, content={"detail": "Format de connexion invalide"})
+            return await request_validation_exception_handler(request, exc)
     import os
 
     origins = [x for x in os.getenv("R4T_ALLOWED_ORIGINS", "").split(",") if x]
@@ -58,7 +74,17 @@ def create_app(component, settings=None, engine=None):
             if component == "operations" and not settings.proof_endpoint:
                 raise HTTPException(503, "Stockage des preuves non configuré")
         with app.state.sessions() as session:
-            for table in Base.metadata.sorted_tables:
+            tables = list(Base.metadata.sorted_tables)
+            if settings.auth_mode == "password":
+                from parcel_core.passwords import Credential, IdentityBase
+
+                identity_tables = list(IdentityBase.metadata.sorted_tables)
+                tables = (
+                    identity_tables
+                    if component == "identity"
+                    else tables + [t for t in identity_tables if t is not Credential.__table__]
+                )
+            for table in tables:
                 session.execute(select(1).select_from(table).limit(1))
         return {"status": "ready", "component": component}
 

@@ -1,11 +1,13 @@
-"""Generate the three APIM contracts from the actual FastAPI routes."""
+"""Generate APIM contracts from the actual business and identity routes."""
 
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from identity.main import build_app as identity_app
 from mobility.main import build_app as mobility_app
 from operations.main import build_app as operations_app
 from parcel_core.settings import Settings
@@ -35,8 +37,9 @@ def contracts():
         ("operations", operations_app),
         ("tracking", tracking_app),
         ("mobility", mobility_app),
+        ("identity", identity_app),
     ]:
-        app = factory(settings)
+        app = factory(replace(settings, auth_mode="password") if name == "identity" else settings)
         document = nullable(app.openapi())
         document["openapi"] = "3.0.3"
         document["paths"] = {
@@ -45,9 +48,11 @@ def contracts():
             if path.startswith(f"/{name}/")
         }
         document.setdefault("components", {})["securitySchemes"] = {
-            "EntraBearer": {"type": "http", "scheme": "bearer"}
+            "ParcelBearer": {"type": "http", "scheme": "bearer"}
         }
-        document["security"] = [{"EntraBearer": []}]
+        document["security"] = [{"ParcelBearer": []}]
+        if name == "identity":
+            document["paths"]["/login"]["post"]["security"] = []
         yield name, document
         app.state.engine.dispose()
 

@@ -13,6 +13,15 @@ from parcel_core.settings import Settings
 
 
 def headers(settings):
+    if settings.auth_mode == "password":
+        gateway = os.environ["R4T_BUSINESS_GATEWAY_URL"].rstrip("/")
+        with httpx.Client(timeout=30) as client:
+            response = client.post(
+                gateway + "/identity/login",
+                json={"username": "worker", "password": os.environ["R4T_WORKER_PASSWORD"]},
+            )
+            response.raise_for_status()
+            return {"Authorization": f"Bearer {response.json()['access_token']}"}
     from azure.identity import DefaultAzureCredential
 
     token = DefaultAzureCredential().get_token(f"api://{settings.audience}/.default")
@@ -106,7 +115,7 @@ def purge_positions(session):
 
 def main():
     settings = Settings.from_env()
-    settings.validate()
+    settings.validate(require_gateway=False)
     engine = engine_for(settings)
     kind = os.environ["R4T_JOB"]
     if kind == "retention":

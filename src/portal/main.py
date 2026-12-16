@@ -19,9 +19,10 @@ def mount_portal(app):
         gateway = os.getenv("R4T_BUSINESS_GATEWAY_URL", "")
         return {
             "space": os.getenv("R4T_APP", "tour"),
+            "auth_mode": os.getenv("R4T_PARCEL_AUTH_MODE", "entra"),
             "local": (
                 os.getenv("R4T_ENVIRONMENT") == "local"
-                and os.getenv("R4T_PARCEL_AUTH_MODE") == "demo"
+                and os.getenv("R4T_PARCEL_AUTH_MODE") in {"demo", "password"}
             ),
             "tenant": os.getenv("R4T_API_TENANT_ID", ""),
             "client_id": os.getenv("R4T_PORTAL_CLIENT_ID", ""),
@@ -29,6 +30,7 @@ def mount_portal(app):
             "operations": gateway or os.getenv("R4T_OPERATIONS_URL", ""),
             "tracking": gateway or os.getenv("R4T_TRACKING_URL", ""),
             "mobility": gateway or os.getenv("R4T_MOBILITY_URL", ""),
+            "identity": gateway,
         }
 
 

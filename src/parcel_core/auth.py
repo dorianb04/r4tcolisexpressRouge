@@ -56,6 +56,12 @@ def authenticate(request: Request) -> Principal:
     bearer = request.headers.get("authorization", "")
     if not bearer.startswith("Bearer "):
         raise HTTPException(401, "Connexion requise", headers={"WWW-Authenticate": "Bearer"})
+    if settings.auth_mode == "password":
+        from parcel_core.passwords import principal_for, require_gateway
+
+        require_gateway(request)
+        with request.app.state.sessions() as session:
+            return principal_for(session, bearer[7:])
     try:
         token = bearer[7:]
         if settings.auth_mode == "demo":

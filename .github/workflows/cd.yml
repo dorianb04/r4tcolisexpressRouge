@@ -113,7 +113,7 @@ jobs:
       fail-fast: false
       matrix:
         # Applications par persona et tâches : src/<component>/Dockerfile.
-        component: [api, suivi, tour, terrain, operations, tracking, mobility, collector, simulator, migrator]
+        component: [api, suivi, tour, terrain, operations, tracking, mobility, identity, collector, simulator, migrator]
     env:
       COMPONENT: ${{ matrix.component }}
       RG: ${{ fromJSON(needs.infra.outputs.outputs).resource_group }}

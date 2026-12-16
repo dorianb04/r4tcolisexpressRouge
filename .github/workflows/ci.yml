@@ -174,7 +174,7 @@ jobs:
               docker run --rm --entrypoint python "r4t-${component}:ci" -c 'import api.main; import r4t_ai.fabricpolicy'
             fi
             case "${component}" in
-              operations|tracking|mobility) module="${component}.main";;
+              operations|tracking|mobility|identity) module="${component}.main";;
               suivi|terrain|tour) module="portal.main";;
               collector|simulator) module="parcel_core.worker";;
               migrator) module="parcel_core.manage";;

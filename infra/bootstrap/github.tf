@@ -24,6 +24,7 @@ locals {
         FABRIC_REGISTRY_BACKEND_URL     = config.fabric_registry_backend_url
         FABRIC_REGISTRY_PUBLISHABLE_KEY = config.fabric_registry_publishable_key
         PARCEL_ENABLED                  = tostring(config.parcel_enabled)
+        PARCEL_PASSWORD_AUTH            = tostring(config.parcel_password_auth)
         PARCEL_AUTH_AUDIENCE            = config.parcel_auth_audience
         PARCEL_PORTAL_CLIENT_ID         = config.parcel_portal_client_id
         PARCEL_DELAY_MINUTES            = tostring(config.parcel_delay_minutes)

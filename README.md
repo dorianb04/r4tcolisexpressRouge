@@ -30,7 +30,7 @@ separately.
 
 **Prerequisites:**
 
-- Terraform >= 1.8 and < 2.0.
+- Terraform >= 1.9 and < 2.0.
 - An Azure CLI session signed in to the capacity's tenant, with the required
   [Fabric permissions](https://microsoft.github.io/terraform-provider-fabric/guides/auth_app_reg_user/).
 - A user with **Contributor** role and **User Access Administrator** role on the target subscription.

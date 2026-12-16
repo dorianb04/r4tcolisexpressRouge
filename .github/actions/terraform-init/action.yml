@@ -55,6 +55,7 @@ runs:
         export_if_set TF_VAR_fabric_registry_backend_url     "$(get FABRIC_REGISTRY_BACKEND_URL)"
         export_if_set TF_VAR_fabric_registry_publishable_key "$(get FABRIC_REGISTRY_PUBLISHABLE_KEY)"
         export_if_set TF_VAR_parcel_enabled                  "$(get PARCEL_ENABLED)"
+        export_if_set TF_VAR_parcel_password_auth            "$(get PARCEL_PASSWORD_AUTH)"
         export_if_set TF_VAR_parcel_auth_audience            "$(get PARCEL_AUTH_AUDIENCE)"
         export_if_set TF_VAR_parcel_portal_client_id          "$(get PARCEL_PORTAL_CLIENT_ID)"
         export_if_set TF_VAR_parcel_delay_minutes            "$(get PARCEL_DELAY_MINUTES)"
