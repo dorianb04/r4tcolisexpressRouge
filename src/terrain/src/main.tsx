@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowDownToLine, ArrowRight, Check, ClipboardList, Layers3, LoaderCircle,
-  Package, Play, RotateCcw, ShieldCheck, Truck, Wifi, AlertTriangle,
+  Package, Play, RotateCcw, ShieldCheck, Truck, Wifi, AlertTriangle, Leaf,
 } from "lucide-react";
 import {
   initialize, request, signIn, signedIn, passwordSignIn, passwordSignOut, workshopSignIn,
@@ -12,6 +12,7 @@ import {
 import "./style.css";
 import { LoadView } from "./LoadView";
 import { RouteMap } from "./RouteMap";
+import { CarbonPanel, carbonNumber } from "./CarbonPanel";
 
 const money = (cents: number) => new Intl.NumberFormat("fr-FR", {
   style: "currency", currency: "EUR", maximumFractionDigits: 2,
@@ -51,7 +52,7 @@ function App() {
   const [focus, setFocus] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<"loading" | "orders" | "route">("loading");
+  const [tab, setTab] = useState<"loading" | "orders" | "route" | "carbon">("loading");
   const resultRef = useRef<HTMLElement>(null);
   const budgetRef = useRef<HTMLDetailsElement>(null);
   const preparationRef = useRef<HTMLDetailsElement>(null);
@@ -281,8 +282,26 @@ function App() {
             <section className="results" ref={resultRef} aria-label="Résultat du chargement">
               <div className="result-heading"><h2>Le plan proposé</h2>{plan && <span className="tag connected">{statuses[plan.status]}</span>}</div>
               {plan && <p className="field-note planning-note">{planningSource === "fictitious-calendar" ? "Calendrier fictif fourni" : "Planning fourni"} · départ {serviceDate} · prochain passage {nextPresentation || "inconnu"} · trajet non optimisé.</p>}
-              <div className="tabs" role="group" aria-label="Vue du résultat"><button aria-pressed={tab === "loading"} className={tab === "loading" ? "tab active-tab" : "tab"} onClick={() => setTab("loading")}><Layers3 size={16} /> Chargement</button><button aria-pressed={tab === "route"} className={tab === "route" ? "tab active-tab" : "tab"} onClick={() => setTab("route")}>Trajet</button><button aria-pressed={tab === "orders"} className={tab === "orders" ? "tab active-tab" : "tab"} onClick={() => setTab("orders")}><ClipboardList size={16} /> Commandes <span>{parcels.length}</span></button></div>
-              {tab === "route" ? plan ? <RouteMap key={plan.id} plan={plan} config={config} /> : <div className="empty"><p>Calculez un chargement pour retrouver ses clients sur la carte.</p></div>
+              {plan && <button className="carbon-impact" onClick={() => setTab("carbon")} aria-label="Voir le détail de l’impact carbone">
+                <Leaf size={23} /><span><span>Impact carbone estimé · {plan.result.vehicle.name}</span>
+                  <strong>{plan.emissions?.status === "estimated"
+                    ? `${carbonNumber(plan.emissions.emissions_kgco2e)} kgCO₂e` : "À compléter"}</strong>
+                  <small>{plan.emissions?.status === "estimated"
+                    ? `${carbonNumber(plan.emissions.total_distance_km)} km · retour compris · ${plan.emissions.selected_count}/${plan.emissions.demand_count} colis couverts · hypothèses de simulation`
+                    : plan.emissions?.reason ?? "Ouvrir CO₂ pour calculer l’estimation de ce plan"}</small></span>
+              </button>}
+              <div className="tabs" role="group" aria-label="Vue du résultat">
+                <button aria-pressed={tab === "loading"} className={tab === "loading" ? "tab active-tab" : "tab"} onClick={() => setTab("loading")}><Layers3 size={16} /> Chargement</button>
+                <button aria-pressed={tab === "route"} className={tab === "route" ? "tab active-tab" : "tab"} onClick={() => setTab("route")}>Trajet</button>
+                <button aria-pressed={tab === "carbon"} className={tab === "carbon" ? "tab active-tab" : "tab"} onClick={() => setTab("carbon")}><Leaf size={16} /> CO₂</button>
+                <button aria-pressed={tab === "orders"} className={tab === "orders" ? "tab active-tab" : "tab"} onClick={() => setTab("orders")}><ClipboardList size={16} /> Commandes <span>{parcels.length}</span></button>
+              </div>
+              {tab === "carbon" ? plan ? <CarbonPanel key={`${plan.id}:${plan.emissions?.calculated_at ?? ""}`} plan={plan} busy={busy} onEstimate={distance => action(async () => {
+                savePlan(await request<SimulationPlan>(`/api/plans/${plan.id}/emissions`, {
+                  version: plan.version, total_distance_km: distance,
+                }));
+              })} /> : <div className="empty"><p>Calculez un chargement pour estimer l’impact du véhicule choisi.</p></div>
+                : tab === "route" ? plan ? <RouteMap key={plan.id} plan={plan} config={config} /> : <div className="empty"><p>Calculez un chargement pour retrouver ses clients sur la carte.</p></div>
                 : tab === "orders" ? <div className="panel table-wrap"><table><caption>Lot fictif à préparer</caption><thead><tr><th>Colis</th><th>Gabarit (cm)</th><th>Poids</th><th>Échéance</th><th>Charge au-dessus</th><th>Vigilance</th></tr></thead><tbody>{parcels.map(p => <tr key={p.id}><td>{p.id}</td><td>{p.length_cm} × {p.width_cm} × {p.height_cm}</td><td>{p.weight_kg} kg</td><td>{p.due}</td><td>{p.stackable ? `${p.max_supported_load_kg} kg max.` : "Interdite"}</td><td>{p.damage_hold ? "Contrôle avarie" : !p.available ? "Indisponible" : p.reports ? `${p.reports} reports` : p.fragile ? "Fragile" : "Standard"}</td></tr>)}</tbody></table></div>
                 : !plan ? <div className="empty result-empty"><Truck size={44} /><h3>Le camion et son déchargement apparaîtront ici.</h3><p>Connectez le robot simulé, récupérez les commandes, puis calculez le chargement.</p></div>
                   : <>

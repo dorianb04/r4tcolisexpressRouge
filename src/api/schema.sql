@@ -3,6 +3,15 @@
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 
+IF OBJECT_ID(N'dbo.TransportSimulationVehicleEnergyProfiles', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.TransportSimulationVehicleEnergyProfiles (
+        vehicle_id varchar(64) NOT NULL PRIMARY KEY,
+        payload nvarchar(max) NOT NULL,
+        CONSTRAINT CK_TransportSimulationVehicleEnergyProfiles_Json CHECK (ISJSON(payload) = 1)
+    );
+END;
+
 IF OBJECT_ID(N'dbo.TransportSimulationLots', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.TransportSimulationLots (

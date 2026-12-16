@@ -591,3 +591,71 @@ publiés est signalée sans conserver leurs coordonnées. Ce n'est pas une purge
 la fin de chaque tournée et doit être challengée avec les coachs. Les preuves et le
 journal métier ont un cycle différent ; ne pas les purger comme des positions GPS.
 Le démonstrateur utilise uniquement des données synthétiques.
+
+## Atelier de chargement React : estimation carburant et CO₂e
+
+L'Atelier (`src/terrain`, API `src/api/app`) possède un onglet **CO₂** à côté
+du trajet et un indicateur d'impact visible au-dessus des onglets. Ce raccordement
+est distinct du comparateur de trois réseaux fictifs P23 du portail :
+il estime uniquement le départ du véhicule sélectionné et les colis réellement
+retenus par le calculateur de chargement, sans comparaison de gains.
+
+Les nouveaux paramètres liés au véhicule sont persistés dans
+`TransportSimulationVehicleEnergyProfiles` : identifiant du catalogue, énergie,
+consommation moyenne en L/100 km, facteur en kgCO₂e/L, périmètre, provenance,
+statut d'hypothèse et version. Les profils initiaux sont **des hypothèses
+génériques de simulation**, pas des fiches constructeur : fourgon diesel B7
+10 L/100 km, compact diesel B7 7 L/100 km, facteur indicatif de 3,10 kgCO₂e/L
+amont et combustion inclus. Ce facteur reste à confirmer dans Base Empreinte
+pour un usage réel. Il n'est jamais additionné une seconde fois à une émission
+de combustion. Les dimensions et capacités de chargement restent celles du
+catalogue serveur existant ; elles ne sont pas réinterprétées par ce calcul.
+
+À la création du plan, le programme estime la distance entre les arrêts retenus
+dans leur ordre, inclut le retour à vide au dépôt, puis applique un coefficient
+géographique de 1,25 explicitement affiché. **Ce n'est pas une distance routière
+Azure Maps**, ni un repli après échec Maps. Le coefficient est une hypothèse,
+pas une caractéristique du véhicule. Si un kilométrage routier est connu,
+l'opérateur peut saisir ce seul total **aller et retour compris** dans l'onglet.
+Sans coordonnées exploitables, la distance est à compléter, pas nulle.
+La saisie manuelle n'invente pas de ventilation chargé/vide.
+
+Formules décimales sans arrondi intermédiaire :
+`litres = km × consommation / 100` ;
+`kgCO₂e = litres × facteur`. Affichage arrondi à trois décimales.
+Pas de coefficient inventé selon chauffeur, météo ou taux de remplissage.
+Ralenti, réfrigération, fabrication, entrepôt et robot sont exclus.
+Les colis non retenus restent dénombrés : leurs futurs transports sont hors
+périmètre ; aucune économie à service équivalent n'est déduite d'un camion
+moins émetteur mais moins chargé.
+
+L'estimation et le profil utilisé sont des instantanés persistés dans le plan.
+`POST /api/plans/{id}/emissions` attend sa version et, facultativement,
+`total_distance_km`. L'identité et la propriété du plan sont vérifiées avant
+lecture du profil. Le navigateur ne fournit jamais les facteurs.
+Un recalcul incrémente la version de manière concurrente contrôlée et ajoute
+une entrée au journal (acteur, version du calcul/profil, méthode et distance) ;
+il ne réserve pas de colis, ne modifie pas le chargement, le budget ou les SLA.
+Relire un plan ne recalcule pas silencieusement son ancienne estimation.
+Profil absent/invalide, coordonnées absentes et erreur de stockage sont
+explicitement distingués ; aucun résultat zéro de remplacement.
+
+**Initialisation additive, avec l'identité de déploiement autorisée uniquement :**
+
+```powershell
+$env:PYTHONPATH = "src\api;src"
+# R4T_SIMULATION_DB_URL : connexion existante autorisée, jamais un secret dans git.
+python -m app.init_store
+```
+
+Cette commande crée les tables de simulation manquantes et insère les deux profils
+si absents, sans écraser un profil déjà configuré. L'identité runtime cloud
+ne crée et ne peuple aucune table. `src/api/schema.sql` inclut aussi le DDL
+additif ; le DDL seul ne peuple pas les profils, l'initialiseur explicite reste
+nécessaire. `/readyz` vérifie la présence de la table.
+Un nouveau véhicule de catalogue doit recevoir un profil documenté en base ;
+aucune route publique de modification des profils n'est ajoutée.
+
+Le schéma et les profils ont été appliqués uniquement à la base locale ignorée
+`.local/loading-carbon.db`. **Aucune migration, donnée ou image cloud n'a été
+modifiée pour ce raccordement.** Suivi du déploiement dans le hub d'exploitation.
