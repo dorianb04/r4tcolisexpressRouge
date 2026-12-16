@@ -3,6 +3,7 @@ let config, token, identity, selected, poll, authClient, account, map, mapReady 
 let mapSource, markerLayer, routeLayer;
 let sessionGeneration = 0, detailRequest = 0, switching = false;
 let clientMap;
+let selectedClaim, claimRequest = 0;
 let sessionController = new AbortController();
 const photoUrls = new Set();
 const profiles = [
@@ -48,6 +49,7 @@ function setView(view) {
 }
 function resetSession() {
   sessionGeneration++; detailRequest++;
+  claimRequest++; selectedClaim = undefined;
   sessionController.abort(); sessionController = new AbortController();
   clearInterval(poll); clearPhotoUrls(); pendingProposals.clear();
   disposeClientMap();
@@ -57,6 +59,7 @@ function resetSession() {
   el("detail").replaceChildren(node("h2", "Dossier du colis"), node("p", "Ouvrez un colis pour commencer."));
   delete el("detail").dataset.snapshot; delete el("detail").dataset.version;
   el("metrics").replaceChildren(); el("routes").replaceChildren(); el("network").replaceChildren();
+  el("claims").hidden = true; el("claim-list").replaceChildren(); el("claim-detail").replaceChildren();
   if (map) map.dispose();
   truckMarkers.clear();
   map = undefined; mapReady = false; el("map").replaceChildren();
@@ -152,6 +155,7 @@ async function connected() {
   el("workspace-title").textContent = profile?.[2] || "Mes colis";
   el("profile-switch").value = profile?.[0] || "";
   el("fleet-tab").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
+  el("claims").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
   setView("parcels");
   if (poll) clearInterval(poll);
   await refresh();
@@ -191,6 +195,7 @@ async function refresh(preserveForm = false) {
     el("detail").replaceChildren(node("h2", "Dossier indisponible"), node("p", "Ce colis ne fait plus partie de votre périmètre."));
   }
   if (selected) await detail(selected, preserveForm);
+  if (identity.roles.some(r => ["Tour", "Support"].includes(r))) await refreshClaims(preserveForm);
   if (identity.roles.some(r => ["Tour", "Support"].includes(r))) await fleet();
 }
 async function detail(id, preserveForm = false) {
@@ -242,8 +247,21 @@ async function detail(id, preserveForm = false) {
       const claim = node("section", undefined, "claim-card");
       claim.append(node("h3", "Votre demande pour retard"));
       if (parcel.delay_claim.request) {
-        claim.append(node("p", `${parcel.delay_claim.request.id} · ${parcel.delay_claim.request.status}`),
+        claim.append(node("p", `${parcel.delay_claim.request.id} · volet support : ${parcel.delay_claim.request.status}`),
           node("p", parcel.delay_claim.request.next_action, "help"));
+        claim.append(node("p", `Indemnisation : ${parcel.delay_claim.request.financial_status} — décision financière humaine toujours attendue, aucun paiement.`, "alert"));
+        claim.append(node("p", `Prochaine échéance d'instruction : ${date(parcel.delay_claim.request.due_at)}`));
+        if (parcel.delay_claim.request.response) claim.append(node("p", parcel.delay_claim.request.response));
+        if (parcel.delay_claim.request.can_confirm_resolution) {
+          claim.append(node("p", "Cette confirmation concerne uniquement l'information et la livraison. Elle ne vaut ni décision d'indemnisation ni renonciation à un droit.", "help"),
+            button("Confirmer la résolution du volet information / livraison — simulation", async () => {
+              await request("operations", `/operations/parcels/${encodeURIComponent(id)}/delay-claim/confirmation`, {
+                event_id: crypto.randomUUID(), expected_version: parcel.delay_claim.request.version,
+                information_only: true,
+              });
+              await refresh();
+            }));
+        }
       } else {
         claim.append(node("p", parcel.delay_claim.basis, "help"),
           button("Demander une indemnisation", async () => {
@@ -289,6 +307,87 @@ async function detail(id, preserveForm = false) {
   history.open = !identity.roles.some(r => ["Workshop", "Driver", "Tour"].includes(r));
   history.append(node("summary", `Historique · ${parcel.events.length} événement(s)`), timeline);
   target.append(information, history);
+}
+async function refreshClaims(preserveForm) {
+  const cases = await request("operations", "/operations/claims");
+  el("claim-list").replaceChildren(...cases.map(item => {
+    const card = node("div", undefined, "claim-card");
+    card.append(node("strong", `${item.parcel_id} · support : ${item.status}`),
+      node("p", `Indemnisation : ${item.financial_status} — décision humaine non prise.`),
+      node("p", `${item.assignee ? "Attribuée" : "Non attribuée"} · échéance ${date(item.due_at)}`),
+      button("Instruire la réclamation", async () => {
+        await claimDetail(item.id);
+        el("claim-detail").focus({ preventScroll: true });
+        el("claim-detail").scrollIntoView({ block: "start" });
+      }));
+    return card;
+  }));
+  if (!cases.length) el("claim-list").append(node("p", "Aucune réclamation dans votre périmètre explicitement habilité."));
+  if (selectedClaim && !cases.some(item => item.id === selectedClaim)) {
+    selectedClaim = undefined; claimRequest++;
+    el("claim-detail").replaceChildren(node("p", "Réclamation indisponible dans votre périmètre."));
+  }
+  if (selectedClaim && !(preserveForm && el("claim-detail").contains(document.activeElement)))
+    await claimDetail(selectedClaim);
+}
+async function claimDetail(id) {
+  const revision = ++claimRequest;
+  selectedClaim = id;
+  const claim = await request("operations", `/operations/claims/${encodeURIComponent(id)}`);
+  if (revision !== claimRequest) return;
+  const target = el("claim-detail");
+  target.replaceChildren(node("h3", `${claim.id} · support : ${claim.status} · v${claim.version}`),
+    node("p", `Indemnisation : ${claim.financial_status} — décision financière humaine toujours attendue, aucun paiement.`, "alert"),
+    node("p", `Responsable : ${claim.assignee || "à attribuer"} · échéance ${date(claim.due_at)}`),
+    node("p", claim.next_action));
+  const facts = node("details");
+  facts.append(node("summary", "Faits réunis par le serveur — aucune pièce injectée"));
+  for (const fact of claim.facts) facts.append(node("p", `${fact.reference} · ${JSON.stringify(fact)}`));
+  target.append(facts);
+  if (claim.draft && claim.draft.text !== claim.response)
+    target.append(node("h4", "Proposition factuelle — non envoyée"), node("p", claim.draft.text));
+  if (claim.response) target.append(node("h4", "Dernière réponse communiquée en simulation"), node("p", claim.response));
+  const form = node("div", undefined, "claim-form");
+  const label = node("label", "Note interne / motif obligatoire (jamais communiqué au client)");
+  const note = node("textarea"); note.maxLength = 1000; note.rows = 3; label.append(note); form.append(label);
+  const due = input(form, "Prochaine échéance — obligatoire pour attribution, enquête, transmission ou réouverture", "datetime-local");
+  const actions = [];
+  const mine = claim.assignee === identity.subject;
+  if (!claim.assignee) actions.push(["assign", "M'attribuer et ouvrir l'enquête"]);
+  if (mine && ["En enquête", "Décision requise", "Approuvé", "Réponse simulée", "Résolution confirmée"].includes(claim.status))
+    actions.push(["investigate", "Consigner / reprendre l'enquête"], ["escalate", "Transmettre à décision humaine"]);
+  if (mine && claim.status === "En enquête") actions.push(["prepare", "Préparer une réponse factuelle simulée"]);
+  if (!mine && identity.roles.includes("Tour") && claim.status === "Décision requise") actions.push(["approve", "Approuver la réponse factuelle"]);
+  if (mine && claim.status === "Approuvé") actions.push(["simulate", "Communiquer en simulation uniquement"]);
+  if (mine && claim.status === "Résolution confirmée") actions.push(["close", "Clôturer le volet information / livraison — preuve obligatoire"]);
+  if (mine && ["Volet factuel clos", "Transmis"].includes(claim.status)) actions.push(["reopen", "Rouvrir avec un nouvel élément"]);
+  const controls = node("div", undefined, "claim-controls");
+  for (const [action, title] of actions) {
+    // Keep this key and payload for a network retry; changed input creates a new command.
+    let pending;
+    controls.append(button(title, async () => {
+      if (!note.value.trim()) throw new Error("Un motif interne est obligatoire.");
+      const needsDue = ["assign", "investigate", "escalate", "reopen"].includes(action);
+      if (needsDue && !due.value) throw new Error("Renseignez une prochaine échéance.");
+      const payload = {
+        expected_version: claim.version, action, note: note.value,
+        due_at: needsDue ? new Date(due.value).toISOString() : null,
+      };
+      const signature = JSON.stringify(payload);
+      if (pending?.signature !== signature) pending = { signature, event_id: crypto.randomUUID() };
+      controls.inert = true;
+      try {
+        await request("operations", `/operations/claims/${encodeURIComponent(id)}/commands`, {
+          ...payload, event_id: pending.event_id,
+        });
+        await claimDetail(id); await refresh();
+      } finally { controls.inert = false; }
+    }));
+  }
+  form.append(controls); target.append(form);
+  const history = node("details"); history.append(node("summary", `Historique durable · ${claim.history.length} action(s)`));
+  for (const item of claim.history) history.append(node("p", `v${item.version} · ${date(item.recorded_at)} · ${item.actor} · ${item.action} · ${item.note}`));
+  target.append(history);
 }
 function input(form, title, type = "text", value = "") {
   const label = node("label", title), field = node("input");
@@ -719,6 +818,7 @@ function drawFixture(routes, target = el("map")) {
 }
 async function boot() {
   config = await (await fetch("/config")).json();
+  el("network-link").hidden = !config.local;
   config.demo_photos ||= [];
   el("space").textContent = ({ tour: "Tour de contrôle", terrain: "Terrain", suivi: "Suivi de mes colis" })[config.space] || config.space;
   el("refresh").onclick = () => act(refresh);

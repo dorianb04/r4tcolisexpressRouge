@@ -65,6 +65,17 @@ def grant_sql_permissions(engine, client_ids):
             name = f"r4t-{component}"
             ensure_sql_principal(connection, name, client_ids[component])
             for table in Base.metadata.tables:
+                if table in {"r4t_claim_instruction", "r4t_claim_command"}:
+                    verbs = {
+                        ("operations", "r4t_claim_instruction"): "SELECT, INSERT, UPDATE",
+                        ("operations", "r4t_claim_command"): "SELECT, INSERT",
+                        ("tracking", "r4t_claim_instruction"): "SELECT",
+                    }.get((component, table))
+                    if verbs:
+                        connection.execute(
+                            text(f"GRANT {verbs} ON OBJECT::dbo.[{table}] TO [{name}]")
+                        )
+                    continue
                 # Identifiers come only from the fixed model and component allowlist.
                 connection.execute(text(f"GRANT SELECT ON OBJECT::dbo.[{table}] TO [{name}]"))
                 if table in tables:

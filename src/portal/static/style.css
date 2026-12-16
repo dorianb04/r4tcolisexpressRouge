@@ -88,6 +88,10 @@ textarea { resize: vertical; }
 .step.interrupted .step-number { background: #fde4dd; color: #8b2317; }
 .journey { margin: 1rem 0; }
 .claim-card, .delivery-map { border: 1px solid var(--border); border-radius: 12px; padding: .85rem; margin: 1rem 0; min-width: 0; }
+.claim-form label { display: block; margin: .75rem 0; }
+.claim-form textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; }
+.claim-controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+#claim-detail { overflow-wrap: anywhere; }
 .analysis-status { padding: .7rem; border-radius: 10px; background: #edf4f9; font-size: .85rem; margin-top: 1rem; }
 .map-canvas { height: 260px; position: relative; border-radius: 10px; overflow: hidden; background: #e9efeb; }
 .truck-marker { display: block; font-size: 2rem; filter: drop-shadow(0 2px 3px #38594866); }

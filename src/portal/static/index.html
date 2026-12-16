@@ -8,6 +8,7 @@
 </head>
 <body>
 <header><a class="brand" href="/">R4T <span>COLIS EXPRESS</span></a><span id="space"></span>
+  <a id="network-link" href="/network" hidden>Réseau / CO₂ — simulation</a>
   <button id="logout" class="secondary" hidden>Déconnexion</button></header>
 <aside id="demo-toolbar" class="demo-toolbar" hidden aria-label="Profils du démonstrateur">
   <span class="demo-pill">Démo locale</span>
@@ -36,6 +37,12 @@
     <div class="heading workspace-heading"><div><p class="eyebrow" id="identity"></p><h1 id="workspace-title">Mes colis</h1></div>
       <button id="refresh" class="secondary">Actualiser</button></div>
     <div class="metrics" id="metrics"></div>
+    <section id="claims" hidden aria-labelledby="claims-title">
+      <h2 id="claims-title">Instruction des réclamations de retard</h2>
+      <p class="help">Périmètre explicitement habilité · rédaction humaine factuelle sans IA · aucune notification réelle ni remboursement.</p>
+      <div id="claim-list"></div>
+      <section id="claim-detail" tabindex="-1" aria-live="polite"></section>
+    </section>
     <div class="columns"><section id="parcel-list"><h2>Colis de mon périmètre</h2><p class="muted">Ouvrez un colis pour voir la prochaine action.</p><div id="parcels"></div></section>
       <section id="detail" tabindex="-1"><h2>Dossier du colis</h2><p>Sélectionnez un colis pour consulter les faits et les actions autorisées.</p></section></div>
     <section id="fleet" hidden><div class="heading"><h2>Tour de contrôle</h2>
