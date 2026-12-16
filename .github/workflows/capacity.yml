@@ -33,14 +33,25 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: ${{ inputs.action }}
+        # La capacité est désignée par son nom attendu (FABRIC_CAPACITY_NAME, posé par
+        # infra/bootstrap ; sortie fabric_capacity_name de infra/), jamais par sa position.
         env:
           ACTION: ${{ inputs.action }}
           RG: ${{ vars.RESOURCE_GROUP_NAME }}
+          CAPACITY: ${{ vars.FABRIC_CAPACITY_NAME }}
         run: |
-          id=$(az resource list --resource-group "${RG}" --resource-type Microsoft.Fabric/capacities --query "[0].id" --output tsv)
-          if [ -z "${id}" ]; then
-            echo "::error::Aucune capacité Fabric dans ${RG}."
+          if [ -z "${CAPACITY}" ]; then
+            echo "::error::Variable FABRIC_CAPACITY_NAME absente de l'environnement dev (infra/bootstrap)."
             exit 1
           fi
+          id=$(az resource show --resource-group "${RG}" --name "${CAPACITY}" --resource-type Microsoft.Fabric/capacities --query id --output tsv)
           az resource invoke-action --action "${ACTION}" --ids "${id}" --output none
-          az resource show --ids "${id}" --query "properties.state" --output tsv
+          # La reprise et la suspension sont asynchrones : attendre l'état final.
+          expected=$([ "${ACTION}" = "resume" ] && echo "Active" || echo "Paused|Suspended")
+          for attempt in $(seq 1 30); do
+            state=$(az resource show --ids "${id}" --query properties.state --output tsv)
+            [[ "${state}" =~ ^(${expected})$ ]] && break
+            sleep 10
+          done
+          echo "Capacité ${CAPACITY} : ${state}"
+          [[ "${state}" =~ ^(${expected})$ ]] || { echo "::error::État attendu ${expected}, obtenu ${state}."; exit 1; }

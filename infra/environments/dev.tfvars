@@ -1,7 +1,7 @@
 # Paramètres non sensibles de l'environnement dev, versionnés et relus en PR.
 # Les valeurs propres au tenant (souscription, tenant, administrateurs Fabric,
-# groupe de l'équipe, groupe de ressources) arrivent par les variables GitHub
-# posées par infra/bootstrap (TF_VAR_*), jamais dans ce fichier : le dépôt est public.
+# groupe de l'équipe, groupe de ressources) arrivent par les variables et les
+# secrets GitHub posés par infra/bootstrap (TF_VAR_*), jamais dans ce fichier : le dépôt est public.
 
 environment = "dev"
 location    = "swedencentral"
@@ -46,7 +46,7 @@ model_deployments = {
   }
 }
 
-budget_amount = 300
+budget_amount = 100
 
 # --- Déploiement local du 15/12/2026 (adoption de l'existant) ----------------
 
