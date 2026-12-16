@@ -168,6 +168,29 @@ L'environnement dev a été déployé et adopté le 16/12 à 1 h par `admin@diax
 - **Non gérés par Terraform, intacts :** machine virtuelle, réseau et Bastion de la jumpbox ; éléments `r4t-parameter-registry` de l'espace de travail.
 - **État Terraform local** : `.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian (ignoré par git). À migrer dans le compte de stockage du bootstrap (`terraform init -migrate-state`) avant le premier déploiement par la CD.
 
+**Reprise de cet état :** le backend privé `tfstate/dev.tfstate` contient déjà
+APIM. Ne jamais le remplacer par l'ancien état local avec `state push` ou une
+migration aveugle. La copie historique étant indisponible, la reprise coordonnée
+se fait par imports des ressources existantes vérifiées, avec les apply globaux
+suspendus. Un import ne déploie pas l'image applicative.
+
+Pour un opérateur administrateur du workspace mais pas de la capacité,
+`fabric_skip_capacity_state_validation=true` remplace la recherche native
+Fabric par une garde ARM AzAPI exigeant une capacité `Active`. Cette garde est
+une dépendance du workspace ; un état suspendu ou inconnu bloque les lectures
+au lieu de risquer de retirer des éléments de l'état. L'opérateur doit disposer
+du droit de lecture ARM ; aucune permission n'est accordée par cette option.
+La validation native reste le défaut.
+
+Le premier import du workspace avec Fabric 1.15.1 ne connaît pas encore ce
+flag : son premier `Read` peut donc nécessiter un administrateur de capacité.
+Si un ajout temporaire est explicitement approuvé, préserver les administrateurs
+existants, importer, persister le flag gardé par un plan ciblé examiné, puis
+retirer le droit temporaire par Terraform. Vérifier les membres ARM et un nouveau
+plan ciblé sans ce droit. Cette séquence a été effectuée : le droit temporaire
+a été retiré et le plan capacité/workspace ne propose aucun changement.
+Cela ne valide pas les ressources qui restent à adopter ni un apply global.
+
 ### 6. Secret de l'API d'imprévus (le jour J)
 
 ```bash

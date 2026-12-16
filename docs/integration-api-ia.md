@@ -86,7 +86,7 @@ build_azure_services(
 ) -> ServiceBindings
 ```
 
-Exemple de composition a realiser **dans l'API proprietaire**, avec ses vrais
+Exemple de composition **dans l'API proprietaire**, avec ses vrais
 adaptateurs, et non des implementations fictives :
 
 ```python
@@ -368,8 +368,9 @@ remplacement ni publication anonyme. L'application ciblee initiale n'a cree
 aucune route, policy, application ACA ni modification du socle existant.
 
 L'etat principal utilise maintenant le backend Azure prive `tfstate/dev.tfstate`.
-Il contient seulement la passerelle et les sources de donnees de ce deploiement,
-**pas une adoption complete du socle**. Le bootstrap minimal a cree le stockage
+Il contient la passerelle, la capacite et le workspace adoptes ; la reprise des
+autres ressources existantes est en cours, **pas encore une adoption complete
+du socle**. Le bootstrap minimal a cree le stockage
 d'etat, son conteneur prive et le droit de donnees de l'operateur limite a ce
 conteneur. Son etat local est aussi sauvegarde dans le blob `bootstrap.tfstate`
 du meme conteneur ; la copie a ete verifiee. Reprendre ces etats existants avant
@@ -398,11 +399,19 @@ Le backend ACA `ca-api-clxp-dev-0f36` utilise encore
 deploiement amont `f38db3f` a cree le socle. Son etat est documente dans
 [`deploiement.md`, section 5](deploiement.md) :
 `.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian.
-Il faut obtenir cet etat et coordonner sa migration ; `dev.tfstate` ci-dessus
-ne le contient pas. Ne pas adopter ces ressources dans un second etat sans
-reprise coordonnee. Le host Python
-`api.main:app` reste egalement non compose tant que les vrais
-`EvidenceProvider`/`WarehouseProvider` ne sont pas raccordes.
+La copie historique n'etant pas disponible, une reprise coordonnee par imports
+des identifiants verifies est engagee dans `dev.tfstate`, sans ecraser l'etat
+APIM ni recreer les ressources. Aucun apply global ne doit etre lance pendant
+cette reprise ; les imports seuls ne deploient aucune application.
+
+Le host Python `api.main:app` compose maintenant les adaptateurs de preuves
+metier SQL, l'autorisation par acteur Entra, Fabric OBO, Foundry et l'audit.
+Cela ne prouve ni la compatibilite du schema SQL live, ni les droits de lecture,
+ni une politique active. Le catalogue Fabric expose `dbo.Entrepots(Id, C02)`
+avec les noms explicitement fictifs du jeu d'amorcage, mais ne contient pas
+encore `dbo.r4t_access`. Aucun droit utilisateur ne peut etre deduit de ces
+six entrepots. La readiness reste fermee tant que les vraies autorisations et
+les autres dependances obligatoires ne sont pas disponibles.
 
 Reprendre d'abord l'etat proprietaire, configurer la vraie audience et les
 prerequis Entra/Fabric, puis revoir le plan d'adoption et de release avant le CD
