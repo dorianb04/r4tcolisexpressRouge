@@ -84,6 +84,10 @@ Pour **novembre 2026 : 8,49 % de colis livrés hors SLA**.
 
 Périmètre : colis livrés en novembre, selon la date de passage à **« Livre »**. Le délai SLA reste mesuré du **premier « EnTransit » au premier « EnLivraison »**, selon vos hypothèses.
 
+### Hypothèse de remboursement des colis perdus
+
+Pour les calculs du ROI, on retient l'hypothèse qu'un client dont le colis a été perdu est **remboursé à 100 %**. Il s'agit d'une hypothèse de calcul, et non d'une règle contractuelle vérifiée.
+
 ## 5. Analyse du processus métier
 
 ### Etats et transitions des colis
@@ -168,6 +172,24 @@ contre 2 002 colis dans cet etat dans la photographie disponible.
 Source : `r4tHackathonDataBootstrap_v2.6.zip`,
 `r4tcolisexpressDB20261214.bacpac` : `dbo.Colis` pour les etats courants
 et `dbo.HistoriqueColis` pour les transitions.
+
+### Ébauche de pitch
+
+Voici l'état actuel de notre chaine logistique, après entretien approfondi avec le client, l'irritant principal est que nous pêchons dans les interfaces et les changements d'état (départ du dépôt, remise en livraison), entrainant de nombreuses insatisfactions client.
+
+Sur novembre, nous évaluons à 30% de notre chiffre d'affaire menacé par les réclamations des clients pour SLA non respectés ou colis perdus.
+
+A cela s'ajoute un risque d'érosion de notre base client : L'analyse de sentiment réalisé sur notre boite mail de support hier indique un fort risque de churn pour 2 clients grand compte et 1 particulier.
+
+Cela met en péril notre business model.
+
+Notre ambition pour redresser la barre est triple :
+
+- 0% de colis hors SLA, en diminuant le temps entre "En transit" et "En livraison" afin de respecter nos SLAs contractuels (9% de colis hors SLA en novembre)
+- plus de colis perdus "colis perdu" (6% au mois de novembre)
+- passer le taux de remise en livraison des colis avoisinant les 30% à 5% (pour nous rapprocher des standards du marché)
+
+Nous pouvons relever ce défi grâce à un réengineering complet de notre application de field service management ainsi qu'un service client revisité.
 
 ## 6. Coût de l’infrastructure
 
