@@ -14,13 +14,13 @@ Résultats des tests : non fournis, chaque test relié est « non exécuté » (
 | Indicateur | Valeur | Cible (GOAL-007) | Atteinte |
 |---|---|---|---|
 | Exigences FR reliées à au moins un critère (spécification) | 28 / 28 (100 %) | ≥ 80 % | ✅ |
-| Exigences FR reliées à au moins un critère automatisé | 18 / 28 (64,3 %) | ≥ 80 % | ❌ |
-| dont exigences MUST reliées à un critère automatisé | 13 / 20 (65 %) | — | — |
+| Exigences FR reliées à au moins un critère automatisé | 17 / 28 (60,7 %) | ≥ 80 % | ❌ |
+| dont exigences MUST reliées à un critère automatisé | 12 / 20 (60 %) | — | — |
 | Fil d'or (tranche 1) : exigences FR reliées à au moins un critère | 7 / 7 (100 %) | 100 % | ✅ |
 | Fil d'or (tranche 1) : exigences FR reliées à un critère automatisé | 4 / 7 (57,1 %) | 100 % | ❌ |
 | Décisions DEC reliées à au moins un critère | 14 / 14 (100 %) | ≥ 80 % | ✅ |
 | Décisions DEC reliées à au moins un critère automatisé | 10 / 14 (71,4 %) | ≥ 80 % | ❌ |
-| Critères d'acceptation automatisés (au moins un test relié) | 22 / 35 (62,9 %) | — | — |
+| Critères d'acceptation automatisés (au moins un test relié) | 21 / 35 (60 %) | — | — |
 
 ## 2. Couverture par tranche
 
@@ -48,7 +48,7 @@ Décisions : DEC-001, DEC-003 (détail en section 4).
 
 ### Tranche 2 — L'imprévu et la carte en direct
 
-Exigences reliées à un critère automatisé : 7 / 9.
+Exigences reliées à un critère automatisé : 6 / 9.
 
 Décisions : DEC-004, DEC-005, DEC-011, DEC-013 (détail en section 4).
 
@@ -62,7 +62,7 @@ Décisions : DEC-004, DEC-005, DEC-011, DEC-013 (détail en section 4).
 | FR-024 — Pendant une tournée, le système reçoit la position de chaque camion toutes les 30… | MUST | AC-031 | — |
 | FR-025 — Le système affiche à la tour de contrôle une carte en temps réel des camions, des… | MUST | AC-031, AC-034 | — |
 | FR-027 — Le système recalcule en continu l'heure d'arrivée estimée de chaque arrêt, et prévient le… | SHOULD | AC-030 | AC-030 : [`test_ac030_eta_receding_more_than_15_minutes_sends_the_new_time`](../tests/acceptance/test_notifications.py) |
-| FR-028 — Le système fournit un simulateur de flotte qui fait rouler les camions sur leurs… | MUST | AC-033 | AC-033 : [`test_ac033_replayed_tour_is_identical_and_marked_simulated`](../tests/unit/test_scenario_lea.py) |
+| FR-028 — Le système fournit un simulateur de flotte qui fait rouler les camions sur leurs… | MUST | AC-033 | — |
 
 ### Tranche 3 — La promesse
 
@@ -112,7 +112,7 @@ Exigences absentes du découpage en tranches.
 
 ## 3. Critères d'acceptation
 
-22 critère(s) automatisé(s) sur 35.
+21 critère(s) automatisé(s) sur 35.
 
 | Critère | Thème | Marqueurs | Couvre | Tests reliés (source du lien) |
 |---|---|---|---|---|
@@ -148,7 +148,7 @@ Exigences absentes du découpage en tranches.
 | AC-030 | Suivi en temps réel | — | FR-027 | [`test_ac030_eta_receding_more_than_15_minutes_sends_the_new_time`](../tests/acceptance/test_notifications.py) (nom) |
 | AC-031 | Suivi en temps réel | — | FR-024, FR-025 | — |
 | AC-032 | Suivi en temps réel | second temps | FR-026, NFR-007 | — |
-| AC-033 | Suivi en temps réel | — | FR-028 | [`test_ac033_replayed_tour_is_identical_and_marked_simulated`](../tests/unit/test_scenario_lea.py) (nom) |
+| AC-033 | Suivi en temps réel | — | FR-028 | — |
 | AC-034 | Suivi en temps réel | — | FR-025, NFR-007 | — |
 | AC-035 | Suivi en temps réel | — | FR-017, FR-018 | — |
 

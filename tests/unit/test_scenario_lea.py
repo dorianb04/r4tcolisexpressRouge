@@ -56,7 +56,7 @@ def test_lea_scenario_runs_without_any_network(monkeypatch):
     assert rebuilt["completeness"]["complete"] is True
 
 
-def test_ac033_replayed_tour_is_identical_and_marked_simulated(dossier, capsys):
+def test_lea_scenario_replayed_tour_is_identical_and_marked_simulated(dossier, capsys):
     positions = dossier["positions"]
     assert positions and all(item["simulated"] is True for item in positions)
     assert not any({"driver", "driver_name", "chauffeur", "conducteur"} & set(item)
