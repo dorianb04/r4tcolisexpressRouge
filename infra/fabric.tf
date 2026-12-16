@@ -26,6 +26,8 @@ resource "fabric_workspace" "this" {
   capacity_id                    = var.existing_fabric_capacity_id != "" ? var.existing_fabric_capacity_id : data.fabric_capacity.this[0].id
   skip_capacity_state_validation = var.fabric_skip_capacity_state_validation
 
+  depends_on = [data.azapi_resource.fabric_capacity_health]
+
   # Contient aussi des éléments créés par l'équipe hors Terraform.
   lifecycle {
     prevent_destroy = true

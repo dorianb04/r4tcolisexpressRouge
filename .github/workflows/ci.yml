@@ -40,7 +40,7 @@ jobs:
 
       - name: Validate
         run: |
-          for dir in infra infra/bootstrap infra/parcel-access; do
+          for dir in infra infra/bootstrap infra/parcel-access infra/ai-access; do
             terraform -chdir="${dir}" init -backend=false -input=false -no-color
             terraform -chdir="${dir}" validate -no-color
           done
@@ -62,6 +62,7 @@ jobs:
           terraform -chdir=infra test -no-color
           terraform -chdir=infra/bootstrap test -no-color
           terraform -chdir=infra/parcel-access test -no-color
+          terraform -chdir=infra/ai-access test -no-color
 
   iac-security:
     name: iac-security

@@ -218,9 +218,9 @@ resource "azurerm_container_app" "parcel" {
       dynamic "env" {
         for_each = merge(local.parcel_env,
           each.key == "operations" ? {
-            PROOFS_BLOB_ENDPOINT           = azurerm_storage_account.proofs.primary_blob_endpoint
-            R4T_DAMAGE_FOUNDRY_ENDPOINT    = "https://${azurerm_cognitive_account.foundry.custom_subdomain_name}.openai.azure.com"
-            R4T_DAMAGE_FOUNDRY_DEPLOYMENT  = "llm"
+            PROOFS_BLOB_ENDPOINT          = azurerm_storage_account.proofs.primary_blob_endpoint
+            R4T_DAMAGE_FOUNDRY_ENDPOINT   = "https://${azurerm_cognitive_account.foundry.custom_subdomain_name}.openai.azure.com"
+            R4T_DAMAGE_FOUNDRY_DEPLOYMENT = "llm"
           } : {},
           each.key == "mobility" ? {
             AZURE_MAPS_CLIENT_ID = azurerm_maps_account.this.x_ms_client_id

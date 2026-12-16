@@ -188,7 +188,7 @@ variable "existing_fabric_capacity_id" {
 }
 
 variable "fabric_skip_capacity_state_validation" {
-  description = "Skip the capacity state check when the caller is not a capacity administrator (local read-only plans only: a suspended capacity could then drop Fabric items from the state)"
+  description = "Replace the native Fabric capacity-list validation with a mandatory Active check through ARM when the caller is a workspace administrator but not a capacity administrator"
   type        = bool
   default     = false
 }

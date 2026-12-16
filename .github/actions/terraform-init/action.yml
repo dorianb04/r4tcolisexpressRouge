@@ -127,6 +127,7 @@ runs:
         IN_EXISTING_FABRIC_CAPACITY_ID: ${{ inputs.existing-fabric-capacity-id }}
         IN_EXISTING_FABRIC_WORKSPACE_ID: ${{ inputs.existing-fabric-workspace-id }}
         IN_EXISTING_FABRIC_SQL_DATABASE_ID: ${{ inputs.existing-fabric-sql-database-id }}
+        IN_FABRIC_SKIP_CAPACITY_STATE_VALIDATION: ${{ inputs.fabric-skip-capacity-state-validation }}
         IN_API_AUTH_AUDIENCE: ${{ inputs.api-auth-audience }}
         IN_SIMULATION_API_CLIENT_ID: ${{ inputs.simulation-api-client-id }}
         IN_SIMULATION_SPA_CLIENT_ID: ${{ inputs.simulation-spa-client-id }}
@@ -193,6 +194,7 @@ runs:
         export_if_set TF_VAR_existing_fabric_capacity_id     "${IN_EXISTING_FABRIC_CAPACITY_ID}"
         export_if_set TF_VAR_existing_fabric_workspace_id    "${IN_EXISTING_FABRIC_WORKSPACE_ID}"
         export_if_set TF_VAR_existing_fabric_sql_database_id "${IN_EXISTING_FABRIC_SQL_DATABASE_ID}"
+        export_if_set TF_VAR_fabric_skip_capacity_state_validation "${IN_FABRIC_SKIP_CAPACITY_STATE_VALIDATION}"
         export_if_set TF_VAR_api_auth_audience               "${IN_API_AUTH_AUDIENCE}"
         export_if_set TF_VAR_simulation_api_client_id        "${IN_SIMULATION_API_CLIENT_ID}"
         export_if_set TF_VAR_simulation_spa_client_id        "${IN_SIMULATION_SPA_CLIENT_ID}"
