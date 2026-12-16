@@ -7,7 +7,7 @@
 
 **BG-P22-001 / MOA.** Transformer un écart constaté en action vérifiée, démontrer les contrôles réellement réalisés et ne jamais confondre preuve technique et conformité de l'entreprise. Pilote proposé : responsable qualité ; propriétaire du processus corrige ; expert compétent valide les sujets réglementaires/assurance.
 
-**Existant / écart vérifié.** Les gardes, journaux et contrôles d'IA sont des composants utiles à P24. Ils ne constituent pas une gestion de non-conformité métier. Aucun parcours **écart → confinement → cause → action corrective → contrôle d'efficacité → clôture** démontré dans le code examiné. La session IA confirme cette frontière. La brique 22 repasse donc **non démontrée**, sans nier les audits techniques existants.
+**Existant / écart actualisé.** `src/operations/quality.py` implémente un dossier métier sourcé avec responsable, hypothèse de cause, action, critère d'efficacité, exécution, vérification par acteur distinct et clôture/réouverture auditée. `tests/unit/test_quality_cases.py` exerce localement ce cycle ; inconnu ou échec ne vaut pas efficacité démontrée. Les modèles `QualityCase`/`QualityCommand` sont persistants. **Codé et exercé localement, cible partielle ; déploiement et recette cloud non attestés ici.** La clôture du dossier qualité ne lève jamais la contrainte du colis. Quarantaine physique, conformité réglementaire et couverture d'assurance restent hors preuve ; les audits IA adjacents ne les certifient pas.
 
 **Entrée → sortie.** Anomalie P06, récurrence P15, incident P11, audit ou obligation sourcée → écart attribué, traitement, preuves et résultat vérifié ; sinistre transmis P16 si nécessaire.
 
@@ -36,7 +36,7 @@
 
 **Recette.** AC-P22-001 : étant donné une avarie constatée au quai, quand l'écart est ouvert, alors sa source, son périmètre et son responsable sont retrouvables. AC-P22-002 : étant donné une action terminée sans levée autorisée, quand la sortie du colis est demandée, alors le confinement demeure. AC-P22-003 : étant donné une correction sans contrôle d'efficacité, quand la clôture est demandée, alors elle est refusée. AC-P22-004 : étant donné un contrôle sans texte/source applicable, quand la conformité est revendiquée, alors le dossier affiche « à instruire », pas « conforme ».
 
-**Mesure / premier incrément.** Écarts échus ouverts / écarts ouverts ; récurrences par type ; clôtures avec efficacité démontrée / clôtures. Démo proposée : une avarie de P06, instruction de mise à l'écart, correction, contrôle et clôture. Arbitrages A02/A03/A04/A05 ; aucune certification ou couverture d'assurance revendiquée.
+**Mesure / incrément borné.** Écarts échus ouverts / écarts ouverts ; récurrences par type ; clôtures avec efficacité démontrée / clôtures. Démo du code actuel : écart sourcé lié à une avarie, action avec critère, preuve d'exécution, contrôle distinct puis clôture si admissible ; montrer que le blocage du colis subsiste. Aucun confinement physique nouveau n'est revendiqué par cette recette. Arbitrages A02/A03/A04/A05 ; aucune certification ou couverture d'assurance revendiquée.
 
 <a id="p24"></a>
 ## P24 — SI, données et gouvernance

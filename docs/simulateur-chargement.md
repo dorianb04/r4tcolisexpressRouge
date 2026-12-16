@@ -11,6 +11,16 @@ La vue 3D interactive représente les positions réelles `(x, y, z)` et les dime
 
 Le **toggle Courante / Sensible en haut** est l'unique sélecteur de période, toujours visible. Il recalcule le même lot et change réellement le plan 3D ; après approbation il est verrouillé. Les panneaux des quatre contrôles et de comparaison des deux objectifs sont retirés de l'interface, pas les règles côté serveur.
 
+**Navigation commune :** depuis le portail habilité, « Ouvrir l'Atelier » reste
+dans le même onglet et affiche un retour au portail dans l'Atelier. Aucun jeton
+ni dossier colis n'est transmis : les sessions restent propres à chaque origine
+et une reconnexion peut être nécessaire. Le retour avertit si le lot n'a pas
+encore été calculé. Un plan calculé est enregistré côté serveur ; conserver son
+adresse permet de le reprendre après connexion, sous contrôle de propriété.
+Les recalculs et nouveaux lots conservent le chemin de retour. L'écran explique
+le prérequis du calcul et distingue le lot de simulation du colis métier ouvert
+dans le portail ; le CO₂ affiché reste une estimation de ce chargement.
+
 Après calcul, la préparation se replie pour mettre en premier les **quatre indicateurs**, le **camion 3D**, le **déchargement regroupé par client/arrêt**, puis l'approbation et le prochain chargement. Réglages du superviseur, détail SLA, séquence de chargement, exclusions et journal se déplient à la demande ; seuls les blocages à traiter restent affichés sans ouvrir ces détails. Le report et la date de prochaine présentation ne sont plus des champs opérateur. Les explications prospectives sur l'IA sont retirées de l'écran.
 
 Le remplissage mesure le **volume occupé en m³ divisé par le volume utile du véhicule** ; la surface au sol n'est plus l'indicateur principal.
@@ -117,6 +127,10 @@ Le cumul réserve les suppléments des plans approuvés, chargement commencé ou
 Les [choix d'architecture existants](architecture.md) prévoient **OR-Tools en Python pour les tournées** et **Azure Maps pour les itinéraires et temps de trajet** (DEC-003/DEC-013). Pas de nouvelle pile ni deux IA autonomes à introduire. L'optimiseur de tournée doit proposer ordre des arrêts et heures faisables ; le placement 3D doit vérifier contenance et extraction dans cet ordre. Une incompatibilité doit retourner une contrainte au planificateur, qui réessaie dans un temps borné. Aucun résultat n'est approuvable comme tournée réelle sur le seul remplissage 3D.
 
 **OR-Tools n'est pas encore raccordé.** L'onglet **Trajet** réutilise désormais l'adaptateur Azure Maps du dépôt : clients du seul chargement retenu, départ et retour au dépôt, ordre des arrêts conservé. Un clic explicite demande le trajet routier en mode camion ; aucun appel de routage payant n'est déclenché par le calcul 3D ou le toggle saisonnier. La durée affichée est une estimation de conduite du fournisseur, pas une heure de livraison, et ne comprend ni déchargement ni pauses.
+
+La carte porte une petite fiche à chaque point fourni : dépôt, numéro d'arrêt, client, nombre de colis retenus et poids. Un clic ou un toucher ouvre le détail des colis de cet arrêt dans l'ordre de déchargement : identifiant, dimensions chargées, poids, échéance et fragilité. Les colis exclus n'y figurent pas. « Tracer le parcours » déclenche explicitement le calcul Azure Maps ; « Voir toute la tournée » recadre les points et le tracé disponible. Les fiches sont accessibles au clavier, Échap ferme le détail, et le manifeste sous la carte permet de consulter les mêmes informations si le fond est indisponible. Aucun point ou segment de remplacement n'est inventé ; les coordonnées, le plan et ses décisions ne sont pas modifiés.
+
+Recette UI isolée depuis `src\terrain` : `npm run build`, puis `npm run test:e2e -- --config playwright.route-map.config.ts`. Les assets compilés et les réponses de test sont servis en mémoire dans le navigateur, sans serveur localhost, base de données ou compte Azure. Seul le rendu SDK est doublé pour cette recette ; le succès de ces tests ne prouve pas l'accès au vrai fond ou au service de routage, à vérifier sur l'application Azure après déploiement.
 
 Le fond cartographique nécessite `AZURE_MAPS_CLIENT_ID`, l'identifiant unique du compte Maps existant, et le rôle **Azure Maps Data Reader** pour l'identité de service au périmètre de ce compte. Le navigateur obtient un jeton via `GET /api/maps-token`, lui-même protégé par l'authentification de l'atelier ; aucune clé Maps n'est activée ou distribuée. Le SDK est verrouillé et servi par npm, sans script CDN. La CSP autorise uniquement les domaines Maps nécessaires, les workers `blob:` et les attributs de style du rendu ; pas de script inline. L'autorisation SDK nommée `anonymous` correspond ici au fournisseur de jeton personnalisé, pas à une API ouverte.
 
@@ -382,3 +396,10 @@ npm run test:e2e
 ```
 
 Les tests navigateur nécessitent l'API locale sur le port 8000 ; Playwright lance lui-même Vite. Ils exercent de vrais glissements souris et tactiles, annulation tactile, sélection sans glisser, commandes clavier, filtre de niveau et défilement mobile hors du camion. Les suites couvrent aussi la persistance, les versions périmées, la libération sûre des anciennes réservations, le chargement ordonné, identité/portée/rôle/propriété, cumul budgétaire unique, occupation 3D à 100 %, collisions, supports, charges, rotations, arbitrages saisonniers, refus des anciens plans 2D, dates sources variables et exposition SLA inconnue. Elles ne valident pas un robot réel ni une tournée routière.
+
+La suite ciblée `navigation.spec.ts` utilise des réponses API synthétiques :
+elle vérifie sur ordinateur et mobile l'absence de nouvel onglet et de jeton
+dans le lien, le retour au portail, les prérequis affichés et la confirmation
+avant abandon du brouillon. Elle ne constitue pas une recette Azure.
+`PLAYWRIGHT_PORT` permet d'isoler le serveur Vite de test sans arrêter une autre
+prévisualisation (5173 par défaut) ; le port de l'API des autres suites reste 8000.

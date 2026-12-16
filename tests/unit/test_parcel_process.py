@@ -800,3 +800,20 @@ def test_apim_contracts_match_the_routes_that_will_run_in_the_containers():
             (root / "infra" / "api" / f"{name}.openapi.json").read_text(encoding="utf-8")
         )
         assert actual == published, f"Regenerate the APIM contract for {name}"
+
+
+def test_apim_preserves_numeric_bounds_and_fixed_coordinate_pairs():
+    root = Path(__file__).resolve().parents[2]
+    normalize = runpy.run_path(str(root / "tools" / "export_parcel_openapi.py"))["apim_schema"]
+    assert normalize({"exclusiveMinimum": 0.0, "exclusiveMaximum": 100}) == {
+        "minimum": 0.0, "exclusiveMinimum": True, "maximum": 100, "exclusiveMaximum": True,
+    }
+    assert normalize({"minimum": 5, "exclusiveMinimum": 0}) == {"minimum": 5}
+    pair = {"type": "array", "prefixItems": [{"type": "number"}] * 2,
+            "minItems": 2, "maxItems": 2}
+    assert normalize(pair) == {
+        "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2,
+    }
+    assert "prefixItems" in pair
+    with pytest.raises(ValueError, match="homogeneous"):
+        normalize({"prefixItems": [{"type": "string"}, {"type": "number"}], "maxItems": 2})

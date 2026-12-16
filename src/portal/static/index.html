@@ -39,9 +39,9 @@
     <div class="metrics" id="metrics"></div>
     <section id="loading-workshop" hidden aria-labelledby="loading-workshop-title">
       <h2 id="loading-workshop-title">Atelier de chargement et CO₂</h2>
-      <p>Préparer le chargement, consulter le trajet et estimer son impact dans l'Atelier commun.</p>
-      <a id="loading-workshop-link" target="_blank" rel="noopener noreferrer">Ouvrir l'Atelier — nouvelle fenêtre</a>
-      <p class="help">La connexion et les habilitations sont vérifiées dans l'Atelier. Aucun jeton ni dossier privé n'est transmis par ce lien. Les estimations restent des simulations.</p>
+      <p>Préparer un départ simulé, consulter son trajet et estimer le CO₂ du chargement.</p>
+      <a id="loading-workshop-link">Ouvrir l'Atelier</a>
+      <p class="help">Navigation dans cet onglet, avec retour au portail depuis l'Atelier. Reconnectez-vous si demandé : aucun jeton ni dossier privé n'est transmis. Le lot simulé ne reprend pas automatiquement le colis sélectionné.</p>
     </section>
     <details id="quality" hidden>
       <summary>Qualité — écarts privés et efficacité (démonstration partielle)</summary>
@@ -90,6 +90,7 @@
       <span class="badge">Télémétrie simulée · cadence 30 s</span></div>
       <div id="network"></div>
       <div id="map" aria-label="Carte opérationnelle Azure Maps"></div>
+      <p class="map-legend">Trait plein : avancement simulé · Pointillé : itinéraire restant prévu</p>
       <p id="map-status"></p><div id="routes"></div></section>
     <nav id="mobile-nav" aria-label="Navigation principale">
       <button type="button" data-view="parcels" aria-current="page">Mes colis</button>

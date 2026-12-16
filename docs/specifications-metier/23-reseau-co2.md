@@ -1,6 +1,6 @@
 # P23 — Stratégie réseau et CO₂ : comparateur de scénarios
 
-> Version 0.1 — **Proposition de périmètre à valider avant implémentation**.
+> Version 0.1 — **Cible de conception à valider ; comparateur synthétique borné désormais codé**. Les exigences ci-dessous ne sont pas toutes livrées.
 >
 > BG-P23-001 : aider la direction à choisir un réseau qui tient les engagements avec moins de trajets inutiles, de coût et d'émissions estimées, sans déplacer le problème hors du calcul.
 
@@ -9,7 +9,9 @@
 
 **Pilote proposé :** direction réseau. Exploitation valide la faisabilité ; finance valide le périmètre de coût ; référent environnement valide la méthode ; produit choisit la démonstration. Un agent n'approuve jamais une stratégie.
 
-**Constat.** Six dépôts et des véhicules/colis fictifs sont disponibles comme référentiels. Le chargement simule des départs et Mobility possède un adaptateur Maps. **Cela ne démontre ni simulation stratégique du réseau, ni calcul carbone validé.** La brique reste non implémentée. L'intérêt pour le jury est une hypothèse de récit, pas une exigence confirmée par celui-ci.
+**Constat actualisé.** `src/r4t_network` et `/network` comparent désormais trois scénarios figés sur 24 colis synthétiques et six dépôts, avec cinq paramètres bornés. Les tests dédiés exercent le calcul et les routes ; le raccordement aux portails existants local/dev est inclus dans le candidat publié `bce347f3477191a122b08b26b3e6ebd1e98ce706`. **Codé et exercé localement, pas de recette Azure attestée ici.** Ce n'est ni un optimiseur du réseau réel ni un bilan carbone certifié. L'estimation CO₂ du véhicule/départ dans l'Atelier est un autre exercice, persisté dans Fabric ; elle ne remplace pas ces trois scénarios. L'intérêt pour le jury reste une hypothèse de récit.
+
+**Écart assumé à la cible.** Le comparateur public cloud n'importe aucune donnée métier et n'enregistre aucune décision : pas d'écriture SQL/Fabric ni d'historique de navigateur. L'exercice local seul peut consigner une décision fictive dans le navigateur, sans valeur d'approbation. La décision durable visée par FR-P23-005/AC-P23-005 n'est donc pas revendiquée comme réalisée en cloud. Les [états et limites de preuve](README.md#distinguer-codé-testé-déployé-et-vérifié) restent distincts des critères proposés ci-dessous.
 
 **Décisions à éclairer :** faut-il mutualiser certains flux, passer par un dépôt intermédiaire, changer une fréquence ou proposer un relais ? Quels engagements deviennent impossibles ? Quel coût et quelles émissions sont déplacés vers un autre maillon ?
 
@@ -144,11 +146,11 @@ Ne pas ajouter d'infrastructure lourde avant d'avoir validé le calcul et le ré
 
 Réutiliser le code de distances Maps **seulement si son accès est réellement autorisé et vérifié**. Pour une démonstration locale indépendante, fournir une matrice de distances fictive versionnée, visible comme telle. En cas d'échec Maps, afficher l'échec et demander un choix explicite de jeu fictif ; aucun repli silencieux.
 
-Exemples de contrats logiques futurs : `ScenarioInput`, `ScenarioEvaluation`, `ScenarioComparison`, `ScenarioDecision`. Ils ne constituent pas de nouvelles routes API déjà disponibles. Avant exposition cloud, décider de l'hôte et de son préfixe avec le responsable technique ; ne pas remplacer les hôtes IA ou métier existants.
+Contrats logiques de la cible : `ScenarioInput`, `ScenarioEvaluation`, `ScenarioComparison`, `ScenarioDecision`. Leur présence dans cette conception n'établit pas une livraison intégrale. Le périmètre codé utilise l'hôte portail existant : `/network` et GET/POST `/network-demo/comparison`, publics et exclusivement synthétiques en `local`/`dev`, absents dans les autres environnements. Aucun hôte IA ou métier n'est remplacé ; aucun endpoint de persistance de décision n'est ajouté.
 
 ## 7. Scénario de démonstration proposé
 
-**Jeu à préparer, non encore créé :** six dépôts issus du référentiel, deux véhicules fictifs de capacités validées pour la simulation, 24 colis synthétiques, huit points et un horizon commun de 48 heures. Ces nombres bornent la démo, pas l'entreprise.
+**Jeu cible initial :** six dépôts issus du référentiel, deux véhicules fictifs de capacités validées pour la simulation, 24 colis synthétiques, huit points et un horizon commun de 48 heures. L'incrément codé utilise son jeu figé versionné et visible dans le comparateur ; il ne prétend pas rendre tous ces choix configurables. Ces nombres bornent la proposition de démo, pas l'entreprise.
 
 | Variante | Hypothèse à tester, pas résultat préannoncé |
 |---|---|
@@ -159,7 +161,7 @@ Exemples de contrats logiques futurs : `ScenarioInput`, `ScenarioEvaluation`, `S
 
 **Fil narratif :** « Ce départ semble mieux rempli ; tient-il encore les engagements, coûte-t-il moins et réduit-il les émissions sur le même service ? » Le résultat peut être de conserver la référence. Le jury voit le raisonnement et ses limites, pas un chiffre vert fabriqué.
 
-**Livrable minimal pour lancer plus tard l'implémentation :** jeux et oracle de calcul, évaluateur avec cas limites, comparateur et décision simulée. La rédaction IA est optionnelle ; la valeur métier existe même sans nouvel agent Foundry.
+**Démonstration bornée du code actuel :** comparer référence, mutualisation et hub ; réduire la capacité à 900 kg et montrer que les variantes non admissibles deviennent **Non comparables**, sans gain comparatif affiché. Les distances et facteurs restent synthétiques ; aucune décision métier n'est enregistrée en cloud. La rédaction IA reste optionnelle : aucun nouvel agent Foundry n'est requis.
 
 ## 8. Mesure, risques et conditions de lancement
 
@@ -167,4 +169,4 @@ Exemples de contrats logiques futurs : `ScenarioInput`, `ScenarioEvaluation`, `S
 
 **Risques principaux :** référence artificiellement défavorable, report de kilomètres vers le client, demande non servie invisible, facteurs incompatibles, surpromesse d'optimisation, coûts incomplets et confusion simulation/réalité. Chaque risque possède une règle RG-P23 et un contrôle de recette ci-dessus.
 
-**Décisions encore nécessaires :** horizon définitif, hypothèses de trajets, périmètre et facteurs d'émission, contraintes de service, coût couvert, délégation de décision et mode de présentation. Tant que ces éléments ne sont pas approuvés, la fiche reste un brouillon ; elle **ne déclenche pas** les agents d'implémentation.
+**Décisions encore nécessaires pour dépasser la simulation bornée :** horizon définitif, hypothèses de trajets réels, périmètre et facteurs d'émission validés, contraintes de service, coût couvert et délégation de décision. Leur présence dans cette fiche ne les approuve pas et **ne déclenche pas** de nouvelles implémentations. La recette en ligne porte sur le petit périmètre annoncé, pas sur la stratégie industrielle complète.

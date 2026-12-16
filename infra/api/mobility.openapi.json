@@ -400,17 +400,12 @@
           },
           "waypoints": {
             "items": {
-              "prefixItems": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "number"
-                }
-              ],
               "type": "array",
               "maxItems": 2,
-              "minItems": 2
+              "minItems": 2,
+              "items": {
+                "type": "number"
+              }
             },
             "type": "array",
             "maxItems": 25,

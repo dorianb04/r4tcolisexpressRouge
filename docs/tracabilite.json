@@ -27,18 +27,18 @@
     {
       "key": "fr_automated",
       "label": "Exigences FR reliées à au moins un critère automatisé",
-      "covered": 12,
+      "covered": 17,
       "total": 28,
-      "pct": 42.9,
+      "pct": 60.7,
       "target_pct": 80.0,
       "met": false
     },
     {
       "key": "fr_must_automated",
       "label": "dont exigences MUST reliées à un critère automatisé",
-      "covered": 9,
+      "covered": 12,
       "total": 20,
-      "pct": 45.0,
+      "pct": 60.0,
       "target_pct": null,
       "met": null
     },
@@ -54,9 +54,9 @@
     {
       "key": "golden_automated",
       "label": "Fil d'or (tranche 1) : exigences FR reliées à un critère automatisé",
-      "covered": 3,
+      "covered": 4,
       "total": 7,
-      "pct": 42.9,
+      "pct": 57.1,
       "target_pct": 100.0,
       "met": false
     },
@@ -72,18 +72,18 @@
     {
       "key": "dec_automated",
       "label": "Décisions DEC reliées à au moins un critère automatisé",
-      "covered": 7,
+      "covered": 10,
       "total": 14,
-      "pct": 50.0,
+      "pct": 71.4,
       "target_pct": 80.0,
       "met": false
     },
     {
       "key": "ac_automated",
       "label": "Critères d'acceptation automatisés (au moins un test relié)",
-      "covered": 18,
+      "covered": 21,
       "total": 35,
-      "pct": 51.4,
+      "pct": 60.0,
       "target_pct": null,
       "met": null
     }
@@ -121,7 +121,8 @@
       "automated_requirements": [
         "FR-001",
         "FR-003",
-        "FR-005"
+        "FR-005",
+        "FR-022"
       ]
     },
     {
@@ -149,8 +150,11 @@
       ],
       "automated_requirements": [
         "FR-010",
+        "FR-011",
+        "FR-012",
         "FR-013",
-        "FR-016"
+        "FR-016",
+        "FR-027"
       ]
     },
     {
@@ -166,7 +170,9 @@
       "decisions": [
         "DEC-010"
       ],
-      "automated_requirements": []
+      "automated_requirements": [
+        "FR-009"
+      ]
     },
     {
       "number": "4",
@@ -454,7 +460,9 @@
       "criteria": [
         "AC-023"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-023"
+      ],
       "direct_tests": []
     },
     {
@@ -502,7 +510,9 @@
       "criteria": [
         "AC-009"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-009"
+      ],
       "direct_tests": []
     },
     {
@@ -526,7 +536,9 @@
         "AC-009",
         "AC-028"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-009"
+      ],
       "direct_tests": [
         {
           "test": "tests/unit/test_parcel_process.py::test_replan_is_proposed_then_approved_without_cancelling_the_incident",
@@ -628,6 +640,7 @@
         "AC-028"
       ],
       "automated_criteria": [
+        "AC-009",
         "AC-019"
       ],
       "direct_tests": []
@@ -786,7 +799,9 @@
         "AC-009",
         "AC-028"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-009"
+      ],
       "direct_tests": []
     },
     {
@@ -911,7 +926,9 @@
       "criteria": [
         "AC-030"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-030"
+      ],
       "direct_tests": []
     },
     {
@@ -1122,9 +1139,17 @@
         "FR-022"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_notifications.py::test_ac009_validated_replanning_gives_each_recipient_a_new_date_and_a_full_trace",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-010",
@@ -1358,6 +1383,13 @@
             "nom"
           ],
           "status": "non exécuté"
+        },
+        {
+          "test": "tests/acceptance/test_notifications.py::test_ac019_sender_outside_the_fictitious_domains_never_receives_a_notification",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
         }
       ]
     },
@@ -1421,9 +1453,17 @@
         "FR-009"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_notifications.py::test_ac023_absent_attempt_gives_at_least_two_options_and_the_choice_is_traced",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-024",
@@ -1541,9 +1581,17 @@
         "FR-027"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_notifications.py::test_ac030_eta_receding_more_than_15_minutes_sends_the_new_time",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-031",
@@ -1727,7 +1775,8 @@
         "AC-034"
       ],
       "automated_criteria": [
-        "AC-007"
+        "AC-007",
+        "AC-009"
       ],
       "direct_tests": [
         {
@@ -1754,7 +1803,9 @@
         "AC-009",
         "AC-028"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-009"
+      ],
       "direct_tests": [
         {
           "test": "tests/unit/test_agents.py::test_tour_always_requires_human_and_uses_only_supplied_optimizer_proposal",
@@ -1866,7 +1917,9 @@
       "criteria": [
         "AC-023"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-023"
+      ],
       "direct_tests": []
     },
     {
@@ -1888,7 +1941,9 @@
         "AC-030"
       ],
       "automated_criteria": [
-        "AC-019"
+        "AC-009",
+        "AC-019",
+        "AC-030"
       ],
       "direct_tests": []
     },
@@ -1931,7 +1986,9 @@
         "AC-030",
         "AC-032"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-030"
+      ],
       "direct_tests": []
     },
     {
@@ -2777,6 +2834,70 @@
           "id": "AC-012",
           "sources": [
             "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_notifications.py::test_ac009_validated_replanning_gives_each_recipient_a_new_date_and_a_full_trace",
+      "path": "tests/acceptance/test_notifications.py",
+      "name": "test_ac009_validated_replanning_gives_each_recipient_a_new_date_and_a_full_trace",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-009",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_notifications.py::test_ac019_sender_outside_the_fictitious_domains_never_receives_a_notification",
+      "path": "tests/acceptance/test_notifications.py",
+      "name": "test_ac019_sender_outside_the_fictitious_domains_never_receives_a_notification",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-019",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_notifications.py::test_ac023_absent_attempt_gives_at_least_two_options_and_the_choice_is_traced",
+      "path": "tests/acceptance/test_notifications.py",
+      "name": "test_ac023_absent_attempt_gives_at_least_two_options_and_the_choice_is_traced",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-023",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_notifications.py::test_ac030_eta_receding_more_than_15_minutes_sends_the_new_time",
+      "path": "tests/acceptance/test_notifications.py",
+      "name": "test_ac030_eta_receding_more_than_15_minutes_sends_the_new_time",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-030",
+          "sources": [
+            "nom"
           ],
           "known": true
         }
