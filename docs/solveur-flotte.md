@@ -48,8 +48,10 @@ fois, un camion déjà parti ne change de mission qu'à son **prochain arrêt** 
    part maintenant, avec un départage minime par l'ancienneté.
 3. **Affectation gloutonne** des camions : à chaque pas, l'option (tournée locale, navette,
    paire de relais) qui évite le plus de pénalité par camion ; sac à dos volumique trié par
-   € évités par m³. Les tournées mixtes sont construites par insertion la moins coûteuse : les
-   livraisons libèrent des m³ que les enlèvements réutilisent.
+   € évités par m³. Les tournées mixtes sont construites par insertion la moins coûteuse puis
+   améliorées par 2-opt (enlèvement avant livraison et charge respectés) : les livraisons
+   libèrent des m³ que les enlèvements réutilisent. Le retard espéré des corridors A>B et B>A
+   s'ajoute au temps d'une traction ; au-delà de l'amplitude, le corridor est fermé pour la vague.
 4. **Réparation** quand une matrice d'impact arrive : les camions partis gardent leur mission
    (modifiable au prochain arrêt, après validation), les autres sont re-planifiés avec le bonus
    de stabilité ; `diff` liste chaque changement.
@@ -102,20 +104,38 @@ Toutes versionnées dans `src/r4t_fleet/policy-v1.json` (NFR-009) et listées da
 
 ```powershell
 python tools/plan_flotte.py <extraction_sla.psv> `
-  --impact docs/demo/palantir/impact-neige-lyon.fixture.json --demo-dir docs/demo/palantir
+  --impact docs/demo/palantir/impact-neige-lyon.json --demo-dir docs/demo/palantir
 ```
 
-- `plan-avant.json` : jeudi 17/12/2026 7 h 30, avant l'incident ; le colis de Léa
-  (DEMO-LEA-0001, Tours → Lyon) part en relais TOU-03 → LYO-02 à Bourges, livré le 18/12.
-- `plan-si-oui.json` : la neige touche Tours>Lyon ; le relais Tours–Lyon ne tient plus dans
-  l'amplitude, le colis de Léa passe par Issy-les-Moulineaux et le relais Paris–Lyon, livré le
-  19/12 (toujours avant le 24/12 attendu et la date limite du 06/01/2027).
-- `plan-si-non.json` : Tours>Lyon n'est pas touché ; le relais de Bourges est conservé.
+Matrice d'impact : `impact-neige-lyon.json`, produite par la branche `feat/matrice-impact`
+(Decision-1.1, données simulées) ; `impact-neige-lyon.fixture.json` est un repli hors ligne.
 
-Les fichiers de démonstration ne contiennent que des agrégats (missions, KPI, les 200 colis les
-plus à risque et celui de Léa). L'extraction et le plan complet (`--out`) restent hors du dépôt
-(CON-003). La matrice `impact-neige-lyon.fixture.json` est une donnée simulée, remplacée par
-`impact-neige-lyon.json` dès que la branche `feat/matrice-impact` la publie.
+| Plan (jeudi 17/12/2026) | Colis planifiés | Différés | Relais | Pénalité espérée | km | CO₂ |
+|---|---|---|---|---|---|---|
+| `plan-avant.json` (7 h 30) | 919 | 438 | 2 | 1 831 € | 4 716 | 1 462 kg |
+| `plan-si-oui.json` (7 h 40, Tours>Lyon touché) | 815 | 542 | 0 | 1 889 € | 2 674 | 829 kg |
+| `plan-si-non.json` (7 h 40, Tours>Lyon non touché) | 963 | 394 | 1 | 1 853 € | 4 079 | 1 265 kg |
+
+34 colis hors gabarit sont signalés dans les trois plans.
+
+- **Avant** : le colis de Léa (DEMO-LEA-0001, Tours → Lyon, 50×40×30 cm, C2C) part en relais
+  VAN-TRS-03 → VAN-LYO-02 à Bourges et il est livré le 18/12.
+- **Si oui** : avec la neige, plus aucune traction vers Lyon ne tient dans l'amplitude. Les
+  relais sont annulés et le colis de Léa reste sous la garde du dépôt de Tours. Il repart le
+  18/12 et il est livré le 19/12, avant le 24/12 qu'elle attend et la date limite du 06/01/2027.
+- **Si non** : le relais de Bourges est maintenu (+24 colis par camion) et Léa est livrée le 18/12.
+- **Question fermée** posée à la tour de contrôle : « La circulation est-elle perturbée sur
+  Tours>Lyon ? ». L'enjeu (`stake_eur`) additionne l'écart de pénalité espérée et l'écart de
+  coût kilométrique entre les deux plans (détail dans `stake_breakdown_eur`).
+
+Les fichiers de démonstration ne contiennent que des agrégats : les missions, les KPI, les 200
+colis à la pénalité espérée la plus forte et le colis de Léa. L'extraction et le plan complet
+(`--out`) restent hors du dépôt (CON-003). Les identifiants de camions suivent la convention
+de la matrice d'impact (`VAN-TRS-01`, `VAN-LYO-01`…).
+
+Un corridor impraticable aujourd'hui n'est pas abandonné. Le colis reste sous la garde du
+dépôt, et son arrivée estimée suit le réseau sans incident à partir de la vague suivante
+(retards de l'incident conservés, par prudence).
 
 ## Intégration (étape suivante)
 
