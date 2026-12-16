@@ -67,6 +67,8 @@ def test_other_parcel_events_are_ignored_and_unknown_reasons_are_never_guessed()
     ("Destinataire absent : nouvelle presentation a programmer", Outcome.ABSENT),
     ("Destinataire absent : retour au depot, nouvelle livraison a programmer", Outcome.ABSENT),
     ("Acces impossible : nouvelle presentation a programmer", Outcome.ACCESS_IMPOSSIBLE),
+    ("Retour expediteur apres refus du destinataire", Outcome.REFUSED),
+    ("Retour expediteur", None),
     ("Livraison effectuee", None),
     ("Destinataires absents du depot", None),
     (None, None),

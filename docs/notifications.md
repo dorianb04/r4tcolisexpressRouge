@@ -47,7 +47,12 @@ Le module décide **qui prévenir, quand et avec quel message** (DEC-011), et **
   - le point relais doit toujours figurer dans la politique ;
   - un seul choix par offre : le même choix rejoué est idempotent, un autre choix est refusé ;
   - les consignes d'accès accompagnent seulement une nouvelle date, 300 caractères au plus. Elles sont rendues à l'appelant, mais seule leur empreinte est journalisée.
-- **Historique** : les commentaires « Destinataire absent : nouvelle presentation a programmer » (400), « Destinataire absent : retour au depot, nouvelle livraison a programmer » (240) et « Acces impossible : nouvelle presentation a programmer » (200) sont reconnus par des préfixes versionnés. Un motif inconnu n'est jamais deviné : `UnknownOutcome`, puis examen humain (DEC-008).
+- **Historique** : quatre commentaires sont reconnus par des préfixes versionnés :
+  - « Destinataire absent : nouvelle presentation a programmer » (400) et « Destinataire absent : retour au depot, nouvelle livraison a programmer » (240) donnent `absent` ;
+  - « Acces impossible : nouvelle presentation a programmer » (200) donne `acces_impossible` ;
+  - « Retour expediteur apres refus du destinataire » (240, état `Retourne`) donne `refus`.
+
+  Un motif inconnu n'est jamais deviné : `UnknownOutcome`, puis examen humain (DEC-008).
 
 ## 4. Garanties de confidentialité
 

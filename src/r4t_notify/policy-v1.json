@@ -82,7 +82,7 @@
     "refus": {
       "failure": true,
       "structured_labels": ["Refus", "Refusé"],
-      "legacy_prefixes": ["Refus"],
+      "legacy_prefixes": ["Refus", "Retour expéditeur après refus"],
       "offer": [],
       "request_access_instructions": false,
       "handoff": "return_process",
