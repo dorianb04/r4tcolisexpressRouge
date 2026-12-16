@@ -17,7 +17,25 @@ Selon [tes conditions d’indemnisation](https://www.r4tcolisexpress.com/documen
 
 Pour calculer le budget : **500 € × nouvelles entreprises + 40 € × nouveaux particuliers**, en comptant chaque client une seule fois, pas chaque colis. Les statuts « grand compte » et « fort volume » restent des sous-segments professionnels, sans CAC distinct dans ce modèle à deux hypothèses.
 
-## 2. Coût de l’infrastructure
+## 2. Typologie des clients
+
+**L’annualisation distingue nettement les 50 entreprises des particuliers dans ce jeu de données.**
+
+Période observée : **du 1er septembre au 14 décembre 2026, soit 105 jours**.
+
+**Projection annuelle = colis observés × 365 / 105**, en utilisant le premier passage en transit comme indicateur d’envoi.
+
+| Typologie précédente | Clients | Volume annuel projeté par client |
+| --- | --- | --- |
+| Entreprise | **50** | **10,43 à 500,57 colis** |
+| Particulier | **1 000** | **0 à 3,48 colis** |
+| Indéterminé | **3** | **0 à 3,48 colis** |
+
+Les plus gros expéditeurs — Amazon, Leclerc, Auchan et Leroy Merlin — atteignent environ **501 colis/an**. **Aucun client ne dépasserait 1 000 colis/an** avec cette extrapolation.
+
+Le volume permet donc une segmentation indicative cohérente avec les profils précédents, **pas une qualification contractuelle d’entreprise**. La projection suppose un rythme constant, sans correction de saisonnalité.
+
+## 3. Coût de l’infrastructure
 
 ### Estimation mensuelle — R4T Colis Express
 
