@@ -47,7 +47,7 @@ des colis, aucun appel Foundry ni aucune lecture de mails n'ont été ajoutés d
 ## Ouverture native dans Fabric : action minimale
 
 1. Ouvrir le lien **Portail** ci-dessus, qui fixe le tenant propriétaire avec `ctid`,
-   dans une session Fabric du tenant R4T. Le compte doit disposer de
+   dans une session Fabric du tenant Box Radar. Le compte doit disposer de
    **Run and interact / Execute** sur cet item ; un responsable habilité peut accorder
    cette permission sans accorder l'administration du workspace.
 2. Dans Fabric, le SDK officiel récupère la session de la fenêtre hôte au démarrage
@@ -103,14 +103,14 @@ demande d'utiliser un identifiant d'application propre au tenant.
 Pour un outil de vérification **délégué** externe, le responsable habilité peut :
 
 1. Dans **Microsoft Entra ID → Inscriptions d'applications → Nouvelle inscription**, créer
-   une application **monolocataire** appartenant au tenant R4T, et configurer la plateforme
+   une application **monolocataire** appartenant au tenant Box Radar, et configurer la plateforme
    cliente et son URI de redirection correspondant au client réellement utilisé
    (par exemple application bureau avec `http://localhost`, flux authorization code + PKCE).
 2. Dans **Autorisations API**, ajouter **Power BI Service → Autorisations déléguées →
    Item.Execute.All**, pas une autorisation d'application.
 3. Faire vérifier et approuver ce seul consentement par l'administrateur autorisé si la
    politique du tenant l'exige, puis acquérir le jeton avec le **nouveau client ID** et
-   le tenant R4T. Ne pas réutiliser l'identifiant Microsoft Azure CLI.
+   le tenant Box Radar. Ne pas réutiliser l'identifiant Microsoft Azure CLI.
 4. Faire attribuer à l'utilisateur concerné **Run and interact / Execute** sur l'AppBackend
    par son propriétaire ou un responsable habilité, sans le promouvoir administrateur de workspace.
 

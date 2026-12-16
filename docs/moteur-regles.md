@@ -153,7 +153,7 @@ Questions ouvertes, sans valeur inventée :
   « complète l'article du SLA consacré aux pénalités ». Le moteur applique le barème seul ; faut-il
   attendre un article sur les pénalités ?
 - **Lundi de Pentecôte.** Jour férié légal (Code du travail, art. L3133-1), souvent travaillé
-  (journée de solidarité). Il figure dans le calendrier : à confirmer pour R4T.
+  (journée de solidarité). Il figure dans le calendrier : à confirmer pour Box Radar.
 - **Calendrier régional.** Seuls les jours fériés de métropole sont listés, sans le Vendredi saint ni
   le 26 décembre d'Alsace-Moselle ; un dépôt dans ces départements changerait les dates.
 - **Heure limite à l'étranger.** Pour un enlèvement hors de France, la règle des 17 h 00 est

@@ -57,7 +57,7 @@ export function AuthPage() {
         <div className="w-full max-w-sm">
           <div className="rounded-3xl border border-white/60 bg-white/80 p-8 shadow-xl backdrop-blur-sm">
             <div className="mb-8 text-center">
-              <h1 className="text-2xl font-bold text-gray-900">Registre des paramètres R4T</h1>
+              <h1 className="text-2xl font-bold text-gray-900">Registre des paramètres Box Radar</h1>
               <p className="mt-2 text-sm text-gray-500">
                 Application interne · connexion SSO Fabric requise.
               </p>
