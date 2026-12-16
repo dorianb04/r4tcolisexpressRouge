@@ -19,7 +19,14 @@ from itertools import combinations
 from zoneinfo import ZoneInfo
 
 from .geo import Geography
-from .model import ImpactMatrix, Parcel, Van, load_policy, parse_impact_matrix
+from .model import (
+    ImpactMatrix,
+    Parcel,
+    Van,
+    load_policy,
+    parse_accounts_at_risk,
+    parse_impact_matrix,
+)
 
 SCHEMA = "r4t.fleet-plan.v1"
 _APPLIED_ROUTES = ("automatic", "human_validates")
@@ -42,6 +49,8 @@ class Item:
     corridor: str = ""
     vehicles: list = field(default_factory=list)
     leg_eta: datetime | None = None
+    priority: float = 0.0
+    order: tuple = ()
 
     @property
     def leg(self) -> Leg:
@@ -160,8 +169,12 @@ class _Context:
             for hub in sorted(self.policy["relay_hubs"]):
                 if hub in (a, b):
                     continue
-                sides = [self._round_trip_h(city, hub, delay, 2) + self.dwell_h
-                         for city in (a, b)]
+                sides = []
+                for city in (a, b):
+                    side_delay = delay + (self.moments(f"{city}>{hub}")[0]
+                                          + self.moments(f"{hub}>{city}")[0]
+                                          if with_impact else 0.0)
+                    sides.append(self._round_trip_h(city, hub, side_delay, 2) + self.dwell_h)
                 if max(sides) <= self.max_work_h and (best is None or max(sides) < best[0]):
                     best = (max(sides), hub)
             if best:
@@ -232,6 +245,17 @@ class _Context:
                 extra.append(datetime.combine(day, time(shift["start_hour"]), self.tz))
         return extra
 
+    def p_within_wave(self, leg: Leg, eta: datetime | None = None, vehicles=()) -> float:
+        """P(today's leg completes before the end of the wave), with incident delays."""
+        eta = eta or self.waves[0] + timedelta(hours=self.policy["shift"]["typical_delivery_offset_h"])
+        mean, variance = self.moments(leg.corridor)
+        for vehicle in vehicles:
+            vehicle_mean, vehicle_var = self.vehicle_moments(vehicle)
+            mean, variance = mean + vehicle_mean, variance + vehicle_var
+        variance += self.policy["travel_sd_min"]["per_leg"] ** 2
+        slack = (self.wave0_end - eta).total_seconds() / 60 - mean
+        return 0.5 * (1 + math.erf(slack / math.sqrt(2 * variance)))
+
     def assess(self, parcel: Parcel, legs, first_wave: int, *, eta=None, vehicles=()):
         """(p_on_time, expected penalty €, eta) — normal ETA with base + impact variance."""
         shift = self.policy["shift"]
@@ -263,7 +287,7 @@ class _Context:
 def _fill(items, cap_m3, cap_kg):
     chosen, m3, kg = [], 0.0, 0.0
     for item in items:
-        if item.value <= 0:
+        if item.priority <= 0:
             continue
         if m3 + item.parcel.volume_m3 <= cap_m3 + 1e-9 and kg + item.parcel.weight_kg <= cap_kg:
             chosen.append(item)
@@ -274,6 +298,10 @@ def _fill(items, cap_m3, cap_kg):
 
 def _density(item: Item):
     return (-item.value / max(item.parcel.volume_m3, 1e-4), item.parcel.parcel_id)
+
+
+def _order(item: Item):
+    return item.order
 
 
 class _Local:
@@ -428,26 +456,46 @@ class FleetSolver:
     def __init__(self, geography: Geography, policy: dict | None = None):
         self.geo = geography
         self.policy = policy or load_policy()
+        self._accounts = {}
 
     # ------------------------------------------------------------------ public API
     def plan(self, parcels, vans, as_of: datetime, *, impact=None, previous=None,
              computed_at: datetime | None = None, what_if: bool = True,
-             what_if_variable: str | None = None) -> dict:
+             what_if_variable: str | None = None, accounts_at_risk=None,
+             baseline: bool = True) -> dict:
         if as_of.tzinfo is None:
             raise ValueError("as_of : date-heure avec fuseau attendue.")
         if isinstance(impact, dict):
             impact = parse_impact_matrix(impact, delay_levels=self.policy["delay_level_minutes"])
+        accounts = parse_accounts_at_risk(accounts_at_risk)
         parcels = sorted(parcels, key=lambda p: p.parcel_id)
         vans = sorted(vans, key=lambda v: v.vehicle_id)
         if len({p.parcel_id for p in parcels}) != len(parcels):
             raise ValueError("Identifiants de colis en double.")
+        self._accounts = accounts
         plan = self._solve(parcels, vans, as_of, impact, previous)
+        if baseline:
+            fifo = self._solve(parcels, vans, as_of, impact, previous, priority="fifo")
+            keys = ("parcels_planned", "parcels_deferred", "expected_penalty_eur",
+                    "expected_retention_loss_eur", "expected_value_lost_eur",
+                    "account_value_protected_eur", "km", "co2_kg")
+            plan["kpis"]["baseline_fifo"] = {key: fifo["kpis"][key] for key in keys}
+            plan["kpis"]["value_gained_vs_fifo_eur"] = round(
+                fifo["kpis"]["expected_value_lost_eur"] - plan["kpis"]["expected_value_lost_eur"],
+                2)
+            fifo_accounts = {a["account_id"]: a for a in fifo["accounts_at_risk"]}
+            for account in plan["accounts_at_risk"]:
+                other = fifo_accounts[account["account_id"]]
+                account["fifo"] = {key: other[key] for key in (
+                    "parcels_planned", "value_protected_eur", "expected_value_lost_eur")}
+                account["gain_vs_fifo_eur"] = round(
+                    other["expected_value_lost_eur"] - account["expected_value_lost_eur"], 2)
         computed = (computed_at or datetime.now(timezone.utc)).astimezone(timezone.utc)
         plan = {
             "schema": SCHEMA,
             "computed_at": computed.isoformat().replace("+00:00", "Z"),
             "as_of": as_of.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
-            "inputs_sha256": self._inputs_sha(parcels, vans, as_of, impact, previous),
+            "inputs_sha256": self._inputs_sha(parcels, vans, as_of, impact, previous, accounts),
             "policy_version": self.policy["policy_version"],
             "requires_human": True,
             "decider": "optimizer",
@@ -460,7 +508,8 @@ class FleetSolver:
             plan["hypotheses"] = sorted(set(plan["hypotheses"]) | {"HYP-I01"})
         else:
             outcome = {key: plan["kpis"][key] for key in (
-                "expected_penalty_eur", "km", "km_cost_eur", "parcels_planned", "parcels_deferred")}
+                "expected_penalty_eur", "expected_value_lost_eur", "km", "km_cost_eur",
+                "parcels_planned", "parcels_deferred")}
             plan["what_if"] = {
                 "variable": None, "current_probability": None, "question": None,
                 "to_role": None, "if_true": outcome, "if_false": dict(outcome), "stake_eur": 0.0,
@@ -470,28 +519,47 @@ class FleetSolver:
         return plan
 
     # ------------------------------------------------------------------ internals
-    def _inputs_sha(self, parcels, vans, as_of, impact, previous):
+    def _inputs_sha(self, parcels, vans, as_of, impact, previous, accounts):
         payload = {
             "parcels": [[p.parcel_id, p.state, p.weight_kg, list(p.dims_cm), p.pickup,
                          p.delivery, p.deadline.isoformat() if p.deadline else None,
-                         p.indemnity_eur, p.international] for p in parcels],
+                         p.indemnity_eur, p.international, p.account_id] for p in parcels],
             "vans": [[v.vehicle_id, v.depot, v.capacity_kg, v.capacity_m3, v.available]
                      for v in vans],
             "as_of": as_of.astimezone(timezone.utc).isoformat(),
             "impact": impact.raw if impact else None,
             "previous": previous.get("inputs_sha256") if previous else None,
+            "accounts_at_risk": [[a.account_id, a.annual_revenue_eur, a.kind,
+                                  a.acquisition_cost_eur] for _, a in sorted(accounts.items())],
             "policy": self.policy["policy_version"],
         }
         text = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
         return hashlib.sha256(text.encode()).hexdigest()
 
-    def _solve(self, parcels, vans, as_of, impact, previous):
+    def _shares(self, parcels):
+        """HYP-F17: each at-risk account's retention value split over its active parcels."""
+        counts = defaultdict(int)
+        for parcel in parcels:
+            if parcel.account_id in self._accounts:
+                counts[parcel.account_id] += 1
+        return {
+            parcel.parcel_id: self._accounts[parcel.account_id].retention_value_eur(self.policy)
+            / counts[parcel.account_id]
+            for parcel in parcels if parcel.account_id in self._accounts
+        }
+
+    def _solve(self, parcels, vans, as_of, impact, previous, priority="value"):
         ctx = _Context(self.policy, self.geo, as_of, impact)
+        shares = self._shares(parcels)
         entries, items = {}, []
         for parcel in parcels:
-            entry = {"parcel_id": parcel.parcel_id, "path": [], "eta": None,
+            share = shares.get(parcel.parcel_id, 0.0)
+            entry = {"parcel_id": parcel.parcel_id, "account_id": parcel.account_id,
+                     "path": [], "eta": None,
                      "deadline": parcel.deadline.isoformat() if parcel.deadline else None,
-                     "p_on_time": None, "expected_penalty_eur": 0.0, "status": "deferred",
+                     "p_on_time": None, "expected_penalty_eur": 0.0,
+                     "value_at_stake_eur": round(parcel.indemnity_eur + share, 2),
+                     "retention_share_eur": round(share, 2), "status": "deferred",
                      "reason": None, "corridor": None, "next_leg": None,
                      **({"expected_by": parcel.expected_by.isoformat()}
                         if parcel.expected_by else {})}
@@ -534,10 +602,21 @@ class FleetSolver:
                     continue
             _, pen_today, _ = ctx.assess(parcel, legs, 0)
             _, pen_later, _ = ctx.assess(parcel, legs, 1)
-            age = (ctx.waves[0] - parcel.registered_at.astimezone(ctx.tz)).days if (
-                parcel.registered_at and parcel.registered_at.tzinfo) else 0
-            value = pen_later - pen_today + self.policy["age_tiebreak_eur_per_day"] * (1 + age)
-            items.append(Item(parcel, legs, value, corridor))
+            registered = parcel.registered_at.astimezone(ctx.tz) if (
+                parcel.registered_at and parcel.registered_at.tzinfo) else ctx.waves[0]
+            age = (ctx.waves[0] - registered).days
+            # HYP-F17: serving an at-risk account today protects its share, deferring loses it.
+            retention = share * ctx.p_within_wave(legs[0]) if share else 0.0
+            value = (pen_later - pen_today + retention
+                     + self.policy["age_tiebreak_eur_per_day"] * (1 + age))
+            item = Item(parcel, legs, value, corridor)
+            if priority == "fifo":
+                item.priority = 1.0
+                item.order = (registered.timestamp(), parcel.parcel_id)
+            else:
+                item.priority = value
+                item.order = _density(item)
+            items.append(item)
         locked, previous_sig = self._lock_previous(previous, ctx, entries, items)
         locked_ids = {mission["vehicle_id"] for mission in locked}
         missions, notes = list(locked), []
@@ -596,7 +675,7 @@ class FleetSolver:
         for item in items:
             pools[item.leg.resource].append(item)
         for pool in pools.values():
-            pool.sort(key=_density)
+            pool.sort(key=_order)
         options = {}
         for (a, b), edge in sorted(ctx.edges.items()):
             if pools.get(("edge", a, b)):
@@ -652,9 +731,9 @@ class FleetSolver:
             probe = Van("probe", key[1], van_spec["capacity_kg"], van_spec["capacity_m3"])
             tour = _Local(ctx, key[1], probe, ctx.budget_h)
             for item in pool:
-                if item.value > 0:
+                if item.priority > 0:
                     tour.try_add(item)
-            return sum(item.value for item in tour.items), tour
+            return sum(item.priority for item in tour.items), tour
         kind, a, b = key
         pool = pools.get(("edge", a, b), [])
         forward = [item for item in pool if item.leg.corridor == f"{a}>{b}"]
@@ -662,7 +741,7 @@ class FleetSolver:
         cap = (van_spec["capacity_m3"], van_spec["capacity_kg"])
         ab, _, _ = _fill(forward, *cap)
         ba, _, _ = _fill(backward, *cap)
-        value = sum(item.value for item in ab + ba)
+        value = sum(item.priority for item in ab + ba)
         return (value / 2 if kind == "relais" else value), (ab, ba)
 
     def _commit(self, ctx, key, built, pools, free, previous_sig):
@@ -826,13 +905,15 @@ class FleetSolver:
         return missions
 
     def _finish(self, ctx, missions, items, entries, previous, previous_sig, notes):
-        deferred = []
+        deferred, p_wave = [], {}
         for item in items:
             entry = entries[item.parcel.parcel_id]
             entry["next_leg"] = item.leg.kind
             if item.vehicles:
                 p, pen, eta = ctx.assess(item.parcel, item.legs, 0, eta=item.leg_eta,
                                          vehicles=item.vehicles)
+                p_wave[item.parcel.parcel_id] = ctx.p_within_wave(
+                    item.leg, item.leg_eta, item.vehicles)
                 entry.update(status="planned", path=item.vehicles)
             else:
                 p, pen, eta = ctx.assess(item.parcel, item.legs, 1)
@@ -840,7 +921,7 @@ class FleetSolver:
                 where = (f"tournée locale {resource[1]}" if resource[0] == "local"
                          else f"traction {resource[1]}–{resource[2]}")
                 entry["reason"] = (f"Capacité de la vague épuisée ({where}) : reporté à la vague "
-                                   f"suivante ; valeur {item.value:.2f} € de pénalité évitée.")
+                                   f"suivante ; valeur en jeu évitée {item.value:.2f} €.")
                 deferred.append(item)
             entry.update(p_on_time=round(p, 4) if p is not None else None,
                          expected_penalty_eur=round(pen, 2), eta=eta.isoformat())
@@ -851,9 +932,37 @@ class FleetSolver:
                 for index, leg in enumerate(item.legs)
             ]
         parcels = [entries[key] for key in sorted(entries)]
+        retention_loss, protected = 0.0, 0.0
+        by_account = defaultdict(lambda: {"parcels_active": 0, "parcels_planned": 0,
+                                          "parcels_deferred": 0, "parcels_flagged": 0,
+                                          "value_protected_eur": 0.0,
+                                          "expected_value_lost_eur": 0.0})
+        for entry in parcels:
+            share = entry["retention_share_eur"]
+            lost = share * (1 - p_wave.get(entry["parcel_id"], 1.0)) if (
+                entry["status"] == "planned") else share
+            entry["expected_value_lost_eur"] = round(entry["expected_penalty_eur"] + lost, 2)
+            retention_loss += lost
+            if entry["account_id"] in self._accounts:
+                stats = by_account[entry["account_id"]]
+                stats["parcels_active"] += 1
+                stats[f"parcels_{entry['status']}"] += 1
+                stats["value_protected_eur"] += share - lost
+                stats["expected_value_lost_eur"] += entry["expected_value_lost_eur"]
+                protected += share - lost
+        accounts = []
+        for account_id, account in sorted(self._accounts.items()):
+            stats = by_account[account_id]
+            accounts.append({
+                "account_id": account_id, "name": account.name, "signal": account.signal,
+                "retention_value_eur": round(account.retention_value_eur(self.policy), 2),
+                **{key: round(value, 2) if isinstance(value, float) else value
+                   for key, value in stats.items()},
+            })
         active = [m for m in missions if m["kind"] != "reserve"]
         km = sum(m["km"] for m in missions)
         cap = self.policy["van"]["capacity_m3"]
+        penalty = sum(e["expected_penalty_eur"] for e in parcels)
         kpis = {
             "parcels_planned": sum(e["status"] == "planned" for e in parcels),
             "parcels_deferred": sum(e["status"] == "deferred" for e in parcels),
@@ -862,7 +971,10 @@ class FleetSolver:
                                       if e["status"] == "planned" and e["next_leg"] == "direct"),
             "relays": sum(1 for m in missions for s in m["stops"]
                           if s["kind"] == "relay_meet") // 2,
-            "expected_penalty_eur": round(sum(e["expected_penalty_eur"] for e in parcels), 2),
+            "expected_penalty_eur": round(penalty, 2),
+            "expected_retention_loss_eur": round(retention_loss, 2),
+            "expected_value_lost_eur": round(penalty + retention_loss, 2),
+            "account_value_protected_eur": round(protected, 2),
             "km": round(km, 1),
             "km_cost_eur": round(km * self.policy["cost_eur_per_km"], 2),
             "co2_kg": round(sum(m["co2_kg"] for m in missions), 2),
@@ -878,6 +990,7 @@ class FleetSolver:
             "missions": missions,
             "parcels": parcels,
             "kpis": kpis,
+            "accounts_at_risk": accounts,
             "m3_value_by_corridor": self._m3_values(deferred),
             "diff": diff,
         }
@@ -933,11 +1046,25 @@ class FleetSolver:
                     f"colis, −{len(parcels_old - parcels_now)} colis.")})
         return diff
 
-    def _what_if(self, parcels, vans, as_of, impact, previous, plan, variable=None):
-        """Decision 5: one closed question on the most uncertain human_validates variable.
+    def _branches(self, parcels, vans, as_of, impact, previous, variable):
+        outcomes = {}
+        for label, forced in (("if_true", 1.0), ("if_false", 0.0)):
+            solved = self._solve(parcels, vans, as_of, impact.with_value(variable, forced),
+                                 previous)
+            outcomes[label] = {key: solved["kpis"][key] for key in (
+                "expected_penalty_eur", "expected_value_lost_eur", "km", "km_cost_eur",
+                "parcels_planned", "parcels_deferred")}
+        value_gap = abs(outcomes["if_true"]["expected_value_lost_eur"]
+                        - outcomes["if_false"]["expected_value_lost_eur"])
+        km_gap = abs(outcomes["if_true"]["km_cost_eur"] - outcomes["if_false"]["km_cost_eur"])
+        return outcomes, value_gap, km_gap
 
-        Ranking: the variable forced by the caller, else those the impact matrix already asks
-        humans about, then the probability closest to 0.5 (most uncertain), then the name.
+    def _what_if(self, parcels, vans, as_of, impact, previous, plan, variable=None):
+        """Decision 5: ONE closed question, on the human_validates variable whose answer moves
+        the plan the most (value of information). A caller may force the variable.
+
+        Ties: variables the impact matrix already asks about, then the probability closest
+        to 0.5, then the name.
         """
         asked = [q.get("variable") for q in impact.questions]
         candidates = []
@@ -948,39 +1075,47 @@ class FleetSolver:
                 attribute = "p_unavailable" if section == "vehicles" and entry.p_unavailable > 0 \
                     else "p_affected"
                 name = f"{section}[{key}].{attribute}"
-                rank = 0 if name == variable else 1 if name in asked else 2
-                candidates.append((rank, abs(getattr(entry, attribute) - 0.5), name,
+                if variable and name != variable:
+                    continue
+                candidates.append((0 if name in asked else 1,
+                                   abs(getattr(entry, attribute) - 0.5), name,
                                    getattr(entry, attribute)))
         if not candidates:
             return None
-        _, _, variable, value = min(candidates)
-        outcomes = {}
-        for label, forced in (("if_true", 1.0), ("if_false", 0.0)):
-            solved = self._solve(parcels, vans, as_of, impact.with_value(variable, forced),
-                                 previous)
-            outcomes[label] = {key: solved["kpis"][key] for key in (
-                "expected_penalty_eur", "km", "km_cost_eur", "parcels_planned", "parcels_deferred")}
-        penalty_gap = abs(outcomes["if_true"]["expected_penalty_eur"]
-                          - outcomes["if_false"]["expected_penalty_eur"])
-        km_gap = abs(outcomes["if_true"]["km_cost_eur"] - outcomes["if_false"]["km_cost_eur"])
+        evaluated = []
+        for rank, uncertainty, name, value in sorted(candidates):
+            outcomes, value_gap, km_gap = self._branches(
+                parcels, vans, as_of, impact, previous, name)
+            evaluated.append((-(value_gap + km_gap), rank, uncertainty, name, value, outcomes,
+                              value_gap, km_gap))
+        _, _, _, variable, value, outcomes, penalty_gap, km_gap = min(evaluated)
         stake = penalty_gap + km_gap
         question = next((q for q in impact.questions if q.get("variable") == variable), {})
+        subject = variable.split("[", 1)[1].split("]", 1)[0]
+        default_question = (
+            f"La circulation des véhicules R4T est-elle perturbée aujourd'hui sur {subject} ?"
+            if variable.startswith("corridors[")
+            else f"Le véhicule {subject} est-il indisponible aujourd'hui ?")
         return {
             "variable": variable,
             "current_probability": value,
-            "question": question.get("question") or f"Confirmez-vous {variable} ?",
+            "question": question.get("question") or default_question,
             "to_role": question.get("to_role", "Tour de contrôle"),
             **outcomes,
             "stake_eur": round(stake, 2),
-            "stake_breakdown_eur": {"penalty": round(penalty_gap, 2), "km_cost": round(km_gap, 2)},
+            "stake_breakdown_eur": {"value_at_stake": round(penalty_gap, 2),
+                                    "km_cost": round(km_gap, 2)},
+            "candidates": [{"variable": item[3], "stake_eur": round(-item[0], 2)}
+                           for item in sorted(evaluated)],
             "ask_human": stake >= self.policy["what_if_min_stake_eur"],
         }
 
 
 def plan_fleet(parcels, vans, as_of, *, geography, impact=None, previous=None, policy=None,
-               computed_at=None, what_if=True, what_if_variable=None) -> dict:
+               computed_at=None, what_if=True, what_if_variable=None,
+               accounts_at_risk=None) -> dict:
     """Convenience entry point: FleetPlan v1 for the wave at ``as_of``."""
     return FleetSolver(geography, policy).plan(
         parcels, vans, as_of, impact=impact, previous=previous, computed_at=computed_at,
-        what_if=what_if, what_if_variable=what_if_variable,
+        what_if=what_if, what_if_variable=what_if_variable, accounts_at_risk=accounts_at_risk,
     )

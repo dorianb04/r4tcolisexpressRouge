@@ -85,6 +85,7 @@ class Parcel:
     registered_at: datetime | None = None
     international: bool = False
     expected_by: date | None = None
+    account_id: str | None = None
     hypotheses: tuple[str, ...] = field(default=())
 
     def __post_init__(self):
@@ -126,6 +127,49 @@ def indemnity_if_late(
         return exposure.amount_cents / 100, tuple(exposure.hypotheses)
     price = exposure.transport_price_cents or fallback_price_cents or 0
     return price * fallback_rate_percent / 10_000, (*exposure.hypotheses, "HYP-F12")
+
+
+@dataclass(frozen=True)
+class AccountAtRisk:
+    """An account flagged at risk by the support analysis (indicator, not a probability)."""
+
+    account_id: str
+    name: str
+    annual_revenue_eur: float
+    kind: str = "business"
+    acquisition_cost_eur: float | None = None
+    signal: str = ""
+
+    def __post_init__(self):
+        if not self.account_id or not self.name:
+            raise ValueError("Compte à risque : identifiant et nom requis.")
+        if self.kind not in ("business", "individual"):
+            raise ValueError("Compte à risque : kind « business » ou « individual » attendu.")
+        _positive(self.annual_revenue_eur, "annual_revenue_eur", allow_zero=True)
+        if self.acquisition_cost_eur is not None:
+            _positive(self.acquisition_cost_eur, "acquisition_cost_eur", allow_zero=True)
+
+    def retention_value_eur(self, policy: dict) -> float:
+        """HYP-F16: (annual revenue + acquisition cost) × documented weight."""
+        retention = policy["retention"]
+        cac = self.acquisition_cost_eur
+        if cac is None:
+            cac = retention["acquisition_cost_eur"][self.kind]
+        return (self.annual_revenue_eur + cac) * retention["weight"]
+
+
+def parse_accounts_at_risk(items) -> dict[str, AccountAtRisk]:
+    accounts = {}
+    for item in items or ():
+        account = item if isinstance(item, AccountAtRisk) else AccountAtRisk(
+            str(item["account_id"]), item["name"], item["annual_revenue_eur"],
+            item.get("kind", "business"), item.get("acquisition_cost_eur"),
+            item.get("signal", ""),
+        )
+        if account.account_id in accounts:
+            raise ValueError(f"Compte à risque {account.account_id} en double.")
+        accounts[account.account_id] = account
+    return accounts
 
 
 @dataclass(frozen=True)

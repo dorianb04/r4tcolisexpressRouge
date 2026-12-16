@@ -8,17 +8,20 @@ ImpactMatrix v1 and is turned into delay distributions, never into individual ju
 from .geo import Geography, haversine_km
 from .model import (
     IMPACT_SCHEMA,
+    AccountAtRisk,
     ImpactMatrix,
     Parcel,
     Van,
     default_fleet,
     indemnity_if_late,
     load_policy,
+    parse_accounts_at_risk,
     parse_impact_matrix,
 )
 from .solver import SCHEMA, FleetSolver, plan_fleet, too_big_reason
 
 __all__ = [
+    "AccountAtRisk",
     "IMPACT_SCHEMA",
     "SCHEMA",
     "FleetSolver",
@@ -30,6 +33,7 @@ __all__ = [
     "haversine_km",
     "indemnity_if_late",
     "load_policy",
+    "parse_accounts_at_risk",
     "parse_impact_matrix",
     "plan_fleet",
     "too_big_reason",

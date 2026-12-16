@@ -72,8 +72,8 @@ def parcel_from_row(row: dict, geography: Geography, *, fallback_rate_percent=75
         parcel_id=row["colis_id"], state=row["etat_courant"], weight_kg=float(row["poids_kg"]),
         dims_cm=dims, pickup=pickup, delivery=delivery, deadline=deadline,
         indemnity_eur=indemnity, registered_at=registered.replace(tzinfo=tz),
-        international=not national, hypotheses=tuple(dict.fromkeys(
-            [*hypotheses, "HYP-F12", *extra])),
+        international=not national, account_id=row.get("expediteur_id") or None,
+        hypotheses=tuple(dict.fromkeys([*hypotheses, "HYP-F12", *extra])),
     )
 
 
