@@ -74,6 +74,22 @@
         }
       }
     },
+    "/network": {
+      "get": {
+        "summary": "Network",
+        "operationId": "network_tracking_network_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/changes": {
       "get": {
         "summary": "Changes",

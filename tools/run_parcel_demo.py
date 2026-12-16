@@ -10,12 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-DEMO_PHOTOS = (
-    ("intact", "Emballage intact", "Aucun défaut apparent"),
-    ("crushed", "Colis écrasé", "Un coin du carton est déformé"),
-    ("torn", "Emballage déchiré", "Une déchirure est visible"),
-    ("unusable", "Photo inexploitable", "Image sombre et floue"),
-)
+from r4t_ai.damage_fixtures import PHOTO_CARDS as DEMO_PHOTOS
 
 
 def mount_local_demo_tools(app, settings, passwords, *, profile_switcher=True):

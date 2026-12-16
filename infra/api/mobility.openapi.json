@@ -293,6 +293,43 @@
           }
         }
       }
+    },
+    "/parcels/{parcel_id}/maps-token": {
+      "get": {
+        "summary": "Parcel Maps Token",
+        "operationId": "parcel_maps_token_mobility_parcels__parcel_id__maps_token_get",
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

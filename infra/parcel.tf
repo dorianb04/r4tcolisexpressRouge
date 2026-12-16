@@ -135,6 +135,14 @@ resource "azurerm_role_assignment" "operations_proofs" {
   principal_type       = "ServicePrincipal"
 }
 
+resource "azurerm_role_assignment" "operations_vision" {
+  count                = var.parcel_enabled ? 1 : 0
+  scope                = azurerm_cognitive_account.foundry.id
+  role_definition_name = "Cognitive Services OpenAI User"
+  principal_id         = azurerm_user_assigned_identity.parcel["operations"].principal_id
+  principal_type       = "ServicePrincipal"
+}
+
 resource "azurerm_role_assignment" "migrator_maps" {
   count                = var.parcel_enabled ? 1 : 0
   scope                = azurerm_maps_account.this.id
@@ -210,7 +218,9 @@ resource "azurerm_container_app" "parcel" {
       dynamic "env" {
         for_each = merge(local.parcel_env,
           each.key == "operations" ? {
-            PROOFS_BLOB_ENDPOINT = azurerm_storage_account.proofs.primary_blob_endpoint
+            PROOFS_BLOB_ENDPOINT           = azurerm_storage_account.proofs.primary_blob_endpoint
+            R4T_DAMAGE_FOUNDRY_ENDPOINT    = "https://${azurerm_cognitive_account.foundry.custom_subdomain_name}.openai.azure.com"
+            R4T_DAMAGE_FOUNDRY_DEPLOYMENT  = "llm"
           } : {},
           each.key == "mobility" ? {
             AZURE_MAPS_CLIENT_ID = azurerm_maps_account.this.x_ms_client_id
@@ -241,7 +251,11 @@ resource "azurerm_container_app" "parcel" {
       error_message = "Parcel services require shared APIM and either Entra registrations or explicit dev password authentication."
     }
   }
-  depends_on = [azurerm_role_assignment.parcel_acr, azurerm_role_assignment.password_reader]
+  depends_on = [
+    azurerm_role_assignment.parcel_acr,
+    azurerm_role_assignment.password_reader,
+    azurerm_role_assignment.operations_vision,
+  ]
 }
 
 resource "azurerm_container_app_job" "migrator" {
