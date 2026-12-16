@@ -43,8 +43,12 @@ def fr(value: float, digits: int = 1) -> str:
     return f"{value:.{digits}f}".replace(".", ",")
 
 
+def count(value: int) -> str:
+    return f"{value:,}".replace(",", "\u202f")
+
+
 def pct(part: int, total: int) -> str:
-    return f"{part} / {total} ({fr(100 * part / total if total else 0.0)} %)"
+    return f"{count(part)} / {count(total)} ({fr(100 * part / total if total else 0.0)} %)"
 
 
 def hours(value: float | None) -> str:
@@ -219,18 +223,18 @@ def run(path: Path, write_params: bool) -> str:
         "",
         "| Élément | Valeur |",
         "|---|---|",
-        f"| Événements, colis | {len(rows)} événements, {len(parcels)} colis |",
+        f"| Événements, colis | {count(len(rows))} événements, {count(len(parcels))} colis |",
         f"| Période (UTC) | du {start_at.date().isoformat()} au {end_at.date().isoformat()} |",
         f"| Empreinte SHA-256 de l'extraction | `{hashlib.sha256(raw).hexdigest()}` |",
         "| Données publiées | agrégats seulement : ni identifiant de colis, ni commentaire |",
         "",
         "| Issue des colis | Colis |",
         "|---|---|",
-        f"| Livrés | {outcomes['delivered']} |",
-        f"| Retournés | {outcomes['returned']} |",
-        f"| Annulés | {outcomes['cancelled']} |",
-        f"| Déclarés perdus | {outcomes['declared_lost']} |",
-        f"| En cours à la fin de l'extraction | {outcomes['open']} |",
+        f"| Livrés | {count(outcomes['delivered'])} |",
+        f"| Retournés | {count(outcomes['returned'])} |",
+        f"| Annulés | {count(outcomes['cancelled'])} |",
+        f"| Déclarés perdus | {count(outcomes['declared_lost'])} |",
+        f"| En cours à la fin de l'extraction | {count(outcomes['open'])} |",
         "",
         "## Méthode",
         "",
@@ -262,10 +266,10 @@ def run(path: Path, write_params: bool) -> str:
         f"{hours(cmed)} ({hours(cmin)} – {hours(cmax)})")
     row("Colis livrés en alerte (fausses alertes)", pct(flat["delivered_alerted"],
         flat["delivered"]), pct(c["delivered_alerted"], c["delivered"]))
-    row("Alertes sur colis livrés", flat["delivered_alerts"], c["delivered_alerts"])
+    row("Alertes sur colis livrés", count(flat["delivered_alerts"]), count(c["delivered_alerts"]))
     row("Colis retournés en alerte", pct(flat["returned_alerted"], flat["returned"]),
         pct(c["returned_alerted"], c["returned"]))
-    row("Colis en cours en alerte à la fin", flat["open_alerted"], c["open_alerted"])
+    row("Colis en cours en alerte à la fin", count(flat["open_alerted"]), count(c["open_alerted"]))
     lines += [
         "",
         f"Contrôle dans l'échantillon (paramètres ajustés sur tout l'historique, θ = "
@@ -294,7 +298,7 @@ def run(path: Path, write_params: bool) -> str:
         limit = full.model(key).alert_after(chosen[0])
         q = st["quantiles_h"]
         lines.append(
-            f"| `{key}` | {st['n']} | {st['lost']} | {fr(100 * st['prior'], 2)} % | "
+            f"| `{key}` | {count(st['n'])} | {count(st['lost'])} | {fr(100 * st['prior'], 2)} % | "
             f"{hours(q['p50'])} | {hours(q['p90'])} | {hours(limit)} |"
         )
     lines += [
@@ -312,7 +316,7 @@ def run(path: Path, write_params: bool) -> str:
         lines.append(
             f"| {fr(threshold, 2)}{mark} | {pct(m['caught'], m['lost_transit'])} | "
             f"{hours(lead_stats(m['leads'])[0])} | {pct(m['delivered_alerted'], m['delivered'])}"
-            f" | {m['delivered_alerts']} | {pct(m['returned_alerted'], m['returned'])} |"
+            f" | {count(m['delivered_alerts'])} | {pct(m['returned_alerted'], m['returned'])} |"
         )
     lines += [
         "",
