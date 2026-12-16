@@ -2,11 +2,11 @@
 prd_id: "PRD-R4T-001"
 title: "Box Radar — Tour de contrôle des décisions"
 status: "draft"
-version: "0.3.0"
+version: "0.3.1"
 owners: ["Équipe Box Radar Rouge (noms à compléter)"]
 reviewers: ["Coachs du hackathon (à confirmer)"]
 created_date: "2026-12-15"
-last_updated: "2026-12-15"
+last_updated: "2026-12-16"
 product_goal_ids: ["GOAL-001", "GOAL-002", "GOAL-003", "GOAL-004", "GOAL-005", "GOAL-006", "GOAL-007", "GOAL-008"]
 product_goal_smart_status: "deferred"
 fr_to_ac_coverage_threshold_pct: 80.0
@@ -30,7 +30,7 @@ license: "CC-BY 4.0 (Microsoft HVE-Core)"
 
 # Box Radar — Tour de contrôle des décisions
 
-> **PRD-R4T-001** | Statut : brouillon, version de référence | Version : 0.3.0 | Mise à jour : 15/12/2026
+> **PRD-R4T-001** | Statut : brouillon, version de référence | Version : 0.3.1 | Mise à jour : 16/12/2026 (amendement : AC-028, DEC-015, FR-029, AC-036, DD-016)
 
 > [!IMPORTANT]
 > **Squelette rédigé avec l'aide d'un agent**, à partir des décisions de l'équipe consignées dans le journal (`.copilot-tracking/dt/hackathon-colisexpress-rouge/method-01-scope/journal-decisions.md`). Le règlement demande que l'équipe rédige ses spécifications : chaque section doit être relue, complétée et validée par un membre nommé (voir « Validation »).
@@ -176,11 +176,14 @@ Les décisions sont tenues dans le journal de l'équipe. Chaque `DD-###` reprend
 | DD-013 | Récit validé : héroïne « le colis de Léa », fil rouge en trois temps, robotique ramenée à une phrase de perspective | Décidé | D-013 |
 | DD-014 | Cibles, seuils, grille tarifaire fictive et critères d'acceptation AC-021 à AC-028 | Décidé (grille et seuils à confirmer par les coachs) | D-014 |
 | DD-015 | Suivi en temps réel, le « Uber du colis » : la tour de contrôle voit chaque camion et chaque colis en direct ; la vue destinataire viendra dans un second temps | Décidé, sous contraintes de vie privée | D-015, D-016 |
+| DD-016 | La tour de contrôle devient une application Rayfin (Fabric Apps), reliée nativement à la base SQL Fabric ; pour la tour, elle remplace la connexion par tables SQL | Décidé le 16/12, en cours | À consigner (P1-21) |
 | — | WMS et FSM définis par les preuves qu'ils produisent | À décider | P-009 |
 | — | Le fil d'or comme colonne vertébrale du démonstrateur | À décider | P-010 |
 | — | Aucun entraînement de modèle sur les données synthétiques | À décider | P-011 |
 | — | Registre des décisions et dossier de preuve comme objets centraux | À décider (déjà utilisés dans ce brouillon) | P-012 |
 | — | Alignement sur l'AI Act, le RGPD et la norme d'IA responsable de Microsoft | Prévu dans un second temps | P-017 |
+
+**DD-016 en détail.** L'application Rayfin (Fabric Apps) lit et écrit la base SQL Fabric par un connecteur `fabric-sqldatabase`, sans service intermédiaire. Les utilisateurs se connectent avec l'identité SSO de Fabric (Microsoft Entra ID), et chaque persona reçoit son rôle (responsable de la tour de contrôle, superviseur de dépôt…). Les paramètres (seuils, grille, poids de rétention) sont lus dans le registre des paramètres Rayfin (NFR-009). Les résultats des moteurs (plans de flotte, arbitrages DEC-015, risques) sont écrits dans des tables additives `r4t_tour_*`, sans modifier les tables existantes (CON-007, NFR-010). Pour la tour, l'application remplace la connexion par tables SQL du démonstrateur (`r4t_login_*`) : l'écart à NFR-004 est clos pour la tour.
 
 ---
 
@@ -244,10 +247,11 @@ Chaque décision opérationnelle est explicite : la question posée, les preuves
 | DEC-012 | Rapprochement d'une réclamation et du dossier de preuve | Message classé, dossier du colis | Règle et agent | Incohérence : transmise à un humain, sans aucune accusation de fraude | État de l'art |
 | DEC-013 | Heure d'arrivée estimée à un arrêt | Position du camion, itinéraire restant, temps d'arrêt, imprévus | Calcul d'itinéraire (piste : Azure Maps, mode camion) | Sans position depuis plus de 2 minutes : on affiche le créneau au lieu de l'heure | Documentation Azure Maps |
 | DEC-014 | [Second temps] Montrer ou non la position du camion au destinataire | Rang de son arrêt dans la tournée | Règle | Visible seulement si son arrêt fait partie des 5 prochains ; jamais le nom du chauffeur ni l'historique des positions | CNIL ; NFR-007 |
+| DEC-015 | Arbitrage par la valeur en jeu : quels colis servir d'abord quand la capacité ne permet pas de tout servir | Pénalité contractuelle (taux du profil de DEC-002) ; valeur de rétention d'un compte signalé à risque par les signaux du support (DEC-006) : chiffre d'affaires annuel + coût d'acquisition (500 € par entreprise, 40 € par particulier), multipliés par le poids de rétention | Optimiseur (solveur de flotte `r4t_fleet`), ordre lexicographique : garde du colis > valeur en jeu > kilomètres > CO₂ | Le SLA contractuel reste dû à chaque client ; un particulier touché par l'arbitrage se voit d'abord proposer les options souples (point relais, créneau) ; aucun profilage de personnes (CON-012) ; le superviseur valide la différence avant toute application (DEC-003, DEC-005) | `docs/ROI.md` §1 et §4 ; `docs/solveur-flotte.md` |
 
 ### Paramètres versionnés
 
-Version 1 du 15/12/2026, validée par l'équipe. Toute modification passe par une nouvelle version de ce tableau et une entrée au journal, jamais par une modification du code.
+Version 1 du 15/12/2026, validée par l'équipe ; version 2 du 16/12/2026 : ajout du poids de rétention (DEC-015). Toute modification passe par une nouvelle version de ce tableau et une entrée au journal, jamais par une modification du code.
 
 | Paramètre | Valeur | Utilisé par |
 |---|---|---|
@@ -261,6 +265,7 @@ Version 1 du 15/12/2026, validée par l'équipe. Toute modification passe par un
 | Affichage du camion au destinataire (second temps) | Quand son arrêt fait partie des 5 prochains | DEC-014 |
 | Alerte de changement d'heure d'arrivée | Écart de plus de 15 minutes | FR-027 |
 | Calendrier des jours ouvrés | Du lundi au vendredi, hors jours fériés français | DEC-001 |
+| Poids de rétention d'un compte à risque [hypothèse] | 0,10 de (chiffre d'affaires annuel + coût d'acquisition : 500 € par entreprise, 40 € par particulier), réparti entre les colis actifs du compte (`src/r4t_fleet/policy-v1.json`) | DEC-015 |
 
 ---
 
@@ -293,6 +298,7 @@ Version 1 du 15/12/2026, validée par l'équipe. Toute modification passe par un
 | FR-011 | Quand un imprévu est reçu, le système le qualifie (type, gravité, zone) et identifie les tournées et les colis touchés. | Système | GOAL-004 | DEC-004 | MUST |
 | FR-012 | Quand un imprévu touche des tournées, le système propose une replanification et ne l'applique qu'après validation du responsable de la tour de contrôle. | Responsable de la tour de contrôle | GOAL-004 | DEC-005 | MUST |
 | FR-013 | Le système recalcule la date prévisionnelle des colis touchés et signale ceux qui risquent de dépasser leur date limite. | Responsable de la tour de contrôle | GOAL-003 | DEC-001 | MUST |
+| FR-029 | Quand la capacité ne permet pas de servir tous les colis, le système les priorise selon la valeur en jeu, affiche la valeur protégée par rapport à la référence « premier arrivé, premier servi », et soumet l'arbitrage au superviseur, qui le valide ou le refuse. | Responsable de la tour de contrôle, superviseur de dépôt | GOAL-003, GOAL-004 | DEC-015 | MUST |
 
 ### D. Suivi et partenaires
 
@@ -404,7 +410,7 @@ Ces exigences portent sur notre manière de construire. Elles appliquent à nos 
 | CON-003 | Aucune donnée réelle. | Règlement (p. 3) | Conformité |
 | CON-004 | Aucun impact sur la production ; les points d'accès publics sont utilisés sans les surcharger. | Règlement (p. 3) | Opérationnelle |
 | CON-005 | Aucune solution SaaS du marché pour répondre au défi. | Règlement (p. 3) | Technique |
-| CON-006 | Les imprévus arrivent par l'API fournie : `GET /events`, fenêtre glissante de 48 heures, clé `x-functions-key` communiquée le jour J. | Brief (p. 4) et Swagger | Intégration |
+| CON-006 | Les imprévus arrivent par l'API fournie : `GET /events`, fenêtre glissante de 48 heures, clé `x-functions-key` communiquée le jour J. État au 16/12 : voir RSK-010. | Brief (p. 4) et Swagger | Intégration |
 | CON-007 | La base SQL Fabric reste le système de référence ; on l'enrichit sans rien casser. | Brief (p. 4) ; DD-009 | Technique |
 | CON-008 | Délais du SLA v1.0 et barème d'indemnisation v1.1. | Site du client | Contractuelle |
 | CON-009 | Capacité du Renault Master : 1 040 kg, 3,65 m³ ; chaque colis doit passer par une ouverture. | Fiche véhicule | Technique |
@@ -497,7 +503,9 @@ Tous les critères ont le statut **non commencé**. Les dates s'entendent en heu
 - **AC-025** — *Étant donné* un point relais authentifié, *quand* il demande à l'API un colis qui ne lui est pas confié, *alors* l'API répond « introuvable » sans aucune autre information ; pour un colis qui lui est confié, elle renvoie l'état et la date prévisionnelle. Couvre : FR-015.
 - **AC-026** — *Étant donné* une déclaration d'avarie accompagnée d'une photo, *quand* le système constitue le dossier, *alors* celui-ci contient les événements, les preuves de livraison, la photo, les règles applicables (dont les délais de réserve) et le statut « à instruire », et aucune décision d'acceptation ou de refus n'est prise automatiquement. Couvre : FR-021.
 - **AC-027** — *Étant donné* le jeu de données, *quand* la direction ouvre le tableau de bord, *alors* elle voit, pour chaque catégorie, le taux de respect du SLA calculé selon l'article 7 et comparé à l'engagement de 95 %, ainsi que les indemnités dues, en attente et validées. Couvre : FR-023.
-- **AC-028** — *Étant donné* le colis de démonstration de Léa (gros colis, de Tours à Lyon, entre particuliers), *quand* on exécute le scénario du fil d'or, *alors* chaque étape produit sa preuve et le dossier du colis est complet de bout en bout. Couvre : FR-001, FR-003, FR-006, FR-012, FR-016, FR-022, FR-026.
+- **AC-028** — *Étant donné* le colis n° 360 du grand compte Zara (envoi B2B, de Tours au Plessis-Robinson, pris en charge le 14/12/2026 à 19 h 47), dont le compte est signalé à risque après un message au support menaçant d'annuler la commande (`docs/ROI.md` §4), *quand* on exécute le fil d'or, *alors* chaque étape produit sa preuve et le dossier du colis est complet de bout en bout. Couvre : FR-001, FR-003, FR-006, FR-012, FR-016, FR-022, FR-026, FR-029.
+
+> Amendé le 16/12 par le responsable technique : le fil d'or d'acceptation porte sur le colis de Zara. Le fil rejouable du colis de Léa (`tools/scenario_lea.py`, `docs/demo/lea-fil-dor.*`) reste une répétition entre particuliers (C2C) au niveau des moteurs ; il n'est plus le scénario d'acceptation.
 
 **Suivi en temps réel**
 
@@ -508,6 +516,10 @@ Tous les critères ont le statut **non commencé**. Les dates s'entendent en heu
 - **AC-033** — *Étant donné* le simulateur de flotte, *quand* il émet une position, *alors* celle-ci est marquée comme simulée, et une tournée complète peut être rejouée à l'identique pour le plan B. Couvre : FR-028.
 - **AC-034** — *Étant donné* la carte de la tour de contrôle, *quand* elle affiche les camions, *alors* elle ne montre aucun indicateur de performance individuelle des chauffeurs (vitesse, temps d'arrêt par chauffeur, classement), et les positions ne sont enregistrées que pendant les tournées. Couvre : FR-025, NFR-007.
 - **AC-035** — *Étant donné* les 46 réclamations du 14/12 rejouées dans le système, *quand* chacune est reçue, *alors* elle obtient en moins d'une minute soit une réponse fondée sur les faits du dossier, soit une transmission à un humain avec un dossier complet. Couvre : FR-017, FR-018.
+
+**Arbitrage par la valeur (ajouté le 16/12)**
+
+- **AC-036** — *Étant donné* la vague du jeudi 17/12/2026 à 7 h 30, où la capacité de la flotte ne permet pas d'enlever tous les colis, et le compte Vertbaudet signalé à risque par le support, *quand* le système propose le plan, *alors* les 41 colis de Vertbaudet en attente d'enlèvement en France sont enlevés dans la vague, contre 34 avec la référence « premier arrivé, premier servi » affichée à côté ; le plan montre la valeur protégée et le gain par rapport à cette référence, et il n'est appliqué qu'après validation du superviseur. Couvre : FR-029.
 
 ---
 
@@ -531,8 +543,9 @@ Tous les critères ont le statut **non commencé**. Les dates s'entendent en heu
 | FR-012 | AC-009, AC-028 | FR-026 | AC-028, AC-029, AC-032 |
 | FR-013 | AC-024 | FR-027 | AC-030 |
 | FR-014 | AC-010 | FR-028 | AC-033 |
+| | | FR-029 | AC-028, AC-036 |
 
-**Couverture : 28 exigences sur 28 (100 %), au-dessus du seuil de 80 %.**
+**Couverture : 29 exigences sur 29 (100 %), au-dessus du seuil de 80 %.**
 
 ### Exigences et objectifs
 
@@ -548,14 +561,14 @@ Le récit dicte l'ordre : le fil d'or doit fonctionner de bout en bout avant tou
 |---|---|---|
 | 0 — Fondations (première heure, sans code) | Spécification, journal, critères d'acceptation, vérification des accès (Fabric, Foundry, API d'imprévus) | Le règlement interdit la génération pendant la première heure |
 | 1 — Le fil d'or minimal | FR-001, FR-003, FR-005, FR-006, FR-007, FR-008, FR-022 ; DEC-001, DEC-003 | Sans prise en charge, tournées et preuves, rien d'autre ne fonctionne |
-| 2 — L'imprévu et la carte en direct | FR-010 à FR-013, FR-016, FR-024, FR-025, FR-027, FR-028 ; DEC-004, DEC-005, DEC-011, DEC-013 | Le moment clé : la tour de contrôle voit le blizzard frapper ses camions, en direct (DD-002) |
+| 2 — L'imprévu et la carte en direct | FR-010 à FR-013, FR-016, FR-024, FR-025, FR-027, FR-028, FR-029 ; DEC-004, DEC-005, DEC-011, DEC-013, DEC-015 | Le moment clé : la tour de contrôle voit le blizzard frapper ses camions, en direct (DD-002), et arbitre par la valeur en jeu quand la capacité manque |
 | 3 — La promesse | FR-009, FR-014 ; DEC-010 | Ce que reçoit la famille de Léa |
 | 4 — Les réclamations | FR-017 à FR-020 ; DEC-002, DEC-006, DEC-007, DEC-012 | La preuve de la gouvernance |
 | 5 — Si le temps le permet | FR-002, FR-015, FR-021, FR-023 ; vue destinataire sur la carte (FR-026, DEC-014), prévue dans un second temps | Élargissement |
 
 ### Itérations suivantes (hors version de référence)
 
-Cette version 0.3.0 est la version de référence : on construit à partir d'elle et on itère ensuite. Les pistes ci-dessous sont gardées, mais volontairement hors périmètre pour l'instant.
+Cette version 0.3.1 est la version de référence (version 0.3.0 amendée le 16/12) : on construit à partir d'elle et on itère ensuite. Les pistes ci-dessous sont gardées, mais volontairement hors périmètre pour l'instant.
 
 - Passer GOAL-006, « Indemniser juste », en MUST et montrer une indemnité calculée dans le récit (relecture du 15/12).
 - Ajouter un objectif « Éviter les seconds passages » : 840 présentations ont échoué dans les données (640 absences, 200 accès impossibles), ce qui a entraîné 780 remises en livraison supplémentaires (relecture du 15/12).
@@ -604,6 +617,8 @@ Cette version 0.3.0 est la version de référence : on construit à partir d'ell
 | HYP-010 | Les imprévus de l'API sont du texte libre (nom, date, description) | Étayée (Swagger) | Moyen | DEC-004 | CON-006 |
 | HYP-011 | Le numéro cité par les clients est l'identifiant du colis | Étayée (étiquette « COLIS N° ») | Faible | — | Applications existantes |
 | HYP-012 | Les positions des camions sont simulées, la base ne contenant aucune donnée GPS | Étayée | Faible, si la simulation est annoncée | Simulateur marqué et rejouable (FR-028, AC-033) | Base |
+| HYP-013 | Poids de rétention de 0,10 : c'est la part de la valeur d'un compte à risque (chiffre d'affaires annuel + coût d'acquisition de 500 € par entreprise ou 40 € par particulier) mise en jeu par une vague de retards (HYP-F16 du solveur) | Non vérifiée (choix de l'équipe ; coûts d'acquisition estimés dans `docs/ROI.md` §1) | Moyen (ordre de priorité entre comptes) | Paramètre versionné ; gain affiché par rapport à la référence « premier arrivé, premier servi » ; validation du superviseur | DEC-015 ; `docs/solveur-flotte.md` |
+| HYP-014 | Un « compte à risque » est un indicateur issu des signaux du support (menace d'annulation, forte colère, escalade ; DEC-006), et non une probabilité de départ | Partiellement étayée (`docs/ROI.md` §4 : aucune probabilité de départ fiable ; le message est rattaché au compte du colis, pas à l'identité du réclamant) | Moyen | Indicateur fourni en entrée au solveur, jamais déduit d'un profil de personne (CON-012) | DEC-015 ; `docs/ROI.md` §4 |
 
 ### Risques
 
@@ -618,6 +633,7 @@ Cette version 0.3.0 est la version de référence : on construit à partir d'ell
 | RSK-007 | Un modèle entraîné sur les données synthétiques apprendrait le générateur, avec une précision trompeuse | Moyenne | Moyen | P-011, à décider |
 | RSK-008 | Compte ou quota Azure Maps indisponible dans la souscription | Moyenne | Moyen | Vérification pendant la première heure ; repli : carte simplifiée, sans calcul d'itinéraire en ligne |
 | RSK-009 | Le suivi en temps réel est perçu comme une surveillance des chauffeurs | Faible | Élevé | DEC-014, NFR-007, NFR-015 ; usage limité aux tournées |
+| RSK-010 | L'API d'imprévus n'est pas encore raccordée (CON-006, FR-010) : le collecteur `caj-collector` existe, mais attend la clé des coachs (`docs/exploitation.md`, P0-12) et la confirmation du format de `GET /events` (P1-5) | Avérée (16/12) | Élevé | Jusque-là, le texte d'imprévu de la démonstration est un substitut, annoncé comme tel, mais il est qualifié par le vrai modèle Microsoft-Decision-1.1 (matrice d'impact réelle) ; bascule sur l'API dès que la clé et le format sont confirmés |
 
 ---
 
@@ -655,6 +671,8 @@ L'équipe alignera la solution sur trois référentiels dans un second temps (P-
 | Seuil de confiance | Probabilité au-dessus de laquelle le système agit seul ; en dessous, il passe la main à un agent ou à un humain. |
 | Heure d'arrivée estimée | Heure prévue de passage à un arrêt, recalculée en continu à partir de la position du camion et de l'itinéraire restant. |
 | Suivi en temps réel | Position des camions et des colis sur une carte, pour la tour de contrôle. Une vue destinataire est envisagée dans un second temps. |
+| Valeur en jeu | Pénalité contractuelle espérée d'un colis, plus sa part de la valeur de rétention de son compte si celui-ci est signalé à risque (DEC-015). |
+| Référence « premier arrivé, premier servi » | Le même plan, rempli dans l'ordre d'enregistrement des colis ; point de comparaison de la valeur protégée (FR-029). |
 
 ---
 

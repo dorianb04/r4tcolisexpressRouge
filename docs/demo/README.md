@@ -51,9 +51,9 @@ Horloge figée et identifiants fixes : deux exécutions donnent des fichiers ide
 
 Le dire au jury : « Nous rejouons l'imprévu reçu plus tôt, depuis sa trace : rien n'est appelé en direct. »
 
-## Ce qui reste pour le vrai AC-028
+## Ce scénario et AC-028
 
-Ce scénario est une répétition au niveau des moteurs. Ses tests s'appellent `test_lea_scenario_…` pour ne pas compter dans la matrice de traçabilité ; seul `test_ac033_…` y est relié, car il vérifie les deux conditions d'AC-033 (positions marquées simulées, tournée complète rejouée à l'identique) sur le simulateur de ce scénario. AC-028 demande encore :
+Depuis l'amendement du 16/12, AC-028 porte sur le colis n° 360 du grand compte Zara (Tours → Le Plessis-Robinson). Ce scénario reste une répétition entre particuliers (C2C) au niveau des moteurs : il n'est plus le scénario d'acceptation. Ses tests s'appellent `test_lea_scenario_…` ; ils sont reliés directement aux exigences qu'ils vérifient (`tests/traceability-map.json`), sans compter dans les indicateurs et sans être reliés à un critère d'acceptation. Un fil d'or de bout en bout dans le démonstrateur, pour Zara comme pour Léa, demande encore :
 
 - le colis de Léa créé dans le démonstrateur, avec un contact `@example.invalid` dans la couche d'enrichissement (`dbo.CreerColis` fixe une adresse réelle) ;
 - les mêmes moteurs branchés dans le démonstrateur : prise en charge par l'API colis, tournée par l'optimiseur, imprévu par le collecteur (`parcel_core.worker.ingest_incidents`), qualification par le vrai modèle avec son journal d'audit, replanification approuvée par le service de mobilité, notification par l'Outbox, page de suivi et carte de la tour de contrôle ;

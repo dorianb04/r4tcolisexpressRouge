@@ -28,6 +28,10 @@
     "ids": ["DEC-004"],
     "why": "« Route fermée à Lyon » est rattachée à la zone LYO, et le routage suit les seuils de DEC-004 : automatique dès 0,85, validation humaine de 0,60 à 0,85, décision humaine sous 0,60."
   },
+  "tests/unit/test_fleet_solver.py::test_at_risk_account_outranks_a_higher_penalty_and_beats_fifo": {
+    "ids": ["FR-029", "DEC-015"],
+    "why": "Sur un cas synthétique, le colis d'un compte signalé à risque passe avant un colis plus ancien à pénalité plus forte ; la valeur en jeu vaut pénalité + (chiffre d'affaires + 500 €) × 0,10, et le plan expose la valeur protégée, la référence FIFO et le gain. Les chiffres de la vague du 17/12 d'AC-036 ne sont pas vérifiés."
+  },
   "tests/unit/test_impact.py::test_noul_confidence_is_max_p_with_inclusive_policy_thresholds": {
     "ids": ["DEC-004"],
     "why": "Matrice d'impact : chaque corridor est routé avec les seuils de DEC-004 sur la confiance max(p, 1 − p) du noul (0,85 automatique, 0,60 à 0,85 validation humaine, sous 0,60 décision humaine)."
@@ -55,5 +59,41 @@
   "tests/unit/test_parcel_process.py::test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof": {
     "ids": ["FR-008"],
     "why": "Une remise « livré » sans preuve est refusée (422), puis acceptée avec la photo enregistrée par le chauffeur ; le cas « absent » d'AC-008 reste à tester."
+  },
+  "tests/unit/test_scenario_lea.py::test_lea_scenario_replayed_tour_is_identical_and_marked_simulated": {
+    "ids": ["FR-028"],
+    "why": "Répétition C2C de Léa, hors démonstrateur : chaque position est marquée simulée, sans chauffeur, et la tournée rejouée depuis la trace est identique. Le fil d'or d'AC-028 porte désormais sur le colis 360 de Zara."
+  },
+  "tests/unit/test_scenario_lea.py::test_lea_scenario_replay_detects_a_tampered_position": {
+    "ids": ["FR-028"],
+    "why": "Répétition C2C de Léa : une position modifiée dans le dossier fait échouer le rejeu (« NON identique »)."
+  },
+  "tests/unit/test_scenario_lea.py::test_lea_scenario_every_step_has_a_proof_and_a_journaled_decision": {
+    "ids": ["FR-022"],
+    "why": "Répétition C2C de Léa : chaque étape porte une preuve scellée et chaque décision son décideur, sa version, sa confiance, son seuil et sa validation humaine ; le dossier est complet. Ce n'est pas AC-028 (colis 360 de Zara)."
+  },
+  "tests/unit/test_scenario_lea.py::test_lea_scenario_messages_are_simulated_fictitious_and_reveal_no_driver": {
+    "ids": ["FR-016", "NFR-006"],
+    "why": "Répétition C2C de Léa : les messages partent par le canal simulé vers une adresse @example.invalid, sans révéler le chauffeur ni le camion ; une adresse hors liste autorisée est bloquée."
+  },
+  "tests/unit/test_scenario_lea.py::test_lea_scenario_incident_received_twice_is_ingested_once": {
+    "ids": ["FR-005"],
+    "why": "Répétition C2C de Léa : un imprévu reçu deux fois n'est enregistré qu'une fois, et une version modifiée du même identifiant est refusée."
+  },
+  "tests/unit/test_scenario_lea.py::test_lea_scenario_deadline_and_risk_are_those_of_the_rules_engine": {
+    "ids": ["FR-003", "FR-013"],
+    "why": "Répétition C2C de Léa : la date limite (06/01/2027) et le risque de dépassement viennent de r4t_rules, et un colis touché apparaît « à risque » avec son écart et la décision proposée."
+  },
+  "tests/unit/test_scenario_lea.py::test_lea_scenario_tour_respects_the_truck_capacity_and_flags_the_oversized_parcel": {
+    "ids": ["FR-006"],
+    "why": "Répétition C2C de Léa : la tournée respecte 1 040 kg et 3,65 m³, chaque colis n'y figure qu'une fois, le colis hors gabarit est signalé, et le superviseur valide."
+  },
+  "tests/unit/test_scenario_lea.py::test_lea_scenario_replanning_applies_and_notifies_only_the_approved_version": {
+    "ids": ["FR-012", "FR-016"],
+    "why": "Répétition C2C de Léa : seule la replanification approuvée (version 2) est appliquée, et le destinataire n'est prévenu qu'après cette approbation."
+  },
+  "tests/unit/test_scenario_lea.py::test_lea_scenario_refund_promise_reply_is_blocked_by_the_guard": {
+    "ids": ["FR-018"],
+    "why": "Répétition C2C de Léa : la réponse qui promet un remboursement est bloquée par la garde DEC-007 et part en revue humaine ; aucun message envoyé ne parle de remboursement."
   }
 }
