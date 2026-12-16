@@ -129,29 +129,38 @@ python tools/plan_flotte.py <extraction_sla.psv> `
 
 Les entrées de la démonstration :
 
-- **matrice d'impact** : `impact-neige-lyon.json`, issue de `feat/matrice-impact`
-  (`impact-neige-lyon.fixture.json` sert de repli hors ligne) ;
+- **matrice d'impact réelle** : `impact-neige-lyon.json`, avec les réponses Decision-1.1
+  (`"simulated": false`). Le retard espéré d'un corridor est toujours pondéré par
+  `p_affected` : Paris>Paris (p = 0,01) n'ajoute donc presque rien, même si sa distribution
+  annonce 35 min.
 - **comptes à risque** : `comptes-a-risque.json`, d'après `ROI.md` §4.
 
-| Plan (jeudi 17/12/2026) | Planifiés | Différés | Relais | Valeur perdue | Gain vs FIFO | Comptes protégés | km |
+| Plan (jeudi 17/12/2026) | Planifiés | Différés | Retenus | Relais | Valeur perdue | Gain vs FIFO | km |
 |---|---|---|---|---|---|---|---|
-| `plan-avant.json` (7 h 30) | 1 170 | 186 | 3 | 2 430 € | 463 € | 950 € | 6 443 |
-| `plan-si-oui.json` (7 h 40, Bourges>Lyon touché) | 969 | 387 | 0 | 2 682 € | 211 € | 817 € | 3 514 |
-| `plan-si-non.json` (7 h 40, Bourges>Lyon non touché) | 1 222 | 134 | 1 | 2 488 € | 384 € | 949 € | 5 464 |
+| `plan-avant.json` (7 h 30) | 1 170 | 186 | 0 | 3 | 2 430 € | 463 € | 6 443 |
+| `plan-si-oui.json` (7 h 40, Lyon>Marseille touché) | 932 | 424 | 354 | 0 | 2 691 € | 178 € | 2 927 |
+| `plan-si-non.json` (7 h 40, Lyon>Marseille non touché) | 969 | 387 | 315 | 0 | 2 682 € | 211 € | 3 514 |
 
-34 colis hors gabarit sont signalés dans chaque plan.
+34 colis hors gabarit sont signalés dans chaque plan. « Retenus » compte les colis gardés au
+dépôt pour la réouverture.
 
-- **Zara** (grand compte, Tours) : 20 colis actifs sur 22 sont planifiés, contre 13 en FIFO
-  (gain de 236 €). Le colis 360 part en navette VAN-TRS-02 vers Issy-les-Moulineaux, puis il
-  est livré au Plessis-Robinson le 18/12.
+- **Neige à Lyon** (Tours>Lyon 0,96, Bourges>Lyon 0,93, Paris>Lyon 0,98) : plus aucune
+  traction vers Lyon ne tient dans l'amplitude, et les relais de Bourges et de Lyon sont annulés.
+  Les colis concernés restent sous la garde du dépôt, avec `held_for_reopening` et un rang
+  `reopening_rank` trié par valeur en jeu.
+- **Zara** (grand compte, Tours) : avant la neige, 20 colis actifs sur 22 sont planifiés, contre
+  13 en FIFO (gain de 236 €). Après la neige, ses 4 colis vers Lyon sont retenus pour la
+  réouverture, et chaque colis non parti reçoit un `proactive_notice` pour la relation client
+  (aucun envoi automatique). Ses colis vers l'Île-de-France (Tours>Paris ≈ 0) restent au plan :
+  le colis 360 part en navette VAN-TRS-02 vers Issy-les-Moulineaux, puis il est livré au
+  Plessis-Robinson le 18/12.
 - **Vertbaudet** (grand compte, Saint-Mandé) : 41 colis sur 43 sont enlevés dans la vague,
   contre 34 en FIFO. Le colis 1475 est enlevé et livré en direct (Saint-Mandé → Bagnolet) par
   VAN-PAR-01. Les 2 colis restants partent à l'international.
-- **Question fermée** : « La circulation est-elle perturbée sur Bourges>Lyon ? ». C'est la
-  variable à plus fort enjeu (779 €). Si oui, Lyon est isolé pour les tractions et les relais
-  sont annulés ; si non, le relais Marseille–Bourges à Lyon est maintenu. Tours>Lyon, que la
-  matrice posait aussi, ne change rien au plan (enjeu nul) : on ne dérange donc pas l'humain
-  pour cette question.
+- **Question fermée** : « La circulation est-elle perturbée sur Lyon>Marseille (A7) ? »
+  (p = 0,83, seule variable dans [0,60 ; 0,85)). L'enjeu est de 185 €, dont 9 € de valeur et
+  176 € de km. Si oui, la navette VAN-MRS-03 Lyon–Marseille devient une tournée locale ; si non,
+  elle est maintenue.
 
 Les fichiers de démonstration ne contiennent que des agrégats : les missions, les KPI, les
 200 colis à plus forte valeur perdue et les colis des comptes à risque. L'extraction et le plan
