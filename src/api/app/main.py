@@ -4,7 +4,9 @@ from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from uuid import UUID, uuid4
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -12,7 +14,7 @@ from .auth import Auth, Principal
 from .fixtures import demo_next_presentation as demo_next_presentation
 from .fixtures import simulation_lot
 from .models import POLICY_VERSION, ROBOTS, VEHICLES, Approval, DailyBudgetRequest
-from .models import Identifier, LoadRequest, PlanRequest
+from .models import Identifier, LoadRequest, PasswordLogin, PlanRequest
 from .planner import compare_plan
 from .store import Conflict, Store
 
@@ -36,9 +38,11 @@ def create_app(store: Store | None = None) -> FastAPI:
         url = os.environ.get("R4T_SIMULATION_DB_URL", "")
         if not url:
             raise RuntimeError("R4T_SIMULATION_DB_URL requis ; aucun stockage implicite.")
-        if auth.mode != "local" and not url.startswith("mssql+pyodbc://"):
+        local_store = auth.mode == "local" or (
+            auth.mode == "password" and os.environ.get("R4T_ENVIRONMENT") == "local")
+        if not local_store and not url.startswith("mssql+pyodbc://"):
             raise RuntimeError("SQL persistant avec identite managee requis en Azure.")
-        store = Store(url, initialize=auth.mode == "local",
+        store = Store(url, initialize=local_store,
                       client_id=os.environ.get("AZURE_CLIENT_ID"))
 
     def source_lot():
@@ -70,6 +74,12 @@ def create_app(store: Store | None = None) -> FastAPI:
 
     api = FastAPI(title="R4T Transport Simulation", docs_url=None,
                   redoc_url=None, openapi_url=None, lifespan=lifespan)
+
+    @api.exception_handler(RequestValidationError)
+    async def validation_failure(request, exc):
+        if request.url.path.startswith("/api/identity/"):
+            return JSONResponse({"detail": "Format de connexion invalide."}, status_code=422)
+        return await request_validation_exception_handler(request, exc)
 
     @api.middleware("http")
     async def request_controls(request: Request, call_next):
@@ -116,6 +126,17 @@ def create_app(store: Store | None = None) -> FastAPI:
                 "client_id": auth.client, "scope": auth.scope,
                 "policy_version": POLICY_VERSION, "simulation": True,
                 "orders_source": orders_source, "maps_client_id": maps_client_id}
+
+    @api.post("/api/identity/login")
+    def password_login(body: PasswordLogin):
+        return auth.password_login(body.username, body.password.get_secret_value())
+
+    @api.post("/api/identity/logout")
+    def password_logout(authorization: str | None = Header(default=None)):
+        if auth.mode != "password":
+            raise HTTPException(404, "Service indisponible dans ce mode.")
+        auth.password_logout(authorization)
+        return {"status": "signed_out"}
 
     @api.get("/api/catalog")
     def catalog(user: Principal = Depends(auth.principal)):
