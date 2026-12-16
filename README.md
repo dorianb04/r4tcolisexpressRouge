@@ -3,6 +3,11 @@
 Welcome to the Ready4Tech hackathon. Follow this guide to create your
 Microsoft Fabric environment and prepare the challenge data.
 
+> **Team Rouge — métier :** [analyse de la société](docs/analyse-metier-et-ia.md),
+> [24 spécifications MOA/MOE](docs/specifications-metier/README.md) et
+> [matrice impact/effort actualisée](docs/matrice-processus-ia.md).
+> Les spécifications sont des cibles à valider, pas des fonctionnalités livrées.
+
 **Team Rouge:** start with [`docs/exploitation.md`](./docs/exploitation.md). It
 gives the current state of dev, the single list of everything left to do (one
 owner per action), the operating procedures and a map of the team's documentation.

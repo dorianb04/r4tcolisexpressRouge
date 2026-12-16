@@ -101,7 +101,7 @@ def apply_command(session, principal, parcel_id, command):
         if (
             prior.parcel_id != parcel_id
             or prior.actor != principal.subject
-            or prior.data != payload
+            or {k: v for k, v in prior.data.items() if k != "_receipt_warehouse"} != payload
         ):
             raise HTTPException(409, "Identifiant d'événement déjà utilisé pour une autre commande")
         return {"id": prior.id, "version": parcel.version, "duplicate": True}
@@ -288,6 +288,8 @@ def apply_command(session, principal, parcel_id, command):
             case.status = "Résolu"
             case.next_action = "Retour réceptionné ; interdiction de remise conservée"
     parcel.version += 1
+    if command.action == "receive":
+        payload["_receipt_warehouse"] = parcel.warehouse
     session.add(
         ParcelEvent(
             id=str(command.event_id),
@@ -311,6 +313,15 @@ class Instruction(BaseModel):
 
 def build_app(settings=None, engine=None):
     app = create_app("operations", settings, engine)
+    from operations.claim_advisory import router as advisory_router
+    from operations.claims import router as claims_router
+    from operations.quality import router as quality_router
+    from operations.receipts import router as receipts_router
+
+    app.router.routes.extend(claims_router.routes)
+    app.router.routes.extend(advisory_router.routes)
+    app.router.routes.extend(receipts_router.routes)
+    app.router.routes.extend(quality_router.routes)
     settings = app.state.settings
     app.state.vision = (
         DamageVision(AzureTransport(), settings.vision_endpoint, settings.vision_deployment)

@@ -6,6 +6,7 @@ from sqlalchemy import select
 from parcel_core.access import get_parcel, visible_parcels
 from parcel_core.app import Caller, Database, create_app
 from parcel_core.database import (
+    ClaimInstruction,
     Constraint,
     ExceptionCase,
     Incident,
@@ -125,6 +126,24 @@ def build_app(settings=None, engine=None):
         claim = next(
             (case for case in result["exceptions"] if case["kind"] == "Indemnisation"), None
         )
+        if claim:
+            instruction = session.get(ClaimInstruction, claim["id"])
+            claim = {
+                **claim,
+                "financial_status": claim["status"],
+                "financial_next_action": claim["next_action"],
+            }
+            claim.update(
+                status=instruction.status if instruction else "À instruire",
+                next_action=instruction.next_action if instruction else claim["next_action"],
+                response=instruction.published_response if instruction else None,
+                simulated=True,
+                version=instruction.version if instruction else 0,
+                can_confirm_resolution=any(
+                    event.action == "delay-claim" and event.actor == principal.subject
+                    for event in events
+                ) and instruction is not None and instruction.status == "Réponse simulée",
+            )
         basis = delay_basis(entity, latest_position, events)
         result["delay_claim"] = {"available": bool(basis) and claim is None, "basis": basis,
                                  "request": claim}

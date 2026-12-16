@@ -146,6 +146,7 @@ Pré-requis : Python 3.12. Depuis la racine du dépôt, sous PowerShell :
 
 ```powershell
 python -m pip install -r src\parcel_core\requirements.txt
+python -m pip install -r src\r4t_rules\requirements.txt
 python tools\run_parcel_demo.py --port 8080
 ```
 
@@ -174,10 +175,74 @@ Protéger ce fichier ; ne pas le joindre à une issue ou à un message public.
 Les clients/expéditeurs ne voient que `DEMO-001`, l'atelier le
 dépôt de test, le chauffeur sa tournée et ses transferts attendus. Les profils
 Tour et Support ont une vue globale ; Support n'a pas les actions de décision.
+Cette vue historique ne confère pas d'accès global aux nouvelles files privées :
+réclamations, avis d'indemnité et qualité exigent des habilitations explicites.
+Le seed local par défaut accorde aux seuls profils fictifs Tour/Support le dépôt
+`DEMO-TOURS` ; aucun grant supplémentaire en environnement non local ou lorsque
+des bindings, même vides, sont fournis. Le client reste limité à `DEMO-001`.
 L'ancien fournisseur JWT fictif reste accessible avec `--auth-mode demo`.
 Les raccourcis du mode SQL n'émettent pas ces JWT : ils créent des sessions opaques
 avec les mêmes comptes que le formulaire normal. Tous les raccourcis sont
 réservés au lanceur loopback ; les portails déployés ne les montent jamais.
+
+### Incréments locaux réception, support, indemnité et qualité
+
+Sur la branche d'intégration nocturne, pas encore publiée/déployée, les sections
+suivantes complètent le portail existant. Ce sont des sous-parcours partiels ;
+les [preuves datées et limites](matrice-processus-ia.md) et le
+[statut unique d'exploitation](exploitation.md#7-orchestration-locale-après-le-bilan)
+précisent la révision réellement vérifiée.
+
+| Profil / section | Parcours et limite |
+|---|---|
+| Atelier ou Tour — Réception dépôt | Ouvrir la section repliée, figer dépôt/fenêtre/attendus, réceptionner par les commandes colis habituelles, puis clôturer après fin de fenêtre. Une réception tardive reste possible et rend l'instantané périmé sans le réécrire. Poids/contrôles restent inconnus. |
+| Client — Réclamation de retard, puis Support/Tour — Instruction | Une réclamation exige les conditions de retard du dossier, pas un dossier artificiellement ouvert par le support. Attribution, faits, revue distincte, communication simulée, confirmation du seul demandeur et clôture factuelle ne valent jamais indemnisation. Une base fraîche standard contient des échéances futures : une file vide est normale. |
+| Support/Tour — Avis d'indemnité dans la réclamation | Les données manquantes restent explicites. Les hypothèses sont simulées, l'avis privé est audité et devient périmé si les faits changent. Prix, profil ou exclusions absents ne sont pas remplacés par des valeurs financières par défaut. Aucun paiement. |
+| Support/Tour — Qualité | Ouvrir la section et déclarer un écart sourcé ; définir action et critère avant exécution. Action et vérification exigent une référence événement/preuve serveur du même colis, non une pièce déclarative inventée. Le contrôleur distinct vérifie puis peut clore ; échec et récurrence permettent réévaluation. Aucun confinement ni levée de blocage. |
+| Tous — Réseau / CO₂ | Lien local `/network`, demande et facteurs fictifs versionnés, trois scénarios. Comparatifs bloqués si référence ou alternative non admissible ; aucune économie réelle ou certification annoncée. |
+
+Une réception autorisée crée une référence événement utilisable dans le contrôle
+qualité. Un constat d'action terminé ne prouve pas automatiquement l'efficacité :
+celle-ci reste une déclaration humaine distincte, sourcée et auditée. Changer de
+profil efface les détails privés du DOM ; masquer un panneau seul ne serait pas
+un contrôle d'accès. Les droits et transitions sont aussi vérifiés par le serveur.
+
+### Scénario hackathon reproductible, strictement local
+
+L'option suivante prépare quatre colis **entièrement fictifs** et des preuves
+locales isolées pour les parcours ci-dessus, sans manipulations SQL manuelles,
+appel Foundry/Maps ni accès cloud. Depuis la racine du dépôt :
+
+```powershell
+python tools\run_parcel_demo.py --scenario hackathon --database .local\hackathon-20261216-neuf.db --auth-mode demo --port 8080
+```
+
+Choisir un **nom de base inexistant à chaque nouvelle démonstration**. Le lanceur
+refuse une base, un sidecar SQLite ou un répertoire `<database>.proofs` déjà
+présent ; il ne reprend, n'efface et ne remet à zéro aucune donnée existante.
+Les preuves sont privées dans ce répertoire associé. Les dates sont calculées
+relativement au lancement ; le terminal annonce les références et hypothèses.
+`--auth-mode demo` utilise uniquement les profils fictifs loopback, sans fichier
+de mots de passe. Omettre cette option conserve le mode password et les comptes
+locaux privés habituels ; sans `--scenario`, les trois colis et la base historiques
+restent inchangés. Cette option ne doit jamais être utilisée comme une migration
+ou un fournisseur d'identité cloud.
+
+| Étape de présentation | Actions et résultat attendu |
+|---|---|
+| Client — `DEMO-001` | Le seul colis visible est livré fictivement, avec preuve locale, mais après sa date SLA. Ouvrir le dossier et **Demander une indemnisation** ; la demande n'est pas précréée à la place du client. L'ETA de référence reste distincte de l'échéance contractuelle. |
+| Support — instruction P15/P16 | Ouvrir **Instruire la réclamation**. Calculer l'avis avec les champs vides : **Incomplet**, pas un montant nul. Pour un scénario conditionnel : prix **803 centimes**, expéditeur Entreprise, destinataire Particulier, grand compte Non, volume **0 explicite**, payeur Expéditeur, exclusions Aucune **hypothèse simulée**. Résultat illustratif : **4,02 € conditionnels** ; les faits financiers restent incomplets. Aucun accord ni paiement. |
+| Support/Tour/Client — volet factuel P15 | Support attribue et prépare les faits ; le Superviseur distinct examine ; Support communique en simulation ; le demandeur Client confirme l'information/livraison ; Support peut clore le seul volet factuel si tous les garde-fous sont satisfaits. L'indemnisation reste une décision humaine séparée. |
+| Atelier — réception P06 | Ouvrir le manifeste `5e06cda9-6e72-5e71-80dc-0bc441005a75` : `DEMO-002` reçu, `DEMO-003` absent, `DEMO-004` inattendu. Clôturer, puis ouvrir `DEMO-003` et **Réceptionner** : réception acceptée et ancien instantané périmé, non réécrit. |
+| Support/Tour — qualité P22 | Déclarer un écart sur `DEMO-002`, déjà bloqué pour anomalie synthétique. La création UI capture le colis serveur v3 ; ensuite définir hypothèse, action et critère, puis enregistrer l'action avec l'événement d'inspection `32b069ef-3439-5e23-9897-1909a3eeee97` proposé. Le Superviseur distinct contrôle sur la preuve proposée ; **Inconnu** ne démontre pas l'efficacité. Un succès déclaré puis une clôture locale ne lèvent jamais le blocage avarie. Aucun contrôle réussi n'est préparé automatiquement. |
+| Réseau / CO₂ — P23 | Ouvrir `/network`, comparer les trois scénarios synthétiques ; réduire la capacité à 900 kg et constater les comparatifs **Non comparable** pour les options non admissibles. |
+
+Le résumé P16 distingue désormais prix **hypothétique**, montant **conditionnel**
+et décision humaine. La sortie originale du moteur reste disponible, inchangée,
+dans un audit technique **replié et explicitement non autoritatif** : ses
+formulations génériques sur un prix facturé ou un versement ne valent ni facture,
+prix validé, droit acquis, avis client ou ordre de paiement. Après changement de
+version du JavaScript, forcer l'actualisation du navigateur avant la présentation.
 
 Sur mobile, la navigation distingue « Mes colis », « Dossier » et, pour Tour ou
 Support, « Tournées ». Le dossier met en avant la prochaine opération et replie

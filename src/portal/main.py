@@ -9,6 +9,15 @@ from fastapi.staticfiles import StaticFiles
 def mount_portal(app):
     directory = Path(__file__).parent / "static"
     app.mount("/static", StaticFiles(directory=directory), name="static")
+    if os.getenv("R4T_ENVIRONMENT") == "local":
+        from r4t_network.router import router as network_router
+
+        app.include_router(network_router)
+
+        @app.get("/network", include_in_schema=False)
+        def network():
+            return FileResponse(directory / "network.html")
+
     gallery = []
     if os.getenv("R4T_ENVIRONMENT") == "dev" and os.getenv("R4T_DEMO_GALLERY") == "true":
         from functools import lru_cache

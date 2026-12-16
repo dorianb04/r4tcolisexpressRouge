@@ -3,6 +3,9 @@ let config, token, identity, selected, poll, authClient, account, map, mapReady 
 let mapSource, markerLayer, routeLayer;
 let sessionGeneration = 0, detailRequest = 0, switching = false;
 let clientMap;
+let selectedClaim, claimRequest = 0;
+let selectedReceipt, receiptRequest = 0, receiptOffset = 0;
+let selectedQuality, qualityRequest = 0, qualityOffset = 0;
 let sessionController = new AbortController();
 const photoUrls = new Set();
 const profiles = [
@@ -48,6 +51,9 @@ function setView(view) {
 }
 function resetSession() {
   sessionGeneration++; detailRequest++;
+  claimRequest++; selectedClaim = undefined;
+  receiptRequest++; selectedReceipt = undefined; receiptOffset = 0;
+  qualityRequest++; selectedQuality = undefined; qualityOffset = 0;
   sessionController.abort(); sessionController = new AbortController();
   clearInterval(poll); clearPhotoUrls(); pendingProposals.clear();
   disposeClientMap();
@@ -57,6 +63,17 @@ function resetSession() {
   el("detail").replaceChildren(node("h2", "Dossier du colis"), node("p", "Ouvrez un colis pour commencer."));
   delete el("detail").dataset.snapshot; delete el("detail").dataset.version;
   el("metrics").replaceChildren(); el("routes").replaceChildren(); el("network").replaceChildren();
+  el("claims").hidden = true; el("claim-list").replaceChildren(); el("claim-detail").replaceChildren();
+  el("receipts").hidden = true; el("receipts").open = false;
+  el("receipt-list").replaceChildren(); el("receipt-detail").replaceChildren();
+  delete el("receipt-list").dataset.snapshot; delete el("receipt-detail").dataset.snapshot;
+  el("receipt-create").reset(); delete el("receipt-create").dataset.eventId;
+  el("quality").hidden = true; el("quality").open = false;
+  el("quality-list").replaceChildren(); el("quality-detail").replaceChildren();
+  delete el("quality-list").dataset.snapshot; delete el("quality-detail").dataset.snapshot;
+  delete el("quality-detail").dataset.version;
+  el("quality-create").reset(); delete el("quality-create").dataset.eventId;
+  el("quality-new").open = false;
   if (map) map.dispose();
   truckMarkers.clear();
   map = undefined; mapReady = false; el("map").replaceChildren();
@@ -152,6 +169,9 @@ async function connected() {
   el("workspace-title").textContent = profile?.[2] || "Mes colis";
   el("profile-switch").value = profile?.[0] || "";
   el("fleet-tab").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
+  el("claims").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
+  el("receipts").hidden = !identity.roles.some(r => ["Tour", "Workshop"].includes(r));
+  el("quality").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
   setView("parcels");
   if (poll) clearInterval(poll);
   await refresh();
@@ -191,8 +211,263 @@ async function refresh(preserveForm = false) {
     el("detail").replaceChildren(node("h2", "Dossier indisponible"), node("p", "Ce colis ne fait plus partie de votre périmètre."));
   }
   if (selected) await detail(selected, preserveForm);
+  if (identity.roles.some(r => ["Tour", "Support"].includes(r))) await refreshClaims(preserveForm);
+  if (identity.roles.some(r => ["Tour", "Support"].includes(r))) await refreshQuality(preserveForm);
   if (identity.roles.some(r => ["Tour", "Support"].includes(r))) await fleet();
+  if (identity.roles.some(r => ["Tour", "Workshop"].includes(r))) await refreshReceipts();
 }
+const qualityStates = {
+  reported: "Signalé", investigating: "Cause à instruire", planned: "Action et critère décidés",
+  executed: "Action effectuée — efficacité non démontrée", verification_failed: "Contrôle échoué — réévaluation requise",
+  verified: "Efficacité déclarée réussie", closed: "Clos localement",
+};
+async function refreshQuality(preserveForm = false) {
+  const generation = sessionGeneration;
+  try {
+    const result = await request("operations", `/operations/quality/cases?limit=20&offset=${qualityOffset}`);
+    const list = el("quality-list"), snapshot = JSON.stringify(result);
+    if (list.dataset.snapshot !== snapshot) {
+      list.dataset.snapshot = snapshot;
+      list.replaceChildren(...result.items.map(item => button(
+        `${item.parcel_id} · ${qualityStates[item.status]} · ${item.owner} · ${item.next_action}`,
+        async () => { await qualityDetail(item.id); el("quality-detail").focus(); },
+      )));
+      if (!result.items.length) list.append(node("p", "Aucun écart visible sur cette page. Zéro habilitation = aucune visibilité."));
+    }
+    el("quality-previous").disabled = qualityOffset === 0;
+    el("quality-next").disabled = qualityOffset >= 10000 || result.items.length < 20;
+    if (selectedQuality) await qualityDetail(selectedQuality, preserveForm);
+  } catch (error) {
+    if (generation === sessionGeneration) {
+      qualityRequest++;
+      el("quality-list").replaceChildren(); delete el("quality-list").dataset.snapshot;
+      el("quality-detail").replaceChildren(); delete el("quality-detail").dataset.snapshot;
+      delete el("quality-detail").dataset.version; selectedQuality = undefined;
+    }
+    throw error;
+  }
+}
+async function qualityDetail(id, preserveForm = false) {
+  const revision = ++qualityRequest, target = el("quality-detail");
+  selectedQuality = id;
+  let item;
+  try { item = await request("operations", `/operations/quality/cases/${encodeURIComponent(id)}`); }
+  catch (error) {
+    if (revision === qualityRequest) {
+      target.replaceChildren(); delete target.dataset.snapshot; selectedQuality = undefined;
+      delete target.dataset.version;
+    }
+    throw error;
+  }
+  if (revision !== qualityRequest) return;
+  const snapshot = JSON.stringify(item);
+  if (target.dataset.snapshot === snapshot) return;
+  if (preserveForm && target.dataset.version === String(item.version) && target.contains(document.activeElement)) return;
+  target.dataset.snapshot = snapshot;
+  target.dataset.version = item.version;
+  target.replaceChildren(node("h3", `Écart ${item.id} · ${qualityStates[item.status]} · v${item.version}`),
+    node("p", item.finding), node("p", `Périmètre : ${item.scope}`),
+    node("p", `Propriétaire : ${item.owner} · échéance déclarée : ${date(item.due_at)}`),
+    node("p", `Prochaine action : ${item.next_action}`), node("p", item.limits, "help"),
+    node("p", "Séparation imposée en démo : le contrôleur doit être distinct de l'auteur de l'action. Clôture réservée à ce contrôleur."));
+  const facts = node("dl", undefined, "quality-facts");
+  for (const [label, value] of [
+    ["Source serveur", `${item.source.kind} : ${item.source.id}${item.source.version ? ` · v${item.source.version}` : ""}`],
+    ["Hypothèse de cause (à instruire)", item.cycle.hypothesis],
+    ["Action corrective décidée", item.cycle.corrective_action],
+    ["Critère d'efficacité prédéfini", item.cycle.criterion],
+    ["Auteur de l'action effectuée", item.cycle.executed_by],
+    ["Faits de traitement déclarés", item.cycle.execution_note],
+    ["Contrôleur distinct", item.cycle.verified_by],
+    ["Résultat du contrôle", ({ unknown: "Inconnu / non concluant", failed: "Échoué", passed: "Réussi — déclaration humaine sourcée" })[item.cycle.outcome]],
+    ["Faits de contrôle déclarés", item.cycle.verification_note],
+    ["Motif de réouverture / récurrence", item.cycle.reason],
+  ]) if (value) facts.append(node("dt", label), node("dd", value));
+  target.append(facts);
+  const sourceDetails = node("details");
+  sourceDetails.append(node("summary", "Références serveur et instantanés audités"),
+    node("pre", JSON.stringify({ source: item.source, cycle: item.cycle }, null, 2)));
+  target.append(sourceDetails);
+  const form = node("form"); form.className = "quality-form";
+  function field(title, name, multiline = false) {
+    const label = node("label", title), input = node(multiline ? "textarea" : "input");
+    input.name = name; input.required = true; input.maxLength = name === "next_action" ? 500 : 1000;
+    label.append(input); form.append(label); return input;
+  }
+  const actionLabel = node("label", "Étape humaine"), action = node("select"); action.name = "action";
+  for (const [value, title] of [
+    ["investigate", "Instruire une hypothèse (pas une accusation)"], ["plan", "Définir action et critère AVANT exécution"],
+    ["execute", "Enregistrer l'action effectuée"], ["verify", "Contrôler l'efficacité distinctement"],
+    ["close", "Clôturer localement (contrôle réussi requis)"], ["reopen", "Rouvrir / récurrence / réévaluer"],
+  ]) { const option = node("option", title); option.value = value; action.append(option); }
+  action.value = { reported: "investigate", investigating: item.cycle.hypothesis ? "plan" : "investigate", planned: "execute", executed: "verify",
+    verification_failed: "reopen", verified: "close", closed: "reopen" }[item.status];
+  actionLabel.append(action); form.append(actionLabel);
+  field("Faits / motif de cette décision", "note", true);
+  field("Prochaine action explicite (y compris après clôture)", "next_action");
+  const hypothesis = field("Hypothèse de cause à instruire", "hypothesis", true);
+  const corrective = field("Action corrective décidée", "corrective_action", true);
+  const criterion = field("Critère d'efficacité prédéfini et observable", "criterion", true);
+  const evidenceLabel = node("label", "Événement / preuve serveur du même colis (support de la déclaration humaine)");
+  const evidence = node("select"); evidence.name = "evidence"; evidence.required = true;
+  const empty = node("option", "Choisir une référence serveur"); empty.value = ""; evidence.append(empty);
+  for (const ref of item.available_evidence) {
+    const option = node("option", `${ref.kind} · ${ref.id} · ${ref.action || ref.purpose}`);
+    option.value = JSON.stringify({ kind: ref.kind, id: ref.id }); evidence.append(option);
+  }
+  evidenceLabel.append(evidence); form.append(evidenceLabel);
+  const outcomeLabel = node("label", "Résultat du contrôle selon le critère prédéfini"), outcome = node("select");
+  outcome.name = "outcome";
+  for (const [value, title] of [["unknown", "Inconnu / non concluant"], ["failed", "Échoué"], ["passed", "Réussi (déclaration humaine sourcée)"]]) {
+    const option = node("option", title); option.value = value; outcome.append(option);
+  }
+  outcomeLabel.append(outcome); form.append(outcomeLabel);
+  function fieldsForAction() {
+    for (const [input, enabled] of [[hypothesis, action.value === "investigate"],
+      [corrective, action.value === "plan"], [criterion, action.value === "plan"],
+      [evidence, ["execute", "verify"].includes(action.value)], [outcome, action.value === "verify"]]) {
+      input.disabled = !enabled; input.closest("label").hidden = !enabled;
+    }
+  }
+  action.onchange = fieldsForAction; fieldsForAction();
+  const submit = node("button", "Enregistrer l'étape"); submit.type = "submit"; form.append(submit);
+  form.oninput = () => { delete form.dataset.eventId; };
+  form.onsubmit = event => {
+    event.preventDefault();
+    act(async () => {
+      submit.disabled = true;
+      try {
+        form.dataset.eventId ||= crypto.randomUUID();
+        const values = Object.fromEntries(new FormData(form));
+        if (values.evidence) values.evidence = JSON.parse(values.evidence);
+        await request("operations", `/operations/quality/cases/${encodeURIComponent(id)}/commands`, {
+          ...values, event_id: form.dataset.eventId, expected_version: item.version,
+        });
+        await refreshQuality();
+      } finally { submit.disabled = false; }
+    });
+  };
+  target.append(form);
+  const history = node("details"); history.append(node("summary", "Historique auditable (cycles antérieurs conservés)"));
+  for (const entry of item.history) history.append(node("pre", JSON.stringify(entry, null, 2)));
+  target.append(history);
+}
+el("quality-create").oninput = () => { delete el("quality-create").dataset.eventId; };
+el("quality-create").onsubmit = event => {
+  event.preventDefault(); const form = event.currentTarget;
+  act(async () => {
+    const submit = form.querySelector("button"); submit.disabled = true;
+    try {
+      form.dataset.eventId ||= crypto.randomUUID();
+      const values = Object.fromEntries(new FormData(form));
+      const result = await request("operations", "/operations/quality/cases", {
+        ...values, due_at: new Date(values.due_at).toISOString(),
+        source: { kind: "parcel", id: values.parcel_id }, expected_version: 0, event_id: form.dataset.eventId,
+      });
+      form.reset(); delete form.dataset.eventId;
+      el("quality-new").open = false;
+      selectedQuality = result.id; qualityOffset = 0; await refreshQuality();
+      el("quality-detail").focus();
+    } finally { submit.disabled = false; }
+  });
+};
+el("quality-previous").onclick = () => act(async () => { qualityOffset = Math.max(0, qualityOffset - 20); await refreshQuality(); });
+el("quality-next").onclick = () => act(async () => { qualityOffset = Math.min(10000, qualityOffset + 20); await refreshQuality(); });
+async function refreshReceipts() {
+  const result = await request("operations", `/operations/receipts/manifests?limit=20&offset=${receiptOffset}`);
+  const list = el("receipt-list"), snapshot = JSON.stringify(result);
+  if (list.dataset.snapshot !== snapshot) {
+    list.dataset.snapshot = snapshot;
+    list.replaceChildren(...result.items.map(item => button(
+      `${item.warehouse} · ${date(item.window_start)} → ${date(item.window_end)} · ${item.status}`,
+      async () => { await receiptDetail(item.id); el("receipt-detail").focus(); },
+    )));
+    if (!result.items.length) list.append(node("p", "Aucun manifeste entièrement visible sur cette page. Une habilitation dépôt explicite est requise.", "muted"));
+  }
+  el("receipt-previous").disabled = receiptOffset === 0;
+  el("receipt-next").disabled = receiptOffset >= 10000;
+  if (selectedReceipt) await receiptDetail(selectedReceipt);
+}
+async function receiptDetail(id) {
+  const revision = ++receiptRequest;
+  selectedReceipt = id;
+  const target = el("receipt-detail");
+  let item;
+  try {
+    item = await request("operations", `/operations/receipts/manifests/${encodeURIComponent(id)}`);
+  } catch (error) {
+    if (revision === receiptRequest) {
+      selectedReceipt = undefined; target.replaceChildren(); delete target.dataset.snapshot;
+    }
+    throw error;
+  }
+  if (revision !== receiptRequest) return;
+  const snapshot = JSON.stringify(item);
+  if (target.dataset.snapshot === snapshot) return;
+  target.dataset.snapshot = snapshot;
+  const result = item.reconciliation;
+  target.replaceChildren(node("h3", `Manifeste ${item.id}`),
+    node("p", `${item.warehouse} · ${date(item.window_start)} → ${date(item.window_end)} · ${item.status}`),
+    node("p", item.stale ? "INSTANTANÉ PÉRIMÉ — de nouvelles réceptions sont enregistrées."
+      : item.closed_at ? "Instantané clôturé conservé séparément des gestes de réception."
+      : "Rapprochement ouvert — résultats provisoires avant clôture de la fenêtre."),
+    node("p", item.next_action, item.stale ? "alert" : "help"));
+  for (const [key, title] of [
+    ["expected_received", "Attendus reçus"],
+    ["expected_absent", "Attendus absents — pas déclarés perdus"],
+    ["unexpected_received", "Reçus inattendus — investigation humaine"],
+  ]) {
+    const section = node("section"), list = node("ul");
+    section.append(node("h3", `${title} (${result[key].length})`));
+    for (const reference of result[key]) list.append(node("li", reference));
+    section.append(result[key].length ? list : node("p", "Aucun.")); target.append(section);
+  }
+  target.append(node("p", result.controls), node("p", result.measurements_status),
+    node("p", "Poids mesuré : inconnu. Aucun blocage n'est levé.", "help"),
+    node("p", item.limits, "help"));
+  const evidence = node("details");
+  evidence.append(node("summary", "Événements de réception sources"));
+  for (const receipt of result.receipts) evidence.append(node("p",
+    `${receipt.parcel_id} · ${receipt.event_id} · fait ${date(receipt.occurred_at)} · enregistré ${date(receipt.recorded_at)}`));
+  target.append(evidence);
+  if (!item.closed_at) {
+    const eventId = crypto.randomUUID();
+    const close = button("Clôturer l'instantané (aucun refus des réceptions ultérieures)", async () => {
+      await request("operations", `/operations/receipts/manifests/${encodeURIComponent(id)}/close`,
+        { event_id: eventId, expected_version: item.version });
+      await refreshReceipts();
+    });
+    target.append(close);
+  }
+}
+el("receipt-create").addEventListener("input", () => { delete el("receipt-create").dataset.eventId; });
+el("receipt-create").addEventListener("submit", event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  act(async () => {
+    const submit = form.querySelector("button");
+    submit.disabled = true;
+    try {
+      const data = new FormData(form);
+      form.dataset.eventId ||= crypto.randomUUID();
+      const result = await request("operations", "/operations/receipts/manifests", {
+        event_id: form.dataset.eventId, expected_version: 0,
+        warehouse: data.get("warehouse"),
+        window_start: new Date(data.get("window_start")).toISOString(),
+        window_end: new Date(data.get("window_end")).toISOString(),
+        expected: data.get("expected").split(/\r?\n/).map(value => value.trim()).filter(Boolean),
+      });
+      delete form.dataset.eventId; receiptOffset = 0;
+      selectedReceipt = result.id; await refreshReceipts();
+    } finally { submit.disabled = false; }
+  });
+});
+el("receipt-previous").onclick = () => act(async () => {
+  receiptOffset = Math.max(0, receiptOffset - 20); await refreshReceipts();
+});
+el("receipt-next").onclick = () => act(async () => {
+  receiptOffset = Math.min(10000, receiptOffset + 20); await refreshReceipts();
+});
 async function detail(id, preserveForm = false) {
   const revision = ++detailRequest;
   selected = id;
@@ -242,8 +517,21 @@ async function detail(id, preserveForm = false) {
       const claim = node("section", undefined, "claim-card");
       claim.append(node("h3", "Votre demande pour retard"));
       if (parcel.delay_claim.request) {
-        claim.append(node("p", `${parcel.delay_claim.request.id} · ${parcel.delay_claim.request.status}`),
+        claim.append(node("p", `${parcel.delay_claim.request.id} · volet support : ${parcel.delay_claim.request.status}`),
           node("p", parcel.delay_claim.request.next_action, "help"));
+        claim.append(node("p", `Indemnisation : ${parcel.delay_claim.request.financial_status} — décision financière humaine toujours attendue, aucun paiement.`, "alert"));
+        claim.append(node("p", `Prochaine échéance d'instruction : ${date(parcel.delay_claim.request.due_at)}`));
+        if (parcel.delay_claim.request.response) claim.append(node("p", parcel.delay_claim.request.response));
+        if (parcel.delay_claim.request.can_confirm_resolution) {
+          claim.append(node("p", "Cette confirmation concerne uniquement l'information et la livraison. Elle ne vaut ni décision d'indemnisation ni renonciation à un droit.", "help"),
+            button("Confirmer la résolution du volet information / livraison — simulation", async () => {
+              await request("operations", `/operations/parcels/${encodeURIComponent(id)}/delay-claim/confirmation`, {
+                event_id: crypto.randomUUID(), expected_version: parcel.delay_claim.request.version,
+                information_only: true,
+              });
+              await refresh();
+            }));
+        }
       } else {
         claim.append(node("p", parcel.delay_claim.basis, "help"),
           button("Demander une indemnisation", async () => {
@@ -289,6 +577,279 @@ async function detail(id, preserveForm = false) {
   history.open = !identity.roles.some(r => ["Workshop", "Driver", "Tour"].includes(r));
   history.append(node("summary", `Historique · ${parcel.events.length} événement(s)`), timeline);
   target.append(information, history);
+}
+async function refreshClaims(preserveForm) {
+  const cases = await request("operations", "/operations/claims");
+  el("claim-list").replaceChildren(...cases.map(item => {
+    const card = node("div", undefined, "claim-card");
+    card.append(node("strong", `${item.parcel_id} · support : ${item.status}`),
+      node("p", `Indemnisation : ${item.financial_status} — décision humaine non prise.`),
+      node("p", `${item.assignee ? "Attribuée" : "Non attribuée"} · échéance ${date(item.due_at)}`),
+      button("Instruire la réclamation", async () => {
+        await claimDetail(item.id);
+        el("claim-detail").focus({ preventScroll: true });
+        el("claim-detail").scrollIntoView({ block: "start" });
+      }));
+    return card;
+  }));
+  if (!cases.length) el("claim-list").append(node("p", "Aucune réclamation dans votre périmètre explicitement habilité."));
+  if (selectedClaim && !cases.some(item => item.id === selectedClaim)) {
+    selectedClaim = undefined; claimRequest++;
+    el("claim-detail").replaceChildren(node("p", "Réclamation indisponible dans votre périmètre."));
+  }
+  if (selectedClaim) {
+    const panel = el("claim-detail").querySelector("[data-advisory-panel]");
+    if (preserveForm && (el("claim-detail").contains(document.activeElement) || panel?.dataset.dirty)) {
+      if (panel) {
+        const latest = await request("operations", `/operations/claims/${encodeURIComponent(selectedClaim)}/advisories`);
+        if (panel.isConnected && latest.snapshot.fingerprint !== panel.dataset.snapshot) {
+          panel.querySelector("[data-freshness]").textContent = "Instantané périmé : actualisez le dossier puis recalculez. Les hypothèses ne sont pas validées.";
+          panel.querySelector("[data-calculate]").disabled = true;
+          panel.querySelector("form").inert = true;
+          for (const result of panel.querySelectorAll("[data-result-snapshot]")) {
+            if (result.dataset.resultSnapshot !== latest.snapshot.fingerprint) {
+              const status = result.querySelector("[data-result-freshness]");
+              status.textContent = "PÉRIMÉ — relire et recalculer, ne pas utiliser cet avis.";
+              status.className = "alert";
+            }
+          }
+        }
+      }
+    } else await claimDetail(selectedClaim);
+  }
+}
+async function claimDetail(id) {
+  const revision = ++claimRequest;
+  selectedClaim = id;
+  const [claim, advisory] = await Promise.all([
+    request("operations", `/operations/claims/${encodeURIComponent(id)}`),
+    request("operations", `/operations/claims/${encodeURIComponent(id)}/advisories`),
+  ]);
+  if (revision !== claimRequest) return;
+  const target = el("claim-detail");
+  target.replaceChildren(node("h3", `${claim.id} · support : ${claim.status} · v${claim.version}`),
+    node("p", `Indemnisation : ${claim.financial_status} — décision financière humaine toujours attendue, aucun paiement.`, "alert"),
+    node("p", `Responsable : ${claim.assignee || "à attribuer"} · échéance ${date(claim.due_at)}`),
+    node("p", claim.next_action));
+  const facts = node("details");
+  facts.append(node("summary", "Faits réunis par le serveur — aucune pièce injectée"));
+  for (const fact of claim.facts) facts.append(node("p", `${fact.reference} · ${JSON.stringify(fact)}`));
+  target.append(facts);
+  if (claim.draft && claim.draft.text !== claim.response)
+    target.append(node("h4", "Proposition factuelle — non envoyée"), node("p", claim.draft.text));
+  if (claim.response) target.append(node("h4", "Dernière réponse communiquée en simulation"), node("p", claim.response));
+  const form = node("div", undefined, "claim-form");
+  const label = node("label", "Note interne / motif obligatoire (jamais communiqué au client)");
+  const note = node("textarea"); note.maxLength = 1000; note.rows = 3; label.append(note); form.append(label);
+  const due = input(form, "Prochaine échéance — obligatoire pour attribution, enquête, transmission ou réouverture", "datetime-local");
+  const actions = [];
+  const mine = claim.assignee === identity.subject;
+  if (!claim.assignee) actions.push(["assign", "M'attribuer et ouvrir l'enquête"]);
+  if (mine && ["En enquête", "Décision requise", "Approuvé", "Réponse simulée", "Résolution confirmée"].includes(claim.status))
+    actions.push(["investigate", "Consigner / reprendre l'enquête"], ["escalate", "Transmettre à décision humaine"]);
+  if (mine && claim.status === "En enquête") actions.push(["prepare", "Préparer une réponse factuelle simulée"]);
+  if (!mine && identity.roles.includes("Tour") && claim.status === "Décision requise") actions.push(["approve", "Approuver la réponse factuelle"]);
+  if (mine && claim.status === "Approuvé") actions.push(["simulate", "Communiquer en simulation uniquement"]);
+  if (mine && claim.status === "Résolution confirmée") actions.push(["close", "Clôturer le volet information / livraison — preuve obligatoire"]);
+  if (mine && ["Volet factuel clos", "Transmis"].includes(claim.status)) actions.push(["reopen", "Rouvrir avec un nouvel élément"]);
+  const controls = node("div", undefined, "claim-controls");
+  for (const [action, title] of actions) {
+    // Keep this key and payload for a network retry; changed input creates a new command.
+    let pending;
+    controls.append(button(title, async () => {
+      if (!note.value.trim()) throw new Error("Un motif interne est obligatoire.");
+      const needsDue = ["assign", "investigate", "escalate", "reopen"].includes(action);
+      if (needsDue && !due.value) throw new Error("Renseignez une prochaine échéance.");
+      const payload = {
+        expected_version: claim.version, action, note: note.value,
+        due_at: needsDue ? new Date(due.value).toISOString() : null,
+      };
+      const signature = JSON.stringify(payload);
+      if (pending?.signature !== signature) pending = { signature, event_id: crypto.randomUUID() };
+      controls.inert = true;
+      try {
+        await request("operations", `/operations/claims/${encodeURIComponent(id)}/commands`, {
+          ...payload, event_id: pending.event_id,
+        });
+        await claimDetail(id); await refresh();
+      } finally { controls.inert = false; }
+    }));
+  }
+  form.append(controls); target.append(form);
+  const history = node("details"); history.append(node("summary", `Historique durable · ${claim.history.length} action(s)`));
+  for (const item of claim.history) history.append(node("p", `v${item.version} · ${date(item.recorded_at)} · ${item.actor} · ${item.action} · ${item.note}`));
+  target.append(history);
+  advisoryPanel(target, claim.id, advisory);
+}
+function advisoryPanel(target, caseId, context) {
+  const panel = node("section", undefined, "claim-card advisory-panel");
+  panel.dataset.advisoryPanel = "true"; panel.dataset.snapshot = context.snapshot.fingerprint;
+  panel.append(node("h4", "Aide à l'instruction de l'indemnité de retard"),
+    node("p", context.warning, "alert"),
+    node("p", "Les champs ci-dessous complètent uniquement les faits absents, comme hypothèses privées simulées. Ils ne modifient ni le colis ni le dossier P15, et ne constituent jamais une facture ou une décision financière.", "help"));
+  const freshness = node("p", `Instantané colis v${context.snapshot.parcel_version} / dossier v${context.snapshot.claim_version}, réuni le ${date(context.snapshot.captured_at)}.`);
+  freshness.dataset.freshness = "true"; freshness.setAttribute("role", "status");
+  panel.append(freshness, button("Actualiser les faits et effacer les hypothèses", () => claimDetail(caseId)));
+  const dates = context.snapshot.dates;
+  panel.append(node("p", `ETA de référence (estimation) : ${date(dates.reference_eta)}. Souhait : non disponible. Engagement accepté initial : non disponible. Date SLA enregistrée : ${date(dates.recorded_contract_due)}.`));
+  const sources = node("details"); sources.append(node("summary", "Faits serveur et provenance"));
+  for (const [name, value] of Object.entries(context.snapshot.values))
+    sources.append(node("p", `${context.field_labels[name] || name} : ${value} — ${context.snapshot.provenance[name].reference}`));
+  panel.append(sources);
+  const form = node("form", undefined, "claim-form advisory-form");
+  form.onsubmit = event => event.preventDefault();
+  form.oninput = () => { panel.dataset.dirty = "true"; };
+  form.onchange = () => { panel.dataset.dirty = "true"; };
+  const fields = {}, known = context.snapshot.values;
+  function choice(name, title, options) {
+    if (name in known) return;
+    const label = node("label", `${title} — simulation`), select = node("select");
+    select.name = name;
+    for (const [value, text] of [["", "Non renseigné / inconnu"], ...options]) {
+      const option = node("option", text); option.value = value; select.append(option);
+    }
+    label.append(select); form.append(label); fields[name] = select; return select;
+  }
+  function field(name, title, type) {
+    if (name in known) return;
+    const result = input(form, `${title} — simulation`, type); result.name = name;
+    fields[name] = result;
+    if (type === "number") { result.min = "0"; result.step = "1"; }
+    return result;
+  }
+  let deadlineFields;
+  if (!("deadline" in known)) {
+    const deadline = node("details");
+    deadline.append(node("summary", "Date SLA absente : calculer avec les règles et le calendrier versionnés"),
+      node("p", "Paramètres manquants simulés, sans suspension dans ce scénario. Aucun SLA n'est déduit de l'ETA ou du souhait client. Une suspension reste à instruire séparément.", "help"));
+    deadlineFields = {};
+    for (const [name, title, type] of [
+      ["pickup_at", "Prise en charge effective (heure locale du navigateur)", "datetime-local"],
+      ["length_cm", "Longueur mesurée (cm)", "number"], ["width_cm", "Largeur mesurée (cm)", "number"],
+      ["height_cm", "Hauteur mesurée (cm)", "number"], ["distance_km", "Distance routière (km)", "number"],
+      ["pickup_country", "Pays de prise en charge (code ISO)", "text"],
+      ["delivery_country", "Pays de livraison (code ISO)", "text"],
+    ]) {
+      const control = input(deadline, `${title} — simulation`, type); control.name = `deadline_${name}`;
+      if (type === "number") { control.min = name === "distance_km" ? "0" : "0.01"; control.step = "any"; }
+      if (name.endsWith("_country")) { control.maxLength = 2; control.pattern = "[A-Za-z]{2}"; }
+      deadlineFields[name] = control;
+    }
+    form.append(deadline);
+  }
+  field("first_presented_at", "Première présentation (heure locale du navigateur)", "datetime-local");
+  choice("first_attempt_result", "Résultat de première présentation", [
+    ["delivered", "Livré"], ["absent", "Absent"], ["refused", "Refus"],
+    ["access_impossible", "Accès impossible"], ["wrong_address", "Adresse incorrecte"],
+    ["damaged", "Colis endommagé"], ["other", "Autre"],
+  ]);
+  field("delivered_at", "Livraison effective (heure locale du navigateur)", "datetime-local");
+  field("transport_price_cents", "Prix transport HT en centimes EUR (ex. 803 = 8,03 EUR, pas une facture)", "number");
+  for (const [name, title] of [["sender_kind", "Expéditeur"], ["recipient_kind", "Destinataire"]])
+    choice(name, title, [["individual", "Particulier"], ["business", "Entreprise"]]);
+  choice("key_account", "Grand compte", [["false", "Non (hypothèse explicite)"], ["true", "Oui (hypothèse explicite)"]]);
+  field("client_parcels_last_12_months", "Colis confiés sur les 12 mois avant prise en charge (0 doit être saisi explicitement)", "number");
+  choice("payer", "Payeur du transport", [["sender", "Expéditeur"], ["recipient", "Destinataire"]]);
+  const exclusions = choice("exclusions", "Exclusions (un incident seul ne suffit pas)", [
+    ["none", "Aucune — hypothèse explicite, non validée"],
+    ...Object.entries(context.exclusion_labels),
+  ]);
+  if (exclusions) form.append(node("p", "Un motif choisi reste simulé ; son lien avec le retard exige une instruction humaine. Plusieurs motifs : utiliser l'API d'avis ou instruire séparément, sans conclure automatiquement.", "help"));
+  const output = node("div"); output.setAttribute("aria-live", "polite");
+  let pending;
+  const calculate = button("Calculer et conserver un avis simulé", async () => {
+    if (!form.reportValidity()) return;
+    const simulation = {};
+    for (const [name, control] of Object.entries(fields)) {
+      if (!control.value) continue;
+      simulation[name] = ["transport_price_cents", "client_parcels_last_12_months"].includes(name)
+        ? Number(control.value) : name === "key_account" ? control.value === "true"
+        : name === "exclusions" ? control.value === "none" ? [] : [control.value]
+        : ["first_presented_at", "delivered_at"].includes(name)
+          ? new Date(control.value).toISOString() : control.value;
+    }
+    if (deadlineFields && Object.values(deadlineFields).some(control => control.value)) {
+      const facts = {};
+      for (const name of ["pickup_at", "pickup_country", "delivery_country", "distance_km"]) {
+        const value = deadlineFields[name].value;
+        if (value) facts[name] = name === "pickup_at" ? new Date(value).toISOString()
+          : name === "distance_km" ? Number(value) : value.toUpperCase();
+      }
+      const dimensions = ["length_cm", "width_cm", "height_cm"];
+      if (dimensions.some(name => deadlineFields[name].value)) {
+        if (!dimensions.every(name => deadlineFields[name].value))
+          throw new Error("Renseignez les trois dimensions simulées ou laissez-les toutes absentes.");
+        facts.measured = Object.fromEntries(dimensions.map(name => [name, Number(deadlineFields[name].value)]));
+      }
+      simulation.deadline_inputs = facts;
+    }
+    const body = {
+      expected_version: context.snapshot.claim_version,
+      expected_snapshot: context.snapshot.fingerprint, simulated: true, simulation,
+    };
+    const signature = JSON.stringify(body);
+    if (pending?.signature !== signature) pending = { signature, event_id: crypto.randomUUID() };
+    const result = await request("operations", `/operations/claims/${encodeURIComponent(caseId)}/advisories`, {
+      ...body, event_id: pending.event_id,
+    });
+    if (!panel.isConnected) return;
+    output.replaceChildren(advisoryResult(result, context));
+    context.history = [result, ...context.history.filter(item => item.id !== result.id)]
+      .sort((left, right) => right.recorded_at.localeCompare(left.recorded_at) || right.id.localeCompare(left.id))
+      .slice(0, context.history_limit);
+    renderHistory();
+    panel.dataset.dirty = "true";
+    if (result.stale) {
+      freshness.textContent = result.freshness; form.inert = true;
+    }
+  });
+  calculate.dataset.calculate = "true"; form.append(calculate); panel.append(form, output);
+  const policy = node("details"); policy.append(node("summary", `Politique ${context.policy.version} · calendrier et sources`));
+  policy.append(node("p", context.policy.rounding), node("p", context.policy.price_basis));
+  const policyText = node("pre", JSON.stringify(context.policy, null, 2)); policy.append(policyText); panel.append(policy);
+  const history = node("details");
+  history.dataset.advisoryHistory = "true";
+  function renderHistory() {
+    history.replaceChildren(node("summary", `Avis privés enregistrés — ${context.history.length} plus récents (maximum ${context.history_limit})`));
+    for (const item of context.history) history.append(advisoryResult(item, context));
+  }
+  renderHistory();
+  panel.append(history); target.append(panel);
+}
+function advisoryResult(item, context) {
+  const box = node("article", undefined, "claim-card");
+  box.dataset.advisoryId = item.id;
+  box.dataset.resultSnapshot = item.snapshot.fingerprint;
+  const record = item.indemnity, outcome = record?.outcome;
+  const freshness = node("p", item.stale ? "PÉRIMÉ — relire et recalculer, ne pas utiliser cet avis."
+    : "Instantané courant, hypothèses toujours non validées.", item.stale ? "alert" : "help");
+  freshness.dataset.resultFreshness = "true"; freshness.setAttribute("role", "status");
+  box.append(node("h5", `${item.status === "incomplete" ? "Incomplet / non calculable" : "Calcul consultatif uniquement"} — ${item.financial_decision}`),
+    node("p", `${date(item.recorded_at)} · ${item.actor} · ${item.id}`),
+    freshness);
+  if (item.missing.length) box.append(node("p", "Champs manquants : " + item.missing.map(name => context.field_labels[name] || name).join(" ; ")));
+  box.append(node("p", "Dossier financier incomplet — faits absents du serveur : "
+    + item.authoritative_missing.map(name => context.field_labels[name] || name).join(" ; ")
+    + ". Les hypothèses simulées ne valident pas ces faits, notamment le prix du transport.", "alert"));
+  if (outcome) {
+    const money = cents => cents == null ? "non calculable" : new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
+    box.append(node("p", `Scénario conditionnel simulé : prix hypothétique du transport HT ${money(item.inputs.transport_price_cents)} (aucune facture validée). Montant conditionnel HT : ${money(outcome.amount_cents)} · taux ${outcome.rate_percent ?? "inconnu"} % · profil hypothétique ${context.profile_labels[outcome.profile] || "non déterminé"} · plafond conditionnel ${money(outcome.cap_cents)}.`),
+      node("p", "Ce calcul technique n'accorde ni ne refuse une indemnité et ne constitue jamais une instruction de versement. Dossier financier incomplet ; décision financière humaine toujours requise.", "alert"),
+      node("p", record.contract_refs.join(" ; ")));
+  }
+  if (item.deadline) box.append(node("p", `Date SLA du scénario simulé : ${item.deadline.outcome.deadline || "non calculable"} — calcul technique selon les paramètres et le calendrier versionnés, sans validation contractuelle des hypothèses.`));
+  box.append(node("p", `${item.policy.version} · ${item.policy.rounding}`));
+  const details = node("details"); details.append(node("summary", "Détail explicable : entrées, provenance, payeur, exclusions, règles et hypothèses"));
+  details.append(node("pre", JSON.stringify({
+    inputs: item.inputs, provenance: item.provenance, simulation: item.simulation,
+    snapshot: item.snapshot.fingerprint,
+  }, null, 2)));
+  const raw = node("details");
+  raw.dataset.rawEngineOutput = "true";
+  raw.append(node("summary", "Sortie brute moteur non autoritative — audit technique uniquement"),
+    node("p", "Les libellés historiques du moteur peuvent évoquer un prix facturé, une indemnité due ou un versement. Ils décrivent uniquement les hypothèses transmises au calcul : ni facture réelle, ni droit acquis, ni décision ou ordre de paiement. Ne pas utiliser ce texte comme avis au client.", "alert"),
+    node("pre", JSON.stringify({ deadline: item.deadline, indemnity: item.indemnity }, null, 2)));
+  box.append(details, raw); return box;
 }
 function input(form, title, type = "text", value = "") {
   const label = node("label", title), field = node("input");
@@ -719,6 +1280,7 @@ function drawFixture(routes, target = el("map")) {
 }
 async function boot() {
   config = await (await fetch("/config")).json();
+  el("network-link").hidden = !config.local;
   config.demo_photos ||= [];
   el("space").textContent = ({ tour: "Tour de contrôle", terrain: "Terrain", suivi: "Suivi de mes colis" })[config.space] || config.space;
   el("refresh").onclick = () => act(refresh);

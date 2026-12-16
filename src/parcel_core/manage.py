@@ -29,6 +29,20 @@ def migrate(engine, password_auth=False):
         IdentityBase.metadata.create_all(engine)
 
 
+def prepare_receipt_schema(engine):
+    Base.metadata.create_all(engine, tables=[
+        Base.metadata.tables["r4t_receipt_manifest"],
+        Base.metadata.tables["r4t_receipt_command"],
+    ])
+
+
+def prepare_quality_schema(engine):
+    Base.metadata.create_all(engine, tables=[
+        Base.metadata.tables["r4t_quality_case"],
+        Base.metadata.tables["r4t_quality_command"],
+    ])
+
+
 def ensure_sql_principal(connection, name, client_id):
     client_id = uuid.UUID(client_id)
     sid = connection.scalar(
@@ -65,6 +79,38 @@ def grant_sql_permissions(engine, client_ids):
             name = f"r4t-{component}"
             ensure_sql_principal(connection, name, client_ids[component])
             for table in Base.metadata.tables:
+                if table in {"r4t_quality_case", "r4t_quality_command"}:
+                    if component == "operations":
+                        verbs = (
+                            "SELECT, INSERT, UPDATE" if table == "r4t_quality_case"
+                            else "SELECT, INSERT"
+                        )
+                        connection.execute(
+                            text(f"GRANT {verbs} ON OBJECT::dbo.[{table}] TO [{name}]")
+                        )
+                    continue
+                if table in {"r4t_receipt_manifest", "r4t_receipt_command"}:
+                    if component == "operations":
+                        verbs = (
+                            "SELECT, INSERT, UPDATE" if table == "r4t_receipt_manifest"
+                            else "SELECT, INSERT"
+                        )
+                        connection.execute(
+                            text(f"GRANT {verbs} ON OBJECT::dbo.[{table}] TO [{name}]")
+                        )
+                    continue
+                if table in {"r4t_claim_instruction", "r4t_claim_command", "r4t_claim_advisory"}:
+                    verbs = {
+                        ("operations", "r4t_claim_instruction"): "SELECT, INSERT, UPDATE",
+                        ("operations", "r4t_claim_command"): "SELECT, INSERT",
+                        ("operations", "r4t_claim_advisory"): "SELECT, INSERT",
+                        ("tracking", "r4t_claim_instruction"): "SELECT",
+                    }.get((component, table))
+                    if verbs:
+                        connection.execute(
+                            text(f"GRANT {verbs} ON OBJECT::dbo.[{table}] TO [{name}]")
+                        )
+                    continue
                 # Identifiers come only from the fixed model and component allowlist.
                 connection.execute(text(f"GRANT SELECT ON OBJECT::dbo.[{table}] TO [{name}]"))
                 if table in tables:
@@ -149,6 +195,12 @@ def seed(engine, settings, bindings=None):
                 "demo-driver": ("tour", "DEMO-TOUR"),
             }
         )
+        if settings.environment == "local" and bindings is None:
+            principals = {
+                **principals,
+                "demo-support": ("warehouse", "DEMO-TOURS"),
+                "demo-tour": ("warehouse", "DEMO-TOURS"),
+            }
         for subject, (kind, resource) in principals.items():
             if not session.get(Access, (subject, kind, resource)):
                 session.add(Access(subject=subject, kind=kind, resource=resource))
@@ -185,13 +237,18 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "command",
-        choices=["prepare-auth-schema", "migrate", "seed", "import-existing", "rotate-accounts"],
+        choices=["prepare-auth-schema", "prepare-receipt-schema", "prepare-quality-schema", "migrate", "seed",
+                 "import-existing", "rotate-accounts"],
     )
     args = parser.parse_args()
     settings = Settings.from_env()
     settings.validate(require_gateway=False)
     engine = engine_for(settings)
-    if args.command == "prepare-auth-schema":
+    if args.command == "prepare-quality-schema":
+        prepare_quality_schema(engine)
+    elif args.command == "prepare-receipt-schema":
+        prepare_receipt_schema(engine)
+    elif args.command == "prepare-auth-schema":
         from parcel_core.passwords import IdentityBase
 
         if settings.auth_mode != "password":

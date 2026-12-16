@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Comparaison déterministe de réseaux sur un jeu public entièrement fictif.">
+  <title>R4T · Scénarios réseau et CO₂</title>
+  <link rel="stylesheet" href="/static/network.css">
+  <script defer src="/static/network.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au comparateur</a>
+<header><a class="brand" href="/">R4T <span>COLIS EXPRESS</span></a><span class="pill">Étude publique · 100 % synthétique</span></header>
+<main id="main">
+  <section class="intro">
+    <p class="eyebrow">STRATÉGIE RÉSEAU · P23</p>
+    <h1>Le même service.<br>Trois façons de le transporter.</h1>
+    <p>Comparer une référence, une mutualisation et un transit par hub, sans masquer les kilomètres à vide, les retards ou la demande non servie.</p>
+    <p class="notice"><strong>Simulation, pas promesse.</strong> Aucun gain réel, bilan carbone certifié ou optimum. Aucune tournée modifiée, aucun appel Maps ou cloud, aucune donnée client.</p>
+  </section>
+
+  <section aria-labelledby="inputs-title">
+    <div class="section-heading"><h2 id="inputs-title">1. Fixer les hypothèses</h2><span class="pill">Même demande · même horizon</span></div>
+    <p>24 colis fictifs de 40 kg et 0,2 m³ · 6 dépôts fictifs, 2 destinations, 2 véhicules. L'horizon de 48 h et les échéances initiales sont conservés pour les trois scénarios. Les capacités et le facteur sont communs ; seul le décalage teste l'attente de mutualisation.</p>
+    <form id="parameters">
+      <div class="fields">
+        <label for="factor-value">Facteur synthétique
+          <input id="factor-value" name="factor_value" type="number" min="0" max="5000" step="any" value="0.3" required aria-describedby="factor-help">
+        </label>
+        <label for="factor-unit">Unité du facteur
+          <select id="factor-unit" name="factor_unit"><option value="kgCO2e/vehicle-km">kgCO₂e / véhicule-km</option><option value="gCO2e/vehicle-km">gCO₂e / véhicule-km</option></select>
+        </label>
+        <label for="capacity-kg">Capacité par véhicule (kg)
+          <input id="capacity-kg" name="capacity_kg" type="number" min="0.001" max="10000" step="any" value="1000" required>
+        </label>
+        <label for="capacity-m3">Capacité par véhicule (m³)
+          <input id="capacity-m3" name="capacity_m3" type="number" min="0.001" max="100" step="any" value="8" required>
+        </label>
+        <label for="delay">Attente mutualisation (heures)
+          <input id="delay" name="consolidation_delay_hours" type="number" min="0" max="24" step="1" value="0" required>
+        </label>
+      </div>
+      <p class="muted" id="factor-help">Aucun facteur réel Renault Master. Le facteur constant s'applique à chaque véhicule-km, chargé ou vide ; g → kg : division explicite par 1 000. Changer d'unité ne convertit pas automatiquement la valeur saisie.</p>
+      <button id="calculate" type="submit">Recalculer les trois scénarios</button>
+    </form>
+    <p id="status" role="status" aria-live="polite">Chargement du jeu synthétique…</p>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+
+  <section id="results" aria-labelledby="results-title" hidden>
+    <div class="section-heading"><h2 id="results-title">2. Lire les compromis</h2><span id="revision" class="pill"></span></div>
+    <p id="horizon"></p>
+    <p>Écarts = référence − scénario : un signe négatif signifie une hausse, pas une économie. Écarts et intensités ne sont comparables que si la référence et le scénario sont admissibles au même service ; sinon seuls les totaux diagnostiques et les motifs sont affichés. Le coût affiché est uniquement le <strong>coût couvert par les hypothèses</strong>, en EUR HT fictifs.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Comparaison des trois scénarios, défilement horizontal">
+      <table id="comparison"><caption>Valeurs absolues et écarts simulés sur une demande inchangée</caption><thead><tr>
+        <th scope="col">Scénario</th><th scope="col">Faisabilité sur le modèle</th>
+        <th scope="col">À l'échéance / demande</th><th scope="col">Servis / retards / non-servis / inconnus</th>
+        <th scope="col">km / dont vides</th><th scope="col">kgCO₂e absolus</th>
+        <th scope="col">kgCO₂e / colis servi</th><th scope="col">Coût couvert (€)</th>
+        <th scope="col">Écart émissions (kg / %)</th><th scope="col">Écart intensité (kg/colis)</th><th scope="col">Écart coût (€)</th>
+      </tr></thead><tbody></tbody></table>
+    </div>
+    <div id="scenario-details"></div>
+    <details><summary>Demande figée, facteurs, matrice et limites du modèle</summary><div id="assumptions"></div></details>
+  </section>
+
+  <section aria-labelledby="decision-title">
+    <h2 id="decision-title">3. Consigner une décision simulée</h2>
+    <p>Historique conservé <strong>uniquement dans ce navigateur</strong>, non authentifié, sans écriture serveur. Ce n'est pas une approbation métier. Toute nouvelle révision doit être examinée de nouveau ; une ancienne décision n'approuve jamais les nouvelles hypothèses.</p>
+    <form id="decision">
+      <div class="fields">
+        <label for="scenario-choice">Scénario <select id="scenario-choice" required disabled></select></label>
+        <label for="outcome">Décision simulée <select id="outcome" disabled>
+          <option value="revise">À réviser</option><option value="reject">Rejeté</option><option value="retain">Retenu pour étude</option>
+        </select></label>
+      </div>
+      <label for="rationale">Justification (sans donnée personnelle)
+        <textarea id="rationale" rows="3" minlength="5" maxlength="500" required disabled></textarea>
+      </label>
+      <p id="decision-help"></p>
+      <button id="save-decision" type="submit" disabled>Enregistrer dans ce navigateur</button>
+    </form>
+    <p id="decision-status" role="status" aria-live="polite"></p>
+    <p id="storage-error" class="error" role="alert" hidden></p>
+    <ol id="history"></ol>
+  </section>
+
+  <details>
+    <summary>Critères de recette et mode d'emploi de cette démonstration</summary>
+    <ul>
+      <li>Valeurs initiales : référence 400 km, 120 kgCO₂e, 370 € ; mutualisation 280 km, 84 kgCO₂e, 277 € ; hub 410 km, 123 kgCO₂e, 384 €. Les 24 colis sont à l'échéance dans les trois cas.</li>
+      <li>Capacité de 900 kg : la charge commune de 960 kg rend les alternatives non faisables ; elles restent affichées et ne peuvent être retenues. Leurs écarts et intensités indiquent « Non comparable — scénario non admissible », sans gain chiffré. Une référence non admissible interdit aussi toute comparaison de gain.</li>
+      <li>Attente de 8 h : les 24 colis mutualisés arrivent en retard ; les échéances initiales ne changent pas.</li>
+      <li>300 gCO₂e/véhicule-km donne les mêmes émissions que 0,3 kgCO₂e/véhicule-km. Un facteur nul ne produit aucun pourcentage de gain.</li>
+      <li>Enregistrer une décision puis modifier le facteur : l'historique conserve la révision précédente et ne vaut pas décision de la nouvelle.</li>
+      <li>Les tests du calculateur couvrent aussi demande/horizon différents, retour omis, charge 1 100 kg / capacité 1 000 kg, facteur ou distance absents, unités incompatibles et arrondis d'allocation.</li>
+    </ul>
+    <p>Accès direct via le lanceur local existant : /network (R4T_ENVIRONMENT=local). API synthétique stateless sans authentification : GET /network-demo/comparison et POST sur la même URL, uniquement avec les cinq hypothèses affichées. Aucun import de données métier ou accès SQL. Cette démo n'est pas montée dans les portails cloud.</p>
+  </details>
+</main>
+<footer>R4T · Comparateur réseau synthétique · Fonction déterministe, sans modèle IA · Décision humaine simulée uniquement.</footer>
+</body>
+</html>
