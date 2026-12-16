@@ -248,16 +248,20 @@ def test_stale_gps_does_not_open_an_inquiry_but_actual_late_delivery_does(demo):
 @pytest.mark.parametrize("observation,condition", [
     ("none_visible", "Conforme"), ("crushed", "Anomalie"), ("torn", "Anomalie"),
     ("uncertain", None), ("unusable", None),
+    ("none_visible", None),
 ])
 def test_real_vision_contract_is_bound_to_private_photo_and_human_confirmation(
     demo, observation, condition,
 ):
     from r4t_ai.damage_pilot import Observation, VisionAssessment
 
-    model_comment = "Le modèle décrit les faces visibles de cette photo, sans déduire le contenu."
     demo.client.app.state.vision = SimpleNamespace(
-        assess=MagicMock(return_value=VisionAssessment(Observation(observation), model_comment)),
-        deployment="llm",
+        assess=MagicMock(return_value=VisionAssessment(
+            Observation(observation), 0.96,
+            {label.value: 0.96 if label.value == observation else 0.01 for label in Observation},
+            condition is not None,
+        )),
+        deployment="decision",
     )
     assert demo.command("receive").status_code == 200
     proof = demo.proof(purpose="inspect", actor="atelier")
@@ -268,7 +272,8 @@ def test_real_vision_contract_is_bound_to_private_photo_and_human_confirmation(
     assert response.status_code == 200, response.text
     assessment = response.json()
     assert assessment["condition"] == condition and assessment["advisory_only"]
-    assert assessment["comment"] == model_comment
+    assert assessment["model_version"] == "microsoft-decision-1.1"
+    assert assessment["confidence"] == 0.96
     assert demo.detail()["condition"] == "Non contrôlé"
     assert demo.post(path, actor="atelier").json() == assessment
     demo.client.app.state.vision.assess.assert_called_once()

@@ -948,7 +948,7 @@ function actions(target, parcel) {
       if (sequence !== assessmentSequence || !form.isConnected) return;
       assessment = result;
       analysisStatus.textContent = result.condition
-        ? `Suggestion IA : ${result.condition}. Vérifiez la photo et le commentaire avant d'envoyer.`
+        ? `État proposé : ${result.condition} · score du modèle ${Math.round(result.confidence * 100)} %. Vérifiez la photo avant d'envoyer.`
         : result.comment;
       comment.textContent = result.comment; comment.hidden = false;
       send.disabled = !result.condition || !!form.dataset.stale;
