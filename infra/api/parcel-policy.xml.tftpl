@@ -11,6 +11,25 @@
       <allowed-headers><header>Authorization</header><header>Content-Type</header></allowed-headers>
     </cors>
     <set-header name="X-R4T-User-Authorization" exists-action="delete" />
+    <set-header name="X-R4T-Gateway-Key" exists-action="delete" />
+%{ if password_auth ~}
+    <send-request mode="new" response-variable-name="identity-response" timeout="10" ignore-error="false">
+      <set-url>${identity_url}/identity/whoami</set-url>
+      <set-method>GET</set-method>
+      <set-header name="Authorization" exists-action="override"><value>@(context.Request.Headers.GetValueOrDefault("Authorization", ""))</value></set-header>
+      <set-header name="X-R4T-Gateway-Key" exists-action="override"><value>{{parcel-demo-gateway}}</value></set-header>
+    </send-request>
+    <choose>
+      <when condition='@(((IResponse)context.Variables["identity-response"]).StatusCode == 401 || ((IResponse)context.Variables["identity-response"]).StatusCode == 403)'>
+        <return-response><set-status code="401" reason="Unauthorized" /><set-header name="Cache-Control" exists-action="override"><value>no-store</value></set-header></return-response>
+      </when>
+      <when condition='@(((IResponse)context.Variables["identity-response"]).StatusCode != 200)'>
+        <return-response><set-status code="503" reason="Identity unavailable" /><set-header name="Cache-Control" exists-action="override"><value>no-store</value></set-header></return-response>
+      </when>
+    </choose>
+    <rate-limit-by-key calls="120" renewal-period="60" counter-key='@("r4t-${name}:" + ((IResponse)context.Variables["identity-response"]).Body.As&lt;JObject&gt;()["subject"].ToString())' />
+    <set-header name="X-R4T-Gateway-Key" exists-action="override"><value>{{parcel-demo-gateway}}</value></set-header>
+%{ else ~}
     <validate-jwt header-name="Authorization" require-scheme="Bearer" require-expiration-time="true" require-signed-tokens="true" failed-validation-httpcode="401" output-token-variable-name="caller-jwt">
       <openid-config url="https://login.microsoftonline.com/${tenant_id}/v2.0/.well-known/openid-configuration" />
       <audiences><audience>${audience}</audience></audiences>
@@ -29,6 +48,7 @@
       <value>@(context.Request.Headers.GetValueOrDefault("Authorization", ""))</value>
     </set-header>
     <authentication-managed-identity resource="api://${audience}" ignore-error="false" />
+%{ endif ~}
   </inbound>
   <backend><forward-request timeout="30" fail-on-error-status-code="false" /></backend>
   <outbound>

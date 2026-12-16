@@ -66,6 +66,7 @@ jobs:
           fabric-registry-backend-url: ${{ vars.FABRIC_REGISTRY_BACKEND_URL }}
           fabric-registry-publishable-key: ${{ vars.FABRIC_REGISTRY_PUBLISHABLE_KEY }}
           parcel-enabled: ${{ vars.PARCEL_ENABLED }}
+          parcel-password-auth: ${{ vars.PARCEL_PASSWORD_AUTH }}
           parcel-auth-audience: ${{ vars.PARCEL_AUTH_AUDIENCE }}
           parcel-portal-client-id: ${{ vars.PARCEL_PORTAL_CLIENT_ID }}
           parcel-delay-minutes: ${{ vars.PARCEL_DELAY_MINUTES }}
@@ -145,7 +146,7 @@ jobs:
       fail-fast: false
       matrix:
         # Applications par persona et tâches : src/<component>/Dockerfile.
-        component: [api, suivi, tour, terrain, operations, tracking, mobility, collector, simulator, migrator]
+        component: [api, suivi, tour, terrain, operations, tracking, mobility, identity, collector, simulator, migrator]
     env:
       # `|| '{}'` : pas d'erreur de modèle quand le job infra échoue sans sortie.
       COMPONENT: ${{ matrix.component }}
@@ -230,6 +231,7 @@ jobs:
           fabric-registry-backend-url: ${{ vars.FABRIC_REGISTRY_BACKEND_URL }}
           fabric-registry-publishable-key: ${{ vars.FABRIC_REGISTRY_PUBLISHABLE_KEY }}
           parcel-enabled: ${{ vars.PARCEL_ENABLED }}
+          parcel-password-auth: ${{ vars.PARCEL_PASSWORD_AUTH }}
           parcel-auth-audience: ${{ vars.PARCEL_AUTH_AUDIENCE }}
           parcel-portal-client-id: ${{ vars.PARCEL_PORTAL_CLIENT_ID }}
           parcel-delay-minutes: ${{ vars.PARCEL_DELAY_MINUTES }}

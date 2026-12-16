@@ -1,5 +1,5 @@
 locals {
-  parcel_apis = var.parcel_enabled && var.apim_enabled ? toset(["operations", "tracking", "mobility"]) : toset([])
+  parcel_apis = var.parcel_enabled && var.apim_enabled ? toset(keys(local.parcel_services)) : toset([])
 }
 
 resource "azurerm_api_management_api" "parcel" {
@@ -24,10 +24,13 @@ resource "azurerm_api_management_api_policy" "parcel" {
   api_name            = azurerm_api_management_api.parcel[each.key].name
   api_management_name = azurerm_api_management.gateway[0].name
   resource_group_name = local.resource_group_name
-  xml_content = templatefile("${path.module}/api/parcel-policy.xml.tftpl", {
-    tenant_id = var.tenant_id
-    audience  = var.parcel_auth_audience
-    name      = each.key
-    origins   = local.parcel_origins
+  xml_content = templatefile("${path.module}/api/${each.key == "identity" ? "identity" : "parcel"}-policy.xml.tftpl", {
+    tenant_id     = var.tenant_id
+    audience      = var.parcel_auth_audience
+    name          = each.key
+    origins       = local.parcel_origins
+    password_auth = local.password_auth_enabled
+    identity_url  = local.password_auth_enabled ? local.parcel_urls.identity : ""
   })
+  depends_on = [azurerm_api_management_named_value.parcel_gateway]
 }

@@ -92,6 +92,7 @@ variable "environments" {
     fabric_registry_backend_url     = optional(string, "")
     fabric_registry_publishable_key = optional(string, "")
     parcel_enabled                  = optional(bool, false)
+    parcel_password_auth            = optional(bool, false)
     parcel_auth_audience            = optional(string, "")
     parcel_portal_client_id         = optional(string, "")
     parcel_delay_minutes            = optional(number, 15)
@@ -107,6 +108,11 @@ variable "environments" {
   validation {
     condition     = alltrue([for name in keys(var.environments) : contains(["dev", "stg", "pro"], name)])
     error_message = "Environment names must be dev, stg or pro."
+  }
+
+  validation {
+    condition     = alltrue([for name, config in var.environments : !config.parcel_password_auth || name == "dev"])
+    error_message = "Temporary parcel password authentication is restricted to dev."
   }
 
   validation {

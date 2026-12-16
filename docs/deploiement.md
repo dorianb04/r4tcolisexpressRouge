@@ -72,7 +72,7 @@ flowchart LR
 
 ### 1. Prérequis
 
-- Terraform 1.8 ou plus récent (1.17.3 en CI), Azure CLI, `gh`.
+- Terraform 1.9 ou plus récent (1.17.3 en CI), Azure CLI, `gh`.
 - Connexion au tenant du hackathon, souscription fixée explicitement :
 
   ```bash
