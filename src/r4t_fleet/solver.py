@@ -785,6 +785,12 @@ class FleetSolver:
                 deferred.append(item)
             entry.update(p_on_time=round(p, 4) if p is not None else None,
                          expected_penalty_eur=round(pen, 2), eta=eta.isoformat())
+            first = 0 if item.vehicles else 1
+            entry["legs"] = [
+                {"kind": leg.kind, "corridor": leg.corridor,
+                 "wave": ctx.wave(first + index).date().isoformat()}
+                for index, leg in enumerate(item.legs)
+            ]
         parcels = [entries[key] for key in sorted(entries)]
         active = [m for m in missions if m["kind"] != "reserve"]
         km = sum(m["km"] for m in missions)
@@ -806,7 +812,7 @@ class FleetSolver:
             "vans_active": len(active),
             "vans_reserve": len(missions) - len(active),
         }
-        diff = self._diff(missions, previous, previous_sig, notes)
+        diff = self._diff(ctx, missions, previous, previous_sig, notes)
         return {
             "hypotheses": sorted(self.policy["hypotheses"]),
             "wave_start": ctx.waves[0].isoformat(),
@@ -836,7 +842,7 @@ class FleetSolver:
         return values
 
     @staticmethod
-    def _diff(missions, previous, previous_sig, notes):
+    def _diff(ctx, missions, previous, previous_sig, notes):
         diff = [{"vehicle_id": vehicle, "change": f"Véhicule {why} : mission retirée, en réserve."}
                 for vehicle, why in notes]
         if not previous:
@@ -845,11 +851,14 @@ class FleetSolver:
         for mission in missions:
             old = before.get(mission["vehicle_id"])
             if mission.get("locked"):
-                next_stop = next((s for s in mission["stops"]), None)
+                next_stop = next((s for s in mission["stops"]
+                                  if datetime.fromisoformat(s["eta"]) > ctx.as_of), None)
+                alert = ("Signalé indisponible par la matrice d'impact. "
+                         if ctx.vehicle_unavailable(mission["vehicle_id"]) else "")
                 diff.append({"vehicle_id": mission["vehicle_id"], "change": (
-                    "En route : mission maintenue ; une modification ne prendra effet qu'au "
-                    f"prochain arrêt ({next_stop['place'] if next_stop else 'dépôt'}) après "
-                    "validation du superviseur.")})
+                    f"{alert}En route : mission maintenue ; une modification ne prendra effet "
+                    f"qu'au prochain arrêt ({next_stop['place'] if next_stop else 'dépôt'}) "
+                    "après validation du superviseur.")})
                 continue
             parcels_now = {pid for s in mission["stops"] for pid in s["parcels_in"]}
             parcels_old = {pid for s in (old or {}).get("stops", []) for pid in s["parcels_in"]}

@@ -88,10 +88,12 @@ def summary(title: str, plan: dict) -> str:
             f"{mission['km']:>6.0f} km  {mission['fill_max_m3']:.2f} m³{extra}{flag}")
     lea = next((p for p in plan["parcels"] if p["parcel_id"] == LEA_ID), None)
     if lea:
+        route = " puis ".join(f"{leg['kind']} {leg['corridor']} le {leg['wave'][8:10]}/"
+                              f"{leg['wave'][5:7]}" for leg in lea.get("legs", []))
         lines.append(
-            f"Colis de Léa : {lea['status']} via {' → '.join(lea['path']) or '—'} ; arrivée "
-            f"estimée {lea['eta'][:10]} (attendu le {lea.get('expected_by')}, date limite "
-            f"{lea['deadline']}) ; P(à l'heure) {lea['p_on_time']}")
+            f"Colis de Léa : {lea['status']} via {' → '.join(lea['path']) or '—'} ; {route} ; "
+            f"arrivée estimée {lea['eta'][:10]} (attendu le {lea.get('expected_by')}, date "
+            f"limite {lea['deadline']}) ; P(à l'heure) {lea['p_on_time']}")
     top = sorted(plan["m3_value_by_corridor"].items(), key=lambda kv: (-kv[1], kv[0]))[:5]
     if top and top[0][1] > 0:
         lines.append("Valeur du m³ : " + " ; ".join(f"{c} {_euros(v)}" for c, v in top if v > 0))
