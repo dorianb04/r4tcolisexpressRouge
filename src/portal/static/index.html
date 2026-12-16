@@ -37,6 +37,24 @@
     <div class="heading workspace-heading"><div><p class="eyebrow" id="identity"></p><h1 id="workspace-title">Mes colis</h1></div>
       <button id="refresh" class="secondary">Actualiser</button></div>
     <div class="metrics" id="metrics"></div>
+    <details id="quality" hidden>
+      <summary>Qualité — écarts privés et efficacité (démonstration partielle)</summary>
+      <p class="help">Support / Tour avec habilitation explicite. Aucun pouvoir qualité légal. Obligations, conformité et assurance : à instruire. Aucune clôture de réclamation ni levée de blocage. Les critères et échéances sont déclarés par un humain.</p>
+      <details id="quality-new"><summary>Déclarer un nouvel écart</summary>
+      <form id="quality-create" class="quality-form">
+        <label>Colis autorisé (référence exacte)<input name="parcel_id" required maxlength="80"></label>
+        <label>Fait observé (sans accusation)<textarea name="finding" required maxlength="1000"></textarea></label>
+        <label>Périmètre certain et incertitudes<textarea name="scope" required maxlength="500"></textarea></label>
+        <label>Propriétaire nommé<input name="owner" required maxlength="120"></label>
+        <label>Prochaine action<input name="next_action" required maxlength="500"></label>
+        <label>Échéance déclarée (heure locale)<input name="due_at" type="datetime-local" required></label>
+        <p class="help">La source est l'instantané du colis relu et versionné par le serveur. Traitement et contrôle demandent ensuite une référence événement/preuve serveur du même colis.</p>
+        <button type="submit">Déclarer un écart privé</button>
+      </form></details>
+      <div id="quality-list"></div>
+      <div class="claim-controls"><button type="button" id="quality-previous">Page précédente</button><button type="button" id="quality-next">Page suivante</button></div>
+      <section id="quality-detail" tabindex="-1" aria-live="polite"></section>
+    </details>
     <details id="receipts" hidden>
       <summary>Réception dépôt — rapprochement borné des attendus et reçus</summary>
       <p class="help">Le manifeste fige des références, jamais une prise de garde. Réceptionnez les colis par les commandes habituelles. Aucun contrôle physique ni poids mesuré déduit. Les habilitations sont vérifiées par le serveur.</p>

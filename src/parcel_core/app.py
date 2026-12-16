@@ -85,6 +85,8 @@ def create_app(component, settings=None, engine=None):
                     else tables + [t for t in identity_tables if t is not Credential.__table__]
                 )
             for table in tables:
+                if table.name in {"r4t_quality_case", "r4t_quality_command"} and component != "operations":
+                    continue
                 if table.name in {"r4t_receipt_manifest", "r4t_receipt_command"} and component != "operations":
                     continue
                 if table.name == "r4t_claim_instruction" and component not in {"operations", "tracking"}:

@@ -5,6 +5,7 @@ let sessionGeneration = 0, detailRequest = 0, switching = false;
 let clientMap;
 let selectedClaim, claimRequest = 0;
 let selectedReceipt, receiptRequest = 0, receiptOffset = 0;
+let selectedQuality, qualityRequest = 0, qualityOffset = 0;
 let sessionController = new AbortController();
 const photoUrls = new Set();
 const profiles = [
@@ -52,6 +53,7 @@ function resetSession() {
   sessionGeneration++; detailRequest++;
   claimRequest++; selectedClaim = undefined;
   receiptRequest++; selectedReceipt = undefined; receiptOffset = 0;
+  qualityRequest++; selectedQuality = undefined; qualityOffset = 0;
   sessionController.abort(); sessionController = new AbortController();
   clearInterval(poll); clearPhotoUrls(); pendingProposals.clear();
   disposeClientMap();
@@ -66,6 +68,12 @@ function resetSession() {
   el("receipt-list").replaceChildren(); el("receipt-detail").replaceChildren();
   delete el("receipt-list").dataset.snapshot; delete el("receipt-detail").dataset.snapshot;
   el("receipt-create").reset(); delete el("receipt-create").dataset.eventId;
+  el("quality").hidden = true; el("quality").open = false;
+  el("quality-list").replaceChildren(); el("quality-detail").replaceChildren();
+  delete el("quality-list").dataset.snapshot; delete el("quality-detail").dataset.snapshot;
+  delete el("quality-detail").dataset.version;
+  el("quality-create").reset(); delete el("quality-create").dataset.eventId;
+  el("quality-new").open = false;
   if (map) map.dispose();
   truckMarkers.clear();
   map = undefined; mapReady = false; el("map").replaceChildren();
@@ -163,6 +171,7 @@ async function connected() {
   el("fleet-tab").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
   el("claims").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
   el("receipts").hidden = !identity.roles.some(r => ["Tour", "Workshop"].includes(r));
+  el("quality").hidden = !identity.roles.some(r => ["Tour", "Support"].includes(r));
   setView("parcels");
   if (poll) clearInterval(poll);
   await refresh();
@@ -203,9 +212,167 @@ async function refresh(preserveForm = false) {
   }
   if (selected) await detail(selected, preserveForm);
   if (identity.roles.some(r => ["Tour", "Support"].includes(r))) await refreshClaims(preserveForm);
+  if (identity.roles.some(r => ["Tour", "Support"].includes(r))) await refreshQuality(preserveForm);
   if (identity.roles.some(r => ["Tour", "Support"].includes(r))) await fleet();
   if (identity.roles.some(r => ["Tour", "Workshop"].includes(r))) await refreshReceipts();
 }
+const qualityStates = {
+  reported: "Signalé", investigating: "Cause à instruire", planned: "Action et critère décidés",
+  executed: "Action effectuée — efficacité non démontrée", verification_failed: "Contrôle échoué — réévaluation requise",
+  verified: "Efficacité déclarée réussie", closed: "Clos localement",
+};
+async function refreshQuality(preserveForm = false) {
+  const generation = sessionGeneration;
+  try {
+    const result = await request("operations", `/operations/quality/cases?limit=20&offset=${qualityOffset}`);
+    const list = el("quality-list"), snapshot = JSON.stringify(result);
+    if (list.dataset.snapshot !== snapshot) {
+      list.dataset.snapshot = snapshot;
+      list.replaceChildren(...result.items.map(item => button(
+        `${item.parcel_id} · ${qualityStates[item.status]} · ${item.owner} · ${item.next_action}`,
+        async () => { await qualityDetail(item.id); el("quality-detail").focus(); },
+      )));
+      if (!result.items.length) list.append(node("p", "Aucun écart visible sur cette page. Zéro habilitation = aucune visibilité."));
+    }
+    el("quality-previous").disabled = qualityOffset === 0;
+    el("quality-next").disabled = qualityOffset >= 10000 || result.items.length < 20;
+    if (selectedQuality) await qualityDetail(selectedQuality, preserveForm);
+  } catch (error) {
+    if (generation === sessionGeneration) {
+      qualityRequest++;
+      el("quality-list").replaceChildren(); delete el("quality-list").dataset.snapshot;
+      el("quality-detail").replaceChildren(); delete el("quality-detail").dataset.snapshot;
+      delete el("quality-detail").dataset.version; selectedQuality = undefined;
+    }
+    throw error;
+  }
+}
+async function qualityDetail(id, preserveForm = false) {
+  const revision = ++qualityRequest, target = el("quality-detail");
+  selectedQuality = id;
+  let item;
+  try { item = await request("operations", `/operations/quality/cases/${encodeURIComponent(id)}`); }
+  catch (error) {
+    if (revision === qualityRequest) {
+      target.replaceChildren(); delete target.dataset.snapshot; selectedQuality = undefined;
+      delete target.dataset.version;
+    }
+    throw error;
+  }
+  if (revision !== qualityRequest) return;
+  const snapshot = JSON.stringify(item);
+  if (target.dataset.snapshot === snapshot) return;
+  if (preserveForm && target.dataset.version === String(item.version) && target.contains(document.activeElement)) return;
+  target.dataset.snapshot = snapshot;
+  target.dataset.version = item.version;
+  target.replaceChildren(node("h3", `Écart ${item.id} · ${qualityStates[item.status]} · v${item.version}`),
+    node("p", item.finding), node("p", `Périmètre : ${item.scope}`),
+    node("p", `Propriétaire : ${item.owner} · échéance déclarée : ${date(item.due_at)}`),
+    node("p", `Prochaine action : ${item.next_action}`), node("p", item.limits, "help"),
+    node("p", "Séparation imposée en démo : le contrôleur doit être distinct de l'auteur de l'action. Clôture réservée à ce contrôleur."));
+  const facts = node("dl", undefined, "quality-facts");
+  for (const [label, value] of [
+    ["Source serveur", `${item.source.kind} : ${item.source.id}${item.source.version ? ` · v${item.source.version}` : ""}`],
+    ["Hypothèse de cause (à instruire)", item.cycle.hypothesis],
+    ["Action corrective décidée", item.cycle.corrective_action],
+    ["Critère d'efficacité prédéfini", item.cycle.criterion],
+    ["Auteur de l'action effectuée", item.cycle.executed_by],
+    ["Faits de traitement déclarés", item.cycle.execution_note],
+    ["Contrôleur distinct", item.cycle.verified_by],
+    ["Résultat du contrôle", ({ unknown: "Inconnu / non concluant", failed: "Échoué", passed: "Réussi — déclaration humaine sourcée" })[item.cycle.outcome]],
+    ["Faits de contrôle déclarés", item.cycle.verification_note],
+    ["Motif de réouverture / récurrence", item.cycle.reason],
+  ]) if (value) facts.append(node("dt", label), node("dd", value));
+  target.append(facts);
+  const sourceDetails = node("details");
+  sourceDetails.append(node("summary", "Références serveur et instantanés audités"),
+    node("pre", JSON.stringify({ source: item.source, cycle: item.cycle }, null, 2)));
+  target.append(sourceDetails);
+  const form = node("form"); form.className = "quality-form";
+  function field(title, name, multiline = false) {
+    const label = node("label", title), input = node(multiline ? "textarea" : "input");
+    input.name = name; input.required = true; input.maxLength = name === "next_action" ? 500 : 1000;
+    label.append(input); form.append(label); return input;
+  }
+  const actionLabel = node("label", "Étape humaine"), action = node("select"); action.name = "action";
+  for (const [value, title] of [
+    ["investigate", "Instruire une hypothèse (pas une accusation)"], ["plan", "Définir action et critère AVANT exécution"],
+    ["execute", "Enregistrer l'action effectuée"], ["verify", "Contrôler l'efficacité distinctement"],
+    ["close", "Clôturer localement (contrôle réussi requis)"], ["reopen", "Rouvrir / récurrence / réévaluer"],
+  ]) { const option = node("option", title); option.value = value; action.append(option); }
+  action.value = { reported: "investigate", investigating: item.cycle.hypothesis ? "plan" : "investigate", planned: "execute", executed: "verify",
+    verification_failed: "reopen", verified: "close", closed: "reopen" }[item.status];
+  actionLabel.append(action); form.append(actionLabel);
+  field("Faits / motif de cette décision", "note", true);
+  field("Prochaine action explicite (y compris après clôture)", "next_action");
+  const hypothesis = field("Hypothèse de cause à instruire", "hypothesis", true);
+  const corrective = field("Action corrective décidée", "corrective_action", true);
+  const criterion = field("Critère d'efficacité prédéfini et observable", "criterion", true);
+  const evidenceLabel = node("label", "Événement / preuve serveur du même colis (support de la déclaration humaine)");
+  const evidence = node("select"); evidence.name = "evidence"; evidence.required = true;
+  const empty = node("option", "Choisir une référence serveur"); empty.value = ""; evidence.append(empty);
+  for (const ref of item.available_evidence) {
+    const option = node("option", `${ref.kind} · ${ref.id} · ${ref.action || ref.purpose}`);
+    option.value = JSON.stringify({ kind: ref.kind, id: ref.id }); evidence.append(option);
+  }
+  evidenceLabel.append(evidence); form.append(evidenceLabel);
+  const outcomeLabel = node("label", "Résultat du contrôle selon le critère prédéfini"), outcome = node("select");
+  outcome.name = "outcome";
+  for (const [value, title] of [["unknown", "Inconnu / non concluant"], ["failed", "Échoué"], ["passed", "Réussi (déclaration humaine sourcée)"]]) {
+    const option = node("option", title); option.value = value; outcome.append(option);
+  }
+  outcomeLabel.append(outcome); form.append(outcomeLabel);
+  function fieldsForAction() {
+    for (const [input, enabled] of [[hypothesis, action.value === "investigate"],
+      [corrective, action.value === "plan"], [criterion, action.value === "plan"],
+      [evidence, ["execute", "verify"].includes(action.value)], [outcome, action.value === "verify"]]) {
+      input.disabled = !enabled; input.closest("label").hidden = !enabled;
+    }
+  }
+  action.onchange = fieldsForAction; fieldsForAction();
+  const submit = node("button", "Enregistrer l'étape"); submit.type = "submit"; form.append(submit);
+  form.oninput = () => { delete form.dataset.eventId; };
+  form.onsubmit = event => {
+    event.preventDefault();
+    act(async () => {
+      submit.disabled = true;
+      try {
+        form.dataset.eventId ||= crypto.randomUUID();
+        const values = Object.fromEntries(new FormData(form));
+        if (values.evidence) values.evidence = JSON.parse(values.evidence);
+        await request("operations", `/operations/quality/cases/${encodeURIComponent(id)}/commands`, {
+          ...values, event_id: form.dataset.eventId, expected_version: item.version,
+        });
+        await refreshQuality();
+      } finally { submit.disabled = false; }
+    });
+  };
+  target.append(form);
+  const history = node("details"); history.append(node("summary", "Historique auditable (cycles antérieurs conservés)"));
+  for (const entry of item.history) history.append(node("pre", JSON.stringify(entry, null, 2)));
+  target.append(history);
+}
+el("quality-create").oninput = () => { delete el("quality-create").dataset.eventId; };
+el("quality-create").onsubmit = event => {
+  event.preventDefault(); const form = event.currentTarget;
+  act(async () => {
+    const submit = form.querySelector("button"); submit.disabled = true;
+    try {
+      form.dataset.eventId ||= crypto.randomUUID();
+      const values = Object.fromEntries(new FormData(form));
+      const result = await request("operations", "/operations/quality/cases", {
+        ...values, due_at: new Date(values.due_at).toISOString(),
+        source: { kind: "parcel", id: values.parcel_id }, expected_version: 0, event_id: form.dataset.eventId,
+      });
+      form.reset(); delete form.dataset.eventId;
+      el("quality-new").open = false;
+      selectedQuality = result.id; qualityOffset = 0; await refreshQuality();
+      el("quality-detail").focus();
+    } finally { submit.disabled = false; }
+  });
+};
+el("quality-previous").onclick = () => act(async () => { qualityOffset = Math.max(0, qualityOffset - 20); await refreshQuality(); });
+el("quality-next").onclick = () => act(async () => { qualityOffset = Math.min(10000, qualityOffset + 20); await refreshQuality(); });
 async function refreshReceipts() {
   const result = await request("operations", `/operations/receipts/manifests?limit=20&offset=${receiptOffset}`);
   const list = el("receipt-list"), snapshot = JSON.stringify(result);
