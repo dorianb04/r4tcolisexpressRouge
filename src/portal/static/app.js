@@ -937,10 +937,9 @@ function actions(target, parcel) {
   const photo = photoPicker(inspection ? inspectionPanel : form, async selectedPhoto => {
     if (!inspection) return;
     const sequence = ++assessmentSequence;
-    assessment = undefined; send.disabled = true; comment.value = "";
+    assessment = undefined; send.disabled = true; comment.textContent = ""; comment.hidden = true;
     if (!selectedPhoto) { analysisStatus.textContent = "Choisissez une photo à analyser."; return; }
     analysisStatus.textContent = "Analyse IA en cours… aucun contrôle n'est encore validé.";
-    comment.disabled = true;
     try {
       const upload = new FormData(); upload.append("file", selectedPhoto.file);
       const proof = await request("operations", `/operations/parcels/${encodeURIComponent(parcel.id)}/proofs?purpose=inspect`, upload);
@@ -951,17 +950,17 @@ function actions(target, parcel) {
       analysisStatus.textContent = result.condition
         ? `Suggestion IA : ${result.condition}. Vérifiez la photo et le commentaire avant d'envoyer.`
         : result.comment;
-      comment.value = result.comment; send.disabled = !result.condition || !!form.dataset.stale;
+      comment.textContent = result.comment; comment.hidden = false;
+      send.disabled = !result.condition || !!form.dataset.stale;
     } catch (error) {
       if (sequence === assessmentSequence && form.isConnected && error.name !== "AbortError")
         analysisStatus.textContent = `${error.message}. Choisissez une photo pour relancer l'analyse.`;
       throw error;
-    } finally { if (sequence === assessmentSequence) comment.disabled = false; }
+    }
   });
   if (inspection) {
-    const label = node("label", "Commentaire du contrôle"), field = node("textarea");
-    field.maxLength = 500; field.rows = 3; field.placeholder = "Précisez votre constat si nécessaire.";
-    comment = field; label.append(field); inspectionPanel.append(analysisStatus, label);
+    comment = node("p", undefined, "inspection-comment"); comment.hidden = true;
+    inspectionPanel.append(analysisStatus, comment);
     send = button("Envoyer", async () => {
       if (!assessment?.condition) throw new Error("Une analyse exploitable est requise.");
       await command("inspect", assessment.condition);
@@ -989,7 +988,7 @@ function actions(target, parcel) {
       occurred_at: new Date().toISOString(), destination: destination.value, truck: destination.value,
       tour: tour.value, condition, proof_id: proof?.id || null,
       ...(action === "inspect" ? { assessment_id: assessment.id } : {}),
-      note: action === "inspect" ? comment.value.trim() : action === "fail" ? "Absent" : [
+      note: action === "inspect" ? assessment.comment : action === "fail" ? "Absent" : [
         condition === "Anomalie" ? "Emballage endommagé — contrôle atelier" : "",
         selectedPhoto?.synthetic ? `Visuel synthétique de démonstration : ${selectedPhoto.label}` : "",
       ].filter(Boolean).join(" · "),

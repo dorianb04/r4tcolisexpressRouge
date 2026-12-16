@@ -252,10 +252,12 @@ def test_stale_gps_does_not_open_an_inquiry_but_actual_late_delivery_does(demo):
 def test_real_vision_contract_is_bound_to_private_photo_and_human_confirmation(
     demo, observation, condition,
 ):
-    from r4t_ai.damage_pilot import Observation
+    from r4t_ai.damage_pilot import Observation, VisionAssessment
 
+    model_comment = "Le modèle décrit les faces visibles de cette photo, sans déduire le contenu."
     demo.client.app.state.vision = SimpleNamespace(
-        assess=MagicMock(return_value=Observation(observation)), deployment="llm",
+        assess=MagicMock(return_value=VisionAssessment(Observation(observation), model_comment)),
+        deployment="llm",
     )
     assert demo.command("receive").status_code == 200
     proof = demo.proof(purpose="inspect", actor="atelier")
@@ -266,6 +268,7 @@ def test_real_vision_contract_is_bound_to_private_photo_and_human_confirmation(
     assert response.status_code == 200, response.text
     assessment = response.json()
     assert assessment["condition"] == condition and assessment["advisory_only"]
+    assert assessment["comment"] == model_comment
     assert demo.detail()["condition"] == "Non contrôlé"
     assert demo.post(path, actor="atelier").json() == assessment
     demo.client.app.state.vision.assess.assert_called_once()

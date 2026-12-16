@@ -1,4 +1,4 @@
-"""Dev-only operator path: synthetic evidence, advisory vision, human review."""
+"""Image-grounded observations and commentary; dev-only pilot with human review."""
 
 import base64
 import hashlib
@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+from dataclasses import dataclass
 from enum import StrEnum
 from urllib.parse import urlparse
 
@@ -20,7 +21,7 @@ from .settings import COGNITIVE_SCOPE, Settings
 from .transport import AzureTransport, default_credential
 
 LOGGER = logging.getLogger(__name__)
-PROMPT_VERSION = "parcel-packaging-v1"
+PROMPT_VERSION = "parcel-packaging-v2"
 
 
 class Observation(StrEnum):
@@ -33,6 +34,12 @@ class Observation(StrEnum):
 
 class VisionUnavailable(RuntimeError):
     pass
+
+
+@dataclass(frozen=True)
+class VisionAssessment:
+    observation: Observation
+    comment: str
 
 
 def account_url(value: str, suffix: str) -> str:
@@ -56,11 +63,14 @@ class DamageVision:
             raise ValueError("Invalid Foundry deployment name.")
         self.deployment = deployment
 
-    def assess(self, image: bytes) -> Observation:
+    def assess(self, image: bytes) -> VisionAssessment:
         schema = {
             "type": "object",
-            "properties": {"observation": {"type": "string", "enum": list(Observation)}},
-            "required": ["observation"],
+            "properties": {
+                "observation": {"type": "string", "enum": list(Observation)},
+                "comment": {"type": "string"},
+            },
+            "required": ["observation", "comment"],
             "additionalProperties": False,
         }
         try:
@@ -69,7 +79,7 @@ class DamageVision:
                 json={
                     "model": self.deployment,
                     "store": False,
-                    "max_output_tokens": 512,
+                    "max_output_tokens": 2048,
                     "reasoning": {"effort": "low"},
                     "instructions": (
                         "Inspect only the exterior of the cardboard box, never its contents. "
@@ -78,10 +88,17 @@ class DamageVision:
                         "torn for a visible rip in the cardboard; unusable when clarity or framing "
                         "prevents inspection; none_visible only if the visible exterior shows "
                         "neither defect; otherwise uncertain. Do not assign fault or authorize "
-                        "any operational action."
+                        "any operational action. Write comment in French, in one or two short "
+                        "sentences (500 characters maximum), explaining the specific visible "
+                        "evidence for your observation and any uncertainty. Generate the comment "
+                        "from the image, not a generic category description. Do not infer hidden "
+                        "damage, contents, weight or dimensions. Do not transcribe addresses or "
+                        "other personal data on labels. For unusable or uncertain images, explain "
+                        "the limitation and request a clearer photo or human examination. "
+                        "Never claim the whole parcel or its contents are certified compliant."
                     ),
                     "input": [{"role": "user", "content": [{
-                        "type": "input_image", "detail": "low",
+                        "type": "input_image", "detail": "high",
                         "image_url": "data:image/jpeg;base64," +
                         base64.b64encode(image).decode("ascii"),
                     }]}],
@@ -100,9 +117,12 @@ class DamageVision:
             if len(content) != 1 or content[0]["type"] != "output_text":
                 raise ValueError("Missing or refused structured result.")
             result = json.loads(content[0]["text"])
-            if not isinstance(result, dict) or set(result) != {"observation"}:
+            if not isinstance(result, dict) or set(result) != {"observation", "comment"}:
                 raise ValueError("Invalid structured result.")
-            return Observation(result["observation"])
+            comment = result["comment"]
+            if not isinstance(comment, str) or not 1 <= len(comment.strip()) <= 500:
+                raise ValueError("Missing or invalid image commentary.")
+            return VisionAssessment(Observation(result["observation"]), comment.strip())
         except (AzureError, RequestException, KeyError, TypeError, ValueError, RuntimeError) as exc:
             raise VisionUnavailable("Foundry did not return a usable observation.") from exc
 
@@ -200,7 +220,7 @@ def assess_parcel(sql, proofs, vision, *, case_id, parcel_id, fixture):
     if result is None:
         proofs.put(case_id, image)
         try:
-            result = vision.assess(image).value
+            result = vision.assess(image).observation.value
         except VisionUnavailable as exc:
             LOGGER.warning("Avarie Foundry indisponible : %s", type(exc.__cause__).__name__)
             result = "unavailable"
@@ -243,8 +263,11 @@ def execute_damage(args):
         os.environ["R4T_DAMAGE_FOUNDRY_DEPLOYMENT"],
     )
     if args.command == "damage-preview":
-        result = vision.assess(fixture_image(args.fixture)).value
-        return {"suggestion": result, "advisory_only": True, "synthetic": True}
+        result = vision.assess(fixture_image(args.fixture))
+        return {
+            "suggestion": result.observation.value, "comment": result.comment,
+            "advisory_only": True, "synthetic": True,
+        }
     sql = PilotSql(os.environ["R4T_DAMAGE_SQL_SERVER"], os.environ["R4T_DAMAGE_SQL_DATABASE"])
     proofs = PilotProofs(os.environ["R4T_DAMAGE_BLOB_ENDPOINT"], credential)
     return assess_parcel(
