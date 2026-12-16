@@ -9,6 +9,8 @@ nom de fichier, numéro de colis ou état préexistant. Le modèle renvoie une o
 une distribution de scores, pas un commentaire libre. L'interface affiche un libellé
 fixe et le score ; le responsable vérifie la photo puis utilise **Envoyer**.
 Aucun modèle génératif n'est appelé pour ce contrôle.
+Les anciennes analyses LLM restent dans l'historique mais ne peuvent pas confirmer
+un nouveau contrôle ; une nouvelle analyse Decision est enregistrée séparément.
 
 Une photo incertaine ou inexploitable, ou un score inférieur au seuil `human_validates`
 de la [politique locale versionnée](../src/r4t_ai/policy-v1.json), ne permet pas de confirmer

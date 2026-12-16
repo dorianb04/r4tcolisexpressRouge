@@ -946,6 +946,8 @@ function actions(target, parcel) {
       if (sequence !== assessmentSequence || !form.isConnected) return;
       const result = await request("operations", `/operations/parcels/${encodeURIComponent(parcel.id)}/proofs/${proof.id}/assessment`, {});
       if (sequence !== assessmentSequence || !form.isConnected) return;
+      if (result?.model_version !== "microsoft-decision-1.1" || !Number.isFinite(result.confidence))
+        throw new Error("Analyse Decision-1.1 requise ; choisissez à nouveau la photo.");
       assessment = result;
       analysisStatus.textContent = result.condition
         ? `État proposé : ${result.condition} · score du modèle ${Math.round(result.confidence * 100)} %. Vérifiez la photo avant d'envoyer.`
