@@ -84,7 +84,92 @@ Pour **novembre 2026 : 8,49 % de colis livrés hors SLA**.
 
 Périmètre : colis livrés en novembre, selon la date de passage à **« Livre »**. Le délai SLA reste mesuré du **premier « EnTransit » au premier « EnLivraison »**, selon vos hypothèses.
 
-## 5. Coût de l’infrastructure
+## 5. Analyse du processus métier
+
+### Etats et transitions des colis
+
+Ensemble des donnees disponibles : **10 474 transitions** et **4 302 colis**.
+Les compteurs sous les cases indiquent les etats dans l'export du **14 decembre 2026**,
+pas une situation en direct. Les nombres sur les fleches comptent les changements
+d'etat sur tout l'historique, repetitions comprises, dans l'ordre d'enregistrement.
+Les transitions non empruntees sont masquees.
+
+L'epaisseur varie lineairement avec le volume, avec un minimum lisible :
+`epaisseur = 0,8 + 7,2 × nombre / 3444` pixels.
+
+```mermaid
+%%{init: {"flowchart": {"rankSpacing": 8, "nodeSpacing": 20, "padding": 5}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart LR
+    subgraph SE[" "]
+        direction TB
+        E["Enregistre"] ~~~ EC["472 colis"]
+    end
+    subgraph ST[" "]
+        direction TB
+        T["EnTransit"] ~~~ TC["767 colis"]
+    end
+    subgraph SD[" "]
+        direction TB
+        D["EnLivraison"] ~~~ DC["151 colis"]
+    end
+    subgraph SL[" "]
+        direction TB
+        L["Livre"] ~~~ LC["2 002 colis"]
+    end
+    subgraph SA[" "]
+        direction TB
+        A["Annule"] ~~~ AC["343 colis"]
+    end
+    subgraph SR[" "]
+        direction TB
+        R["Retourne"] ~~~ RC["284 colis"]
+    end
+    subgraph SP[" "]
+        direction TB
+        P["Perdu"] ~~~ PC["283 colis"]
+    end
+
+    SE -->|"3 444"| ST
+    ST -->|"3 277"| SD
+    SD -->|"2 003"| SL
+    SD -->|"840"| ST
+    SE -->|"343"| SA
+    SE -->|"43"| SP
+    SD -->|"283"| SR
+    ST -->|"240"| SP
+    SL -->|"1 *"| SR
+
+    linkStyle 7 stroke:#2563eb,stroke-width:8px
+    linkStyle 8 stroke:#2563eb,stroke-width:7.65px
+    linkStyle 9 stroke:#15803d,stroke-width:4.99px
+    linkStyle 10 stroke:#d97706,stroke-width:2.56px
+    linkStyle 11 stroke:#dc2626,stroke-width:1.52px
+    linkStyle 12 stroke:#dc2626,stroke-width:0.89px
+    linkStyle 13 stroke:#d97706,stroke-width:1.39px
+    linkStyle 14 stroke:#dc2626,stroke-width:1.30px
+    linkStyle 15 stroke:#d97706,stroke-width:0.80px
+
+    classDef counter fill:transparent,stroke:transparent,font-size:12px
+    class EC,TC,DC,LC,AC,RC,PC counter
+    style SE fill:transparent,stroke:transparent
+    style ST fill:transparent,stroke:transparent
+    style SD fill:transparent,stroke:transparent
+    style SL fill:transparent,stroke:transparent
+    style SA fill:transparent,stroke:transparent
+    style SR fill:transparent,stroke:transparent
+    style SP fill:transparent,stroke:transparent
+```
+
+\* Un retour est date du 27 novembre pour un colis enregistre le 10 decembre.
+Ce changement est conserve dans cette vue globale selon l'ordre d'enregistrement,
+malgre sa date incoherente. Il explique les 2 003 passages vers `Livre`,
+contre 2 002 colis dans cet etat dans la photographie disponible.
+
+Source : `r4tHackathonDataBootstrap_v2.6.zip`,
+`r4tcolisexpressDB20261214.bacpac` : `dbo.Colis` pour les etats courants
+et `dbo.HistoriqueColis` pour les transitions.
+
+## 6. Coût de l’infrastructure
 
 ### Estimation mensuelle — R4T Colis Express
 
