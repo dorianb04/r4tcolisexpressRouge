@@ -14,9 +14,11 @@ from r4t_ai.impact import (
     assess_incident_impact,
     build_impact_questions,
 )
-from r4t_ai.settings import FOUNDRY_SCOPE, Settings
+from r4t_ai.settings import COGNITIVE_SCOPE, Settings
 
 ROOT = Path(__file__).resolve().parents[2]
+LIVE = json.loads((Path(__file__).parent / "fixtures" / "decision-1.1-live-response.json")
+                  .read_text(encoding="utf-8"))
 TEXT = "Neige : PL interdits sur l'A7 entre Montélimar et Valence dès 14h, levée possible ce soir."
 CORRIDORS = [
     {"corridor": "Lyon>Marseille", "description": "A7 par Vienne, Valence et Montélimar"},
@@ -80,7 +82,7 @@ def test_one_request_asks_every_corridor_and_only_concerned_vehicles():
     assess(client)
     assert len(client.calls) == 1
     method, url, scope, body = client.calls[0]
-    assert (method, scope, body["model"]) == ("POST", FOUNDRY_SCOPE, "decision")
+    assert (method, scope, body["model"]) == ("POST", COGNITIVE_SCOPE, "decision")
     assert url.endswith("/providers/microsoft/v1/systemone")
     questions = body["questions"]
     assert set(questions) == {
@@ -265,31 +267,72 @@ def test_whole_network_fits_one_request_and_inputs_are_validated():
                                                                          Settings("", "", "")))
 
 
-def test_demo_replays_hand_made_answers_as_simulated_and_beats_keywords():
+def test_real_live_response_shape_is_parsed_without_the_uncalibrated_confidence():
+    client = FakeImpactClient()
+    client.request = lambda *args, **kwargs: copy.deepcopy(LIVE["response"])
+    service = DecisionService(client, Settings("https://example.services.ai.azure.com/", "", ""))
+    result, answers = service._evaluate(
+        LIVE["request"]["state"], LIVE["request"]["questions"], "TEST", allow_refusals=True
+    )
+    assert answers["lm_affected"]["probability"] == pytest.approx(0.95664, abs=1e-5)
+    severity = answers["severity"]
+    assert severity["score"] == pytest.approx(1.98850, abs=1e-5)
+    assert severity["confidence"] == pytest.approx(0.81483, abs=1e-5)  # not the API's 0.753
+    assert severity["probabilities"][2] == max(severity["probabilities"])
+    assert answers["type"]["choice"] == "weather"
+    assert answers["type"]["confidence"] == pytest.approx(0.67762, abs=1e-5)  # not 0.516
+    assert result["route"] == "human_validates"
+
+
+def test_score_legend_that_disagrees_with_the_requested_levels_is_rejected():
+    def mutate(response):
+        response["answers"]["severity"]["legend"] = {"0": "bloquante", "1": "forte",
+                                                     "2": "moyenne", "3": "faible"}
+
+    assert assess(FakeImpactClient(mutate=mutate))["error"]["code"] == "decision_response_invalid"
+
+
+def test_demo_replays_recorded_live_answers_as_simulated_and_beats_keywords():
     demo = runpy.run_path(str(ROOT / "tools" / "impact_demo.py"), run_name="impact_demo")
     matrices = {m["incident_id"]: m for m in demo["run"](out=lambda _: None)}
     assert len(matrices) == len(demo["CASES"]) == 4
     assert all(m["simulated"] is True and m["schema"] == SCHEMA for m in matrices.values())
-    snow, driver, negated = (matrices[f"INC-DEMO-010{i}"] for i in (1, 2, 3))
     cases = {case["id"]: case for case in demo["CASES"]}
-    assert demo["naive_baseline"](cases["neige-a7"]["text"])["corridors"] == []
-    assert next(c for c in snow["corridors"] if c["corridor"] == "Lyon>Marseille")[
-        "p_affected"] > 0.85
+
+    def p(matrix, corridor):
+        return next(c for c in matrix["corridors"] if c["corridor"] == corridor)["p_affected"]
+
+    def naive(case_id):
+        return demo["naive_baseline"](cases[case_id]["text"], demo["_network"](cases[case_id])[0])
+
+    snow, driver, negated, lyon = (matrices[cases[name]["incident_id"]] for name in cases)
+    # No depot is named, yet the model places the A7 ban on both Rhône valley corridors.
+    assert naive("neige-a7")["corridors"] == []
+    assert p(snow, "Lyon>Marseille") > 0.6 and p(snow, "Marseille>Lyon") > 0.6
+    # Two facts in one message: the keywords see only a road jam, the model also sees the van.
+    assert naive("vienne-hayon")["type"] == "road" and not naive("vienne-hayon")["blocked"]
     van = next(v for v in driver["vehicles"] if v["vehicle_id"] == "GA-007-AA")
-    assert 0.15 < van["p_unavailable"] and driver["incident"]["type"]["p"]["vehicle"] > 0.3
-    assert "Paris>Lyon" in demo["naive_baseline"](cases["a10-negation"]["text"])["corridors"]
-    assert next(c for c in negated["corridors"] if c["corridor"] == "Paris>Lyon")[
-        "p_affected"] < 0.15
+    assert van["p_unavailable"] > 0.85
+    # Negation: "plus coupée" stays "blocked" for keywords on every Paris corridor.
+    assert naive("a10-negation")["blocked"] and "Paris>Lyon" in naive("a10-negation")["corridors"]
+    assert p(negated, "Paris>Lyon") < 0.15
+    # Marseille is named but explicitly unrelated.
+    assert "Marseille>Marseille" in naive("neige-lyon")["corridors"]
+    assert p(lyon, "Marseille>Marseille") < 0.15
 
 
-def test_palantir_demo_file_matches_the_engine_and_has_a_what_if_question():
+def test_palantir_demo_file_is_the_real_answer_and_keeps_a_what_if_question():
     demo = runpy.run_path(str(ROOT / "tools" / "impact_demo.py"), run_name="impact_demo")
     [matrix] = demo["run"](case_ids=["neige-lyon"], out=lambda _: None)
+    fixture = json.loads((ROOT / "docs/demo/impact/neige-lyon.json").read_text("utf-8"))
     recorded = json.loads((ROOT / "docs/demo/palantir/impact-neige-lyon.json").read_text("utf-8"))
+    assert fixture["origin"].startswith("live") and recorded["simulated"] is False
     assert recorded.pop("text") == demo["CASES"][3]["text"]
-    assert recorded == json.loads(json.dumps(matrix))
-    tours = next(c for c in recorded["corridors"] if c["corridor"] == "Tours>Lyon")
-    assert 0.60 <= tours["p_affected"] < 0.85
-    assert any(q["variable"] == "corridors[Tours>Lyon].p_affected"
-               for q in recorded["questions_for_humans"])
-    assert min(c["p_affected"] for c in recorded["corridors"]) < 0.05
+    assert {**recorded, "simulated": True} == json.loads(json.dumps(matrix))
+    corridors = {c["corridor"]: c for c in recorded["corridors"]}
+    assert {"Tours>Lyon", "Tours>Issy-les-Moulineaux", "Tours>Paris", "Tours>Tours",
+            "Paris>Paris", "Bourges>Lyon", "Paris>Lyon", "Lyon>Lyon"} <= set(corridors)
+    assert corridors["Tours>Paris"]["p_affected"] < 0.15
+    uncertain = [name for name, c in corridors.items() if 0.60 <= c["p_affected"] < 0.85]
+    assert uncertain and any(q["variable"] == f"corridors[{uncertain[0]}].p_affected"
+                             for q in recorded["questions_for_humans"])

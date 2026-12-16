@@ -1,206 +1,290 @@
 {
  "case": "neige-a7",
- "origin": "hand-made: plausible answers written by the team, NOT a model output. Live Microsoft-Decision-1.1 call refused on 2026-12-16 (HTTP 401 PermissionDenied, missing data action Microsoft.CognitiveServices/accounts/AIServices/providers/action).",
+ "origin": "live Microsoft-Decision-1.1 response",
+ "recorded_at": "2026-12-16T11:13:23Z",
+ "latency_ms": 852,
  "question_version": "impact-questions.v1",
- "response_shape": "documented shape, unverified live: noul {type, noul}; score {type, score, probabilities[level index]}; choice {type, choice, probabilities{label}}",
  "response": {
   "model": "microsoft-decision-1.1",
   "answers": {
-   "type": {
-    "type": "choice",
-    "choice": "weather",
-    "probabilities": {
-     "road": 0.33,
-     "weather": 0.62,
-     "vehicle": 0.01,
-     "warehouse": 0.01,
-     "other": 0.03
-    }
+   "brg_lyo_affected": {
+    "type": "noul",
+    "noul": 0.2278650399478548
    },
-   "severity": {
+   "brg_lyo_delay": {
     "type": "score",
-    "score": 2.23,
-    "probabilities": [
-     0.02,
-     0.13,
-     0.45,
-     0.4
-    ]
+    "score": 0.9175457225895537,
+    "confidence": 0.41858215464819626,
+    "legend": {
+     "0": "aucun: no extra delay on this corridor",
+     "1": "moins_30: extra delay under 30 minutes",
+     "2": "30_120: extra delay between 30 minutes and 2 hours",
+     "3": "plus_120: extra delay over 2 hours, or the corridor is impassable"
+    },
+    "probabilities": {
+     "0": 0.5639366159861472,
+     "1": 0.11641374915267452,
+     "2": 0.1578169311466557,
+     "3": 0.1618327037145226
+    }
    },
    "duration": {
     "type": "choice",
-    "choice": "2h_6h",
+    "choice": "inconnue",
+    "confidence": 0.48750018049515126,
     "probabilities": {
-     "moins_2h": 0.04,
-     "2h_6h": 0.41,
-     "plus_6h": 0.3,
-     "inconnue": 0.25
+     "2h_6h": 0.24253554752362397,
+     "inconnue": 0.6156251353713634,
+     "moins_2h": 0.012627338285043413,
+     "plus_6h": 0.12921197881996913
+    }
+   },
+   "isy_par_affected": {
+    "type": "noul",
+    "noul": 0.0008235933014596441
+   },
+   "isy_par_delay": {
+    "type": "score",
+    "score": 0.3979886218982355,
+    "confidence": 0.7302400508673158,
+    "legend": {
+     "0": "aucun: no extra delay on this corridor",
+     "1": "moins_30: extra delay under 30 minutes",
+     "2": "30_120: extra delay between 30 minutes and 2 hours",
+     "3": "plus_120: extra delay over 2 hours, or the corridor is impassable"
+    },
+    "probabilities": {
+     "0": 0.7976800381504868,
+     "1": 0.07659338332533956,
+     "2": 0.055784496999625,
+     "3": 0.06994208152454863
     }
    },
    "lyo_mrs_affected": {
     "type": "noul",
-    "noul": 0.93
+    "noul": 0.7657817504477884
    },
    "lyo_mrs_delay": {
     "type": "score",
-    "score": 2.4,
-    "probabilities": [
-     0.02,
-     0.08,
-     0.38,
-     0.52
-    ]
-   },
-   "mrs_lyo_affected": {
-    "type": "noul",
-    "noul": 0.88
-   },
-   "mrs_lyo_delay": {
-    "type": "score",
-    "score": 2.31,
-    "probabilities": [
-     0.03,
-     0.1,
-     0.4,
-     0.47
-    ]
-   },
-   "par_lyo_affected": {
-    "type": "noul",
-    "noul": 0.07
-   },
-   "par_lyo_delay": {
-    "type": "score",
-    "score": 0.095,
-    "probabilities": [
-     0.93,
-     0.05,
-     0.015,
-     0.005
-    ]
+    "score": 2.3083078359118936,
+    "confidence": 0.36023216448467776,
+    "legend": {
+     "0": "aucun: no extra delay on this corridor",
+     "1": "moins_30: extra delay under 30 minutes",
+     "2": "30_120: extra delay between 30 minutes and 2 hours",
+     "3": "plus_120: extra delay over 2 hours, or the corridor is impassable"
+    },
+    "probabilities": {
+     "0": 0.028837566895294726,
+     "1": 0.04250267001935706,
+     "2": 0.5201741233635083,
+     "3": 0.40848563972183993
+    }
    },
    "lyo_par_affected": {
     "type": "noul",
-    "noul": 0.06
+    "noul": 0.013981049756763227
    },
    "lyo_par_delay": {
     "type": "score",
-    "score": 0.095,
-    "probabilities": [
-     0.93,
-     0.05,
-     0.015,
-     0.005
-    ]
+    "score": 0.4038585032766337,
+    "confidence": 0.7371338528949652,
+    "legend": {
+     "0": "aucun: no extra delay on this corridor",
+     "1": "moins_30: extra delay under 30 minutes",
+     "2": "30_120: extra delay between 30 minutes and 2 hours",
+     "3": "plus_120: extra delay over 2 hours, or the corridor is impassable"
+    },
+    "probabilities": {
+     "0": 0.8028503896712239,
+     "1": 0.061073528489070446,
+     "2": 0.06544327073155357,
+     "3": 0.07063281110815205
+    }
    },
-   "par_trs_affected": {
+   "mrs_lyo_affected": {
     "type": "noul",
-    "noul": 0.02
+    "noul": 0.883481610585049
    },
-   "par_trs_delay": {
+   "mrs_lyo_delay": {
     "type": "score",
-    "score": 0.042,
-    "probabilities": [
-     0.97,
-     0.02,
-     0.008,
-     0.002
-    ]
-   },
-   "trs_par_affected": {
-    "type": "noul",
-    "noul": 0.02
-   },
-   "trs_par_delay": {
-    "type": "score",
-    "score": 0.042,
-    "probabilities": [
-     0.97,
-     0.02,
-     0.008,
-     0.002
-    ]
+    "score": 2.1771136193128604,
+    "confidence": 0.33216973074902656,
+    "legend": {
+     "0": "aucun: no extra delay on this corridor",
+     "1": "moins_30: extra delay under 30 minutes",
+     "2": "30_120: extra delay between 30 minutes and 2 hours",
+     "3": "plus_120: extra delay over 2 hours, or the corridor is impassable"
+    },
+    "probabilities": {
+     "0": 0.06948075967242313,
+     "1": 0.05765840180405039,
+     "2": 0.4991272980617699,
+     "3": 0.3737335404617567
+    }
    },
    "par_brg_affected": {
     "type": "noul",
-    "noul": 0.02
+    "noul": 0.029372188713371623
    },
    "par_brg_delay": {
     "type": "score",
-    "score": 0.042,
-    "probabilities": [
-     0.97,
-     0.02,
-     0.008,
-     0.002
-    ]
+    "score": 0.18131690800854022,
+    "confidence": 0.8869027441690923,
+    "legend": {
+     "0": "aucun: no extra delay on this corridor",
+     "1": "moins_30: extra delay under 30 minutes",
+     "2": "30_120: extra delay between 30 minutes and 2 hours",
+     "3": "plus_120: extra delay over 2 hours, or the corridor is impassable"
+    },
+    "probabilities": {
+     "0": 0.9151770581268193,
+     "1": 0.025457538722027183,
+     "2": 0.022236840166947863,
+     "3": 0.03712856298420577
+    }
+   },
+   "par_lyo_affected": {
+    "type": "noul",
+    "noul": 0.20620069209561057
+   },
+   "par_lyo_delay": {
+    "type": "score",
+    "score": 0.8019849473597429,
+    "confidence": 0.48236791249922595,
+    "legend": {
+     "0": "aucun: no extra delay on this corridor",
+     "1": "moins_30: extra delay under 30 minutes",
+     "2": "30_120: extra delay between 30 minutes and 2 hours",
+     "3": "plus_120: extra delay over 2 hours, or the corridor is impassable"
+    },
+    "probabilities": {
+     "0": 0.6117759343744195,
+     "1": 0.09734411815075028,
+     "2": 0.1679990132154981,
+     "3": 0.12288093425933216
+    }
+   },
+   "par_trs_affected": {
+    "type": "noul",
+    "noul": 0.0037132981924194604
+   },
+   "par_trs_delay": {
+    "type": "score",
+    "score": 0.18610397780314794,
+    "confidence": 0.8907897156507875,
+    "legend": {
+     "0": "aucun: no extra delay on this corridor",
+     "1": "moins_30: extra delay under 30 minutes",
+     "2": "30_120: extra delay between 30 minutes and 2 hours",
+     "3": "plus_120: extra delay over 2 hours, or the corridor is impassable"
+    },
+    "probabilities": {
+     "0": 0.9180922867380906,
+     "1": 0.02114873927426562,
+     "2": 0.01732168343404894,
+     "3": 0.04343729055359481
+    }
+   },
+   "severity": {
+    "type": "score",
+    "score": 2.218213374893278,
+    "confidence": 0.26852945345270257,
+    "legend": {
+     "0": "faible: minor disruption, no blocked operation, delays under 30 minutes",
+     "1": "moyenne: delivery delays or one affected route",
+     "2": "forte: several routes disrupted or delays of hours",
+     "3": "bloquante: a corridor or an operation is blocked for R4T vehicles"
+    },
+    "probabilities": {
+     "0": 0.021024921483508374,
+     "1": 0.13365738528333498,
+     "2": 0.45139709008952694,
+     "3": 0.3939206031436298
+    }
    },
    "trs_brg_affected": {
     "type": "noul",
-    "noul": 0.02
+    "noul": 0.008812923149169805
    },
    "trs_brg_delay": {
     "type": "score",
-    "score": 0.042,
-    "probabilities": [
-     0.97,
-     0.02,
-     0.008,
-     0.002
-    ]
+    "score": 0.19807285059441113,
+    "confidence": 0.8767962172736166,
+    "legend": {
+     "0": "aucun: no extra delay on this corridor",
+     "1": "moins_30: extra delay under 30 minutes",
+     "2": "30_120: extra delay between 30 minutes and 2 hours",
+     "3": "plus_120: extra delay over 2 hours, or the corridor is impassable"
+    },
+    "probabilities": {
+     "0": 0.9075971629552124,
+     "1": 0.026481526344057763,
+     "2": 0.02617260785183615,
+     "3": 0.03974870284889368
+    }
    },
-   "isy_par_affected": {
+   "trs_par_affected": {
     "type": "noul",
-    "noul": 0.02
+    "noul": 0.0018694372538091454
    },
-   "isy_par_delay": {
+   "trs_par_delay": {
     "type": "score",
-    "score": 0.042,
-    "probabilities": [
-     0.97,
-     0.02,
-     0.008,
-     0.002
-    ]
+    "score": 0.14588054942063725,
+    "confidence": 0.9095212005691401,
+    "legend": {
+     "0": "aucun: no extra delay on this corridor",
+     "1": "moins_30: extra delay under 30 minutes",
+     "2": "30_120: extra delay between 30 minutes and 2 hours",
+     "3": "plus_120: extra delay over 2 hours, or the corridor is impassable"
+    },
+    "probabilities": {
+     "0": 0.932140900426855,
+     "1": 0.02115874035690521,
+     "2": 0.015379268584987001,
+     "3": 0.03132109063125268
+    }
    },
-   "brg_lyo_affected": {
-    "type": "noul",
-    "noul": 0.12
-   },
-   "brg_lyo_delay": {
-    "type": "score",
-    "score": 0.27,
-    "probabilities": [
-     0.8,
-     0.14,
-     0.05,
-     0.01
-    ]
+   "type": {
+    "type": "choice",
+    "choice": "weather",
+    "confidence": 0.9072734827379481,
+    "probabilities": {
+     "other": 0.005501036679278088,
+     "road": 0.06651879574514591,
+     "vehicle": 0.0009532912425856404,
+     "warehouse": 0.0012080901426318965,
+     "weather": 0.9258187861903585
+    }
    },
    "v_ga007aa_unavailable": {
     "type": "noul",
-    "noul": 0.08
+    "noul": 9.513272840134073e-05
    },
    "v_ga012ab_unavailable": {
     "type": "noul",
-    "noul": 0.07
+    "noul": 4.5887733241935806e-05
    },
    "v_ga021ac_unavailable": {
     "type": "noul",
-    "noul": 0.02
+    "noul": 0.00013631905214450107
    },
    "v_ga033ad_unavailable": {
     "type": "noul",
-    "noul": 0.02
+    "noul": 6.930441422858771e-05
    },
    "v_ga044ae_unavailable": {
     "type": "noul",
-    "noul": 0.02
+    "noul": 0.0001393513864508505
    },
    "v_ga055af_unavailable": {
     "type": "noul",
-    "noul": 0.02
+    "noul": 0.00011241343403824226
    }
+  },
+  "usage": {
+   "input_tokens": 3720,
+   "output_tokens": 29
   }
  }
 }

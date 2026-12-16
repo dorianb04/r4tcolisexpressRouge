@@ -180,7 +180,7 @@ def _first_present(answer, keys):
 
 
 def _parse_noul(answer):
-    """Documented as ``answers.<name>.noul``; ``probability`` is accepted as an alias."""
+    """Live shape (2026-12-16): ``{"type": "noul", "noul": p}``; ``probability`` is an alias."""
     try:
         probability = _probability(_first_present(answer, ("noul", "probability")))
     except (TypeError, ValueError) as error:
@@ -229,6 +229,14 @@ def _score_distribution(raw, levels):
 
 
 def _parse_score(answer, levels):
+    """Live shape (2026-12-16): ``score``, ``confidence``, ``legend`` and ``probabilities``
+    keyed by level index; the separate ``confidence`` is ignored for the top-level probability."""
+    legend = answer.get("legend")
+    if legend is not None and (
+        not isinstance(legend, Mapping)
+        or {str(index): level for index, level in enumerate(levels)} != dict(legend)
+    ):
+        raise InvalidDecisionResponse("Score legend disagrees with the requested levels.")
     raw = _first_present(answer, ("probabilities", "levels", "distribution"))
     score = answer.get("score")
     if raw is None:
