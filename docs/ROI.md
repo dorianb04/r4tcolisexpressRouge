@@ -57,7 +57,59 @@ Les plus gros expéditeurs — Amazon, Leclerc, Auchan et Leroy Merlin — attei
 
 Le volume permet donc une segmentation indicative cohérente avec les profils précédents, **pas une qualification contractuelle d’entreprise**. La projection suppose un rythme constant, sans correction de saisonnalité.
 
-## 4. Calcul indemnités dépassement de SLA
+## 4. Évaluation du risque de churn
+
+Cette analyse a été réalisée avec **Work IQ**. Pour un traitement limité à la boîte mail de support, elle peut être simplifiée en utilisant **Microsoft Graph pour lire les messages et un modèle Foundry pour leur classification et leur synthèse**, selon l'alternative décrite en section 7. Cette simplification reste à valider sur les mêmes messages et critères de qualité ; elle ne suppose pas que Work IQ soit intégré à l'application actuelle.
+
+### Sentiments et signaux de départ
+
+**13 messages présentent des signaux forts** : 3 menacent d’annuler la commande et 10 expriment une forte colère ou une escalade. Les autres restent insatisfaits, mais ouverts à une résolution.
+
+Classement qualitatif des **52 messages** :
+
+| Signal | Messages |
+| --- | --- |
+| Annulation envisagée | 3 |
+| Forte colère ou escalade | 10 |
+| **Total des messages présentant des signaux forts** | **13** |
+
+Les trois menaces d’annulation disent : *« Sans solution rapide, je demanderai l’annulation de ma commande et son remboursement. »* Elles concernent les colis **360, 1475 et 2868**, associés respectivement à **Zara, Vertbaudet et Benoit Valaurore**.
+
+Les huit autres comptes associés aux dossiers fortement prioritaires sont **Brico Depot, LEGO, Philips, Puma, Vente-unique, Benoit Ormeval, Kevin Montetoile et Nicolas Belrivage**.
+
+### Coût de remplacement
+
+Chaque compte est compté **une seule fois**, même avec plusieurs réclamations.
+
+| Scénario conditionnel | Entreprises × 500 € | Particuliers × 40 € | Total |
+| --- | --- | --- | --- |
+| Remplacer les 11 comptes associés aux dossiers fortement prioritaires | 3 500 € | 160 € | **3 660 €** |
+| Remplacer les 38 comptes concernés par l’ensemble des réclamations | 12 500 € | 520 € | **13 020 €** |
+
+**Réserve majeure :** les signatures des mails ne correspondent ni aux expéditeurs ni aux destinataires enregistrés. Le rapprochement identifie donc le **compte associé au colis**, pas l’identité du réclamant. De plus, annuler une commande ne signifie pas quitter le transporteur. Ces montants sont des **scénarios de remplacement**, pas une perte prévue ; aucune probabilité de départ fiable ne peut être déduite de ces seuls messages.
+
+### Profils des comptes associés aux menaces d’annulation
+
+Dans la base Fabric **R4TColisExpress**, tables `Expediteurs` et `TypologieClients` :
+
+| Information | Zara | Vertbaudet | Benoit Valaurore |
+| --- | --- | --- | --- |
+| Identifiant expéditeur | 10 | 25 | 918 |
+| **Classification** | **Grand compte** | **Grand compte** | **Particulier** |
+| Statut | Entreprise | Entreprise | Particulier |
+| Ville | Tours — 37000 | Saint-Mande — 94160 | Gemenos — 13420 |
+| Colis envoyés sur la période | 146 | 46 | 1 |
+| Coût total des envois HT | 1 938,30 € | 735,40 € | 27,66 € |
+| Nombre annuel de colis estimé | 507,52 | 159,90 | 3,48 |
+| Coût annuel estimé HT | 6 737,90 € | 2 556,39 € | 96,15 € |
+
+**Période observée :** du 1er septembre au 14 décembre 2026, soit 105 jours. Les valeurs annuelles sont des estimations enregistrées dans la base, pas des volumes réalisés.
+
+Le statut entreprise/particulier provient des jeux sources `2_ColisB2B.sql` et `4_ColisC2C.sql`. Les coordonnées sont explicitement fictives : adresses « rue des exemples », « expéditeurs fictifs » et emails en `example.invalid`.
+
+**« Grand compte » est la classification métier de la base ; « critique » dans l’analyse précédente désignait uniquement la priorité de la réclamation associée.**
+
+## 5. Calcul indemnités dépassement de SLA
 
 **86 colis ont été livrés hors SLA**, selon vos hypothèses **premier « EnTransit » → premier « EnLivraison »**. Cela représente **4,30 % des 2 002 colis actuellement « Livre »**.
 
@@ -90,7 +142,7 @@ Périmètre : colis livrés en novembre, selon la date de passage à **« Livre 
 
 Pour les calculs du ROI, on retient l'hypothèse qu'un client dont le colis a été perdu est **remboursé à 100 %**. Il s'agit d'une hypothèse de calcul, et non d'une règle contractuelle vérifiée.
 
-## 5. Analyse du processus métier
+## 6. Analyse du processus métier
 
 ### Etats et transitions des colis
 
@@ -193,7 +245,7 @@ Notre ambition pour redresser la barre est triple :
 
 Nous pouvons relever ce défi grâce à un réengineering complet de notre application de field service management ainsi qu'un service client revisité.
 
-## 6. Coût de l’infrastructure
+## 7. Coût de l’infrastructure
 
 ### Estimation mensuelle — R4T Colis Express
 
@@ -422,7 +474,7 @@ Pour Work IQ, mesurer un lot représentatif de tâches et extrapoler la consomma
 
 Estimation consolidée à partir des relevés du 16 décembre 2026, sans nouvelle interrogation des ressources déployées au moment de la mise en fichier. Les règles Graph ont été vérifiées dans la documentation officielle lors de l'ajout de l'alternative.
 
-## 7. Conclusion
+## 8. Conclusion
 
 **Nos premières estimations suggèrent un retour positif dès le premier mois, sous réserve de réaliser les économies envisagées.** Dans le premier scénario technique non optimisé, le sous-total infrastructure démarre à **864,84 € par mois**, hors VM et disque associé, sans Work IQ et avant les consommations exclues. Il peut atteindre **1 115,89 € par mois** selon l'activité des Container Apps.
 
