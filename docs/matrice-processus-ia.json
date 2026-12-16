@@ -1,6 +1,7 @@
 {
-  "snapshot": "2026-12-16T03:33:03+01:00",
+  "snapshot": "2026-12-16T03:59:58+01:00",
   "reviewed_main": "9d4f520e1f460653c33f55c6402dad0fa3559d67",
+  "reviewed_local": "67d2c65ed3dcbd9ed60553f26655f9f929155ff6",
   "specifications": "specifications-metier/README.md",
   "targeted_updates": [
     {
@@ -37,6 +38,11 @@
       "source": "R2",
       "at": "2026-12-16T03:33:03+01:00",
       "processes": [6, 8, 15, 16, 24]
+    },
+    {
+      "source": "R3",
+      "at": "2026-12-16T03:59:58+01:00",
+      "processes": [15, 23]
     }
   ],
   "semantics": {
@@ -52,7 +58,7 @@
     "recommendation": "Indépendante de la maturité ; contour violet ; P1 prochain candidat à valider ou consolider, P2 préparer ; aucun lancement automatique"
   },
   "view_notes": [
-    "06 : gestes et avis photo ≠ contrôle exhaustif. 15 : demande initiale ≠ cycle résolu. 22 : audit IA ≠ qualité métier.",
+    "06 : gestes et avis photo ≠ contrôle exhaustif. 15 : volet factuel ≠ décision financière. 22 : audit IA ≠ qualité métier.",
     "23 : tout gain réseau / CO2 reste une simulation à périmètre et facteurs explicites, jamais un bilan certifié.",
     "Le fond indique la preuve du parcours ; le contour une recommandation. Bleu reste partiel, souvent local.",
     "Impact et effort sont qualitatifs, sans durée ni gain mesuré. Aucun ordre quantitatif à l'intérieur d'un quadrant.",
@@ -203,11 +209,11 @@
       "id": 15,
       "name": "Réclamations support",
       "quadrant": "B",
-      "status": "C",
+      "status": "V",
       "priority": "P1",
       "reason": "DOSSIER",
-      "evidence": "R2 : assistants et demande initiale de retard persistée dans ExceptionCase, avec événement/outbox et avertissement sans remboursement automatique. Ce dossier initial ne constitue pas un cycle d'attribution/instruction/réponse/clôture validé. Corpus des 46 mails et labels indisponibles. Le chantier délégué n'est pas encore une livraison.",
-      "sources": "S4/U1/R1/R2"
+      "evidence": "R3 local 67d2c65 : cycle borné d'instruction factuelle implémenté, accès explicites, attribution, faits serveur, réponse gabarit, revue Tour distincte, communication simulée, confirmation du demandeur initial et clôture factuelle ou transmission. Indemnisation séparée reste à décider, jamais payée/soldée. 39 nouveaux tests dont 11 readiness inclus dans 754 tests repassés ici. E2E complet rapporté par l'enfant ; attribution et confidentialité client rejouées dans le navigateur intégré. Ni IA rédactionnelle ni 46 mails évalués, aucun envoi/cloud.",
+      "sources": "S4/U1/R1/R2/R3"
     },
     {
       "id": 16,
@@ -283,11 +289,11 @@
       "id": 23,
       "name": "Stratégie réseau / CO2",
       "quadrant": "B",
-      "status": "N",
+      "status": "V",
       "priority": "P1",
       "reason": "RÉSEAU / CO2",
-      "evidence": "Aucun comparateur réseau/carbone implémenté. Fiche P23 proposée : référence et alternatives à demande constante, faisabilité, kilomètres, coûts et émissions calculés avec facteurs versionnés. Candidat de récit jury à valider ; pas de gain réel, bilan certifié ou lancement autorisé. Stratégie complète structurante, démonstrateur bornable.",
-      "sources": "S1/S2/R1"
+      "evidence": "R3 local 67d2c65 : comparateur déterministe public synthétique, 24 colis, même horizon et demande, référence/mutualisation/hub, capacités/service, trajets vides, coûts partiels, facteurs et matrice versionnés. 32 tests dédiés repassés ; oracle HTTP et parcours navigateur intégrés vérifiés. Calculateur v2 rend les comparatifs null et UI Non comparable si référence ou alternative inéligible, y compris à 900 kg. Décisions navigateur simulées seulement. Routes uniquement locales, packaging cloud non fait ; aucun gain réel, bilan certifié ou optimum.",
+      "sources": "S1/S2/R1/R3"
     },
     {
       "id": 24,
