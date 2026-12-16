@@ -1,0 +1,50 @@
+# Mises à jour des dépendances (chaque semaine), relues en pull request comme le
+# reste. Les actions restent épinglées par empreinte SHA : Dependabot met à jour
+# l'empreinte et le commentaire de version.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/terraform-init
+      - /.github/actions/plan-summary
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: terraform
+    directories:
+      - /infra
+      - /infra/bootstrap
+      - /infra/parcel-access
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pip
+    directories:
+      - /src/api
+      - /src/mobility
+      - /src/operations
+      - /src/parcel_core
+      - /src/r4t_ai
+      - /src/tracking
+      - /tests
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directories:
+      - /src/api
+      - /src/collector
+      - /src/migrator
+      - /src/mobility
+      - /src/operations
+      - /src/simulator
+      - /src/suivi
+      - /src/terrain
+      - /src/tour
+      - /src/tracking
+    schedule:
+      interval: weekly

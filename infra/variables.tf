@@ -401,13 +401,13 @@ variable "container_apps_location" {
 # --- Coûts ----------------------------------------------------------------------
 
 variable "budget_amount" {
-  description = "Monthly budget of the resource group, in the billing currency"
+  description = "Monthly budget of the resource group, in the billing currency (sized for a 24-hour event: alerts at 50 % actual, 80 % forecasted, 100 % actual)"
   type        = number
-  default     = 300
+  default     = 100
 }
 
 variable "budget_contact_emails" {
-  description = "Recipients of budget alerts; leave empty to skip the budget"
+  description = "Recipients of budget alerts (GitHub secret BUDGET_CONTACT_EMAILS, personal data); leave empty to skip the budget"
   type        = list(string)
   default     = []
 }

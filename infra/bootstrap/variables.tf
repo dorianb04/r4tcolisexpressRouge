@@ -63,7 +63,7 @@ variable "manage_github" {
 }
 
 variable "cicd_resource_group_name" {
-  description = "Existing resource group for the Terraform state and the CI/CD identities, when the operator cannot create resource groups; leave empty to create a dedicated group"
+  description = "Existing resource group for the Terraform state and the CI/CD identities; leave empty (recommended) to create a dedicated rg-cicd-* group where the CI/CD identities hold no role. Never use a workload resource group."
   type        = string
   default     = ""
 }
@@ -97,6 +97,8 @@ variable "environments" {
     parcel_delay_minutes            = optional(number, 15)
     parcel_eventhub_namespace       = optional(string, "")
     parcel_eventhub_name            = optional(string, "")
+    fabric_capacity_name            = optional(string, "")
+    events_api_url                  = optional(string, "")
   }))
   default = {
     dev = {}
@@ -114,7 +116,7 @@ variable "environments" {
 }
 
 variable "pull_request_environment" {
-  description = "Environment planned on every pull request"
+  description = "Environment planned on every pull request (read-only plan identity)"
   type        = string
   default     = "dev"
 }
@@ -126,9 +128,15 @@ variable "fabric_capacity_admin_upns" {
 }
 
 variable "team_group_object_id" {
-  description = "Object ID of the team's Microsoft Entra group, passed to infra/ (Fabric workspace Admin, data-plane roles); leave empty to skip"
+  description = "Object ID of the team's Microsoft Entra group, passed to infra/ (Fabric workspace Admin, data-plane roles); published as a GitHub secret; leave empty to skip"
   type        = string
   default     = ""
+}
+
+variable "budget_contact_emails" {
+  description = "Recipients of the budget alerts of every environment, published as the GitHub secret BUDGET_CONTACT_EMAILS (personal data: never a variable); leave empty to skip the budget"
+  type        = list(string)
+  default     = []
 }
 
 variable "state_contributor_object_ids" {
