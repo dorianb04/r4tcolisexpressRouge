@@ -17,7 +17,27 @@ Selon [tes conditions d’indemnisation](https://www.r4tcolisexpress.com/documen
 
 Pour calculer le budget : **500 € × nouvelles entreprises + 40 € × nouveaux particuliers**, en comptant chaque client une seule fois, pas chaque colis. Les statuts « grand compte » et « fort volume » restent des sous-segments professionnels, sans CAC distinct dans ce modèle à deux hypothèses.
 
-## 2. Typologie des clients
+## 2. relivraison de colis
+
+**Dans le taux que je proposais, on compte les colis uniques remis en livraison, pas le nombre de nouvelles tentatives.** Un colis présenté trois fois compte donc **une seule fois au numérateur**.
+
+Il faut distinguer deux indicateurs :
+
+| Indicateur | Calcul | Ce qu’il mesure |
+| --- | --- | --- |
+| **Taux de colis remis en livraison** | Colis uniques ayant eu au moins une nouvelle présentation ÷ colis uniques ayant eu une première présentation × 100 | La part des colis concernés |
+| **Nombre de représentations pour 100 colis** | Total des présentations supplémentaires ÷ colis uniques ayant eu une première présentation × 100 | La charge opérationnelle supplémentaire |
+
+**Exemple :** sur 100 colis, 8 sont présentés une deuxième fois ; parmi ces 8, 2 sont présentés une troisième fois.
+
+- Taux de colis remis en livraison : **8 / 100 = 8 %**.
+- Représentations pour 100 colis : **(8 + 2) / 100 × 100 = 10**.
+
+Pour éviter les biais, prenez **la même cohorte de colis**, suivie suffisamment longtemps pour observer les nouvelles présentations, plutôt que de diviser les représentations du mois par les premières présentations du mois.
+
+Enfin, **ma cible précédente de ≤ 5 % concernait les colis uniques**, et restait une proposition de pilotage, pas un standard établi. Pour toute comparaison marché ou contractuelle, il faut confirmer cette définition et préciser si « remis en livraison » signifie **reprogrammé**, **remis en tournée** ou **effectivement représenté** — ici, je retenais ce dernier sens.
+
+## 3. Typologie des clients
 
 **L’annualisation distingue nettement les 50 entreprises des particuliers dans ce jeu de données.**
 
@@ -35,7 +55,7 @@ Les plus gros expéditeurs — Amazon, Leclerc, Auchan et Leroy Merlin — attei
 
 Le volume permet donc une segmentation indicative cohérente avec les profils précédents, **pas une qualification contractuelle d’entreprise**. La projection suppose un rythme constant, sans correction de saisonnalité.
 
-## 3. Coût de l’infrastructure
+## 4. Coût de l’infrastructure
 
 ### Estimation mensuelle — R4T Colis Express
 
