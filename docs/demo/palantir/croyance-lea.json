@@ -1,0 +1,602 @@
+{
+  "schema": "r4t.belief.demo.v1",
+  "simulated": true,
+  "notice": "Données fictives de démonstration : aucun colis, lieu ou personne réels.",
+  "parcel_id": "DEMO-LEA-0001",
+  "source": "docs/demo/lea-fil-dor.json",
+  "contract_deadline": "2027-01-06",
+  "recipient_expectation": "2026-12-24",
+  "stake_eur": 5.0,
+  "snapshots": [
+    {
+      "step": "EV-1.1",
+      "label": "Prise en charge au comptoir de Tours",
+      "eta_quantiles": {
+        "p10": "2026-12-18T09:00:00+01:00",
+        "p50": "2026-12-18T14:00:00+01:00",
+        "p90": "2026-12-19T19:00:00+01:00"
+      },
+      "p_before_recipient_expectation": 0.9997,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "DEMO-LEA-0001",
+        "as_of": "2026-12-14T09:00:07Z",
+        "locations": [
+          {
+            "place_kind": "depot",
+            "place_id": "Entrepôt Tours",
+            "p": 0.9997
+          },
+          {
+            "place_kind": "unknown",
+            "place_id": "",
+            "p": 0.0003
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "depot",
+          "id": "Entrepôt Tours",
+          "since": "2026-12-14T09:00:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 0.0,
+        "anomaly_p": 0.0003,
+        "entropy_bits": 0.0047,
+        "p_on_time": 0.9997,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T09:00:00Z",
+            "source": "EV-1.1 parcel.picked_up (simulé)"
+          }
+        ]
+      }
+    },
+    {
+      "step": "EV-2.2",
+      "label": "Tournée Tours → Lyon validée, départ prévu le 17/12 à 6 h",
+      "eta_quantiles": {
+        "p10": "2026-12-18T09:00:00+01:00",
+        "p50": "2026-12-18T14:00:00+01:00",
+        "p90": "2026-12-19T19:00:00+01:00"
+      },
+      "p_before_recipient_expectation": 1.0,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "DEMO-LEA-0001",
+        "as_of": "2026-12-16T15:05:01Z",
+        "locations": [
+          {
+            "place_kind": "depot",
+            "place_id": "Entrepôt Tours",
+            "p": 1.0
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "depot",
+          "id": "Entrepôt Tours",
+          "since": "2026-12-14T09:00:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 0.0,
+        "anomaly_p": 0.0,
+        "entropy_bits": 0.0,
+        "p_on_time": 1.0,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T09:00:00Z",
+            "source": "EV-1.1 parcel.picked_up (simulé)"
+          },
+          {
+            "kind": "planned",
+            "at": "2026-12-16T15:05:00Z",
+            "source": "EV-2.2 tour.validated (simulé)"
+          }
+        ]
+      }
+    },
+    {
+      "step": "EV-3.1",
+      "label": "Départ de la navette VAN-TRS-01 (positions simulées)",
+      "eta_quantiles": {
+        "p10": "2026-12-18T09:00:00+01:00",
+        "p50": "2026-12-18T14:00:00+01:00",
+        "p90": "2026-12-19T19:00:00+01:00"
+      },
+      "p_before_recipient_expectation": 1.0,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "DEMO-LEA-0001",
+        "as_of": "2026-12-17T05:00:03Z",
+        "locations": [
+          {
+            "place_kind": "vehicle",
+            "place_id": "VAN-TRS-01",
+            "p": 1.0
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "vehicle",
+          "id": "VAN-TRS-01",
+          "since": "2026-12-17T05:00:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 0.0,
+        "anomaly_p": 0.0,
+        "entropy_bits": 0.0001,
+        "p_on_time": 1.0,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T09:00:00Z",
+            "source": "EV-1.1 parcel.picked_up (simulé)"
+          },
+          {
+            "kind": "planned",
+            "at": "2026-12-16T15:05:00Z",
+            "source": "EV-2.2 tour.validated (simulé)"
+          },
+          {
+            "kind": "position",
+            "at": "2026-12-17T05:00:00Z",
+            "source": "POS-01 position simulée"
+          },
+          {
+            "kind": "loaded",
+            "at": "2026-12-17T05:00:00Z",
+            "source": "EV-3.1 tour.departed (simulé)"
+          }
+        ]
+      }
+    },
+    {
+      "step": "EV-4.1",
+      "label": "Blizzard sur Lyon : imprévu reçu, colis à bord",
+      "eta_quantiles": {
+        "p10": "2026-12-18T09:00:00+01:00",
+        "p50": "2026-12-18T14:00:00+01:00",
+        "p90": "2026-12-19T19:00:00+01:00"
+      },
+      "p_before_recipient_expectation": 0.9954,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "DEMO-LEA-0001",
+        "as_of": "2026-12-17T06:42:00Z",
+        "locations": [
+          {
+            "place_kind": "vehicle",
+            "place_id": "VAN-TRS-01",
+            "p": 0.9954
+          },
+          {
+            "place_kind": "unknown",
+            "place_id": "",
+            "p": 0.0046
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "vehicle",
+          "id": "VAN-TRS-01",
+          "since": "2026-12-17T05:00:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 1.7,
+        "anomaly_p": 0.0046,
+        "entropy_bits": 0.0609,
+        "p_on_time": 0.9954,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T09:00:00Z",
+            "source": "EV-1.1 parcel.picked_up (simulé)"
+          },
+          {
+            "kind": "planned",
+            "at": "2026-12-16T15:05:00Z",
+            "source": "EV-2.2 tour.validated (simulé)"
+          },
+          {
+            "kind": "loaded",
+            "at": "2026-12-17T05:00:00Z",
+            "source": "EV-3.1 tour.departed (simulé)"
+          },
+          {
+            "kind": "position",
+            "at": "2026-12-17T06:30:00Z",
+            "source": "POS-04 position simulée"
+          }
+        ]
+      }
+    },
+    {
+      "step": "EV-5.5",
+      "label": "Replanification appliquée : repli sur Bourges",
+      "eta_quantiles": {
+        "p10": "2026-12-22T09:00:00+01:00",
+        "p50": "2026-12-22T14:00:00+01:00",
+        "p90": "2026-12-23T19:00:00+01:00"
+      },
+      "p_before_recipient_expectation": 1.0,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "DEMO-LEA-0001",
+        "as_of": "2026-12-17T06:55:05Z",
+        "locations": [
+          {
+            "place_kind": "vehicle",
+            "place_id": "VAN-TRS-01",
+            "p": 1.0
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "vehicle",
+          "id": "VAN-TRS-01",
+          "since": "2026-12-17T05:00:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 0.0,
+        "anomaly_p": 0.0,
+        "entropy_bits": 0.0,
+        "p_on_time": 1.0,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T09:00:00Z",
+            "source": "EV-1.1 parcel.picked_up (simulé)"
+          },
+          {
+            "kind": "loaded",
+            "at": "2026-12-17T05:00:00Z",
+            "source": "EV-3.1 tour.departed (simulé)"
+          },
+          {
+            "kind": "position",
+            "at": "2026-12-17T06:30:00Z",
+            "source": "POS-04 position simulée"
+          },
+          {
+            "kind": "planned",
+            "at": "2026-12-17T06:55:05Z",
+            "source": "EV-5.5 replanning.applied (simulé)"
+          }
+        ]
+      }
+    },
+    {
+      "step": "EV-5.6",
+      "label": "Colis à l'abri au quai de Bourges",
+      "eta_quantiles": {
+        "p10": "2026-12-22T09:00:00+01:00",
+        "p50": "2026-12-22T14:00:00+01:00",
+        "p90": "2026-12-23T19:00:00+01:00"
+      },
+      "p_before_recipient_expectation": 1.0,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "DEMO-LEA-0001",
+        "as_of": "2026-12-17T07:31:10Z",
+        "locations": [
+          {
+            "place_kind": "depot",
+            "place_id": "Entrepôt Bourges",
+            "p": 1.0
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "depot",
+          "id": "Entrepôt Bourges",
+          "since": "2026-12-17T07:30:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 0.0,
+        "anomaly_p": 0.0,
+        "entropy_bits": 0.0,
+        "p_on_time": 1.0,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T09:00:00Z",
+            "source": "EV-1.1 parcel.picked_up (simulé)"
+          },
+          {
+            "kind": "loaded",
+            "at": "2026-12-17T05:00:00Z",
+            "source": "EV-3.1 tour.departed (simulé)"
+          },
+          {
+            "kind": "planned",
+            "at": "2026-12-17T06:55:05Z",
+            "source": "EV-5.5 replanning.applied (simulé)"
+          },
+          {
+            "kind": "position",
+            "at": "2026-12-17T07:30:00Z",
+            "source": "POS-06 position simulée"
+          },
+          {
+            "kind": "unloaded",
+            "at": "2026-12-17T07:30:00Z",
+            "source": "EV-5.6 parcel.secured_at_warehouse (simulé)"
+          }
+        ]
+      }
+    },
+    {
+      "step": "EV-6.2",
+      "label": "Léa choisit le Relais fictif Lyon 1",
+      "eta_quantiles": {
+        "p10": "2026-12-22T09:00:00+01:00",
+        "p50": "2026-12-22T14:00:00+01:00",
+        "p90": "2026-12-23T19:00:00+01:00"
+      },
+      "p_before_recipient_expectation": 1.0,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "DEMO-LEA-0001",
+        "as_of": "2026-12-17T18:42:01Z",
+        "locations": [
+          {
+            "place_kind": "depot",
+            "place_id": "Entrepôt Bourges",
+            "p": 1.0
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "depot",
+          "id": "Entrepôt Bourges",
+          "since": "2026-12-17T07:30:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 0.0,
+        "anomaly_p": 0.0,
+        "entropy_bits": 0.0,
+        "p_on_time": 1.0,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T09:00:00Z",
+            "source": "EV-1.1 parcel.picked_up (simulé)"
+          },
+          {
+            "kind": "loaded",
+            "at": "2026-12-17T05:00:00Z",
+            "source": "EV-3.1 tour.departed (simulé)"
+          },
+          {
+            "kind": "planned",
+            "at": "2026-12-17T06:55:05Z",
+            "source": "EV-5.5 replanning.applied (simulé)"
+          },
+          {
+            "kind": "position",
+            "at": "2026-12-17T07:30:00Z",
+            "source": "POS-06 position simulée"
+          },
+          {
+            "kind": "unloaded",
+            "at": "2026-12-17T07:30:00Z",
+            "source": "EV-5.6 parcel.secured_at_warehouse (simulé)"
+          }
+        ]
+      }
+    },
+    {
+      "step": "EV-8.1",
+      "label": "Départ Bourges → Lyon",
+      "eta_quantiles": {
+        "p10": "2026-12-22T09:00:00+01:00",
+        "p50": "2026-12-22T14:00:00+01:00",
+        "p90": "2026-12-23T19:00:00+01:00"
+      },
+      "p_before_recipient_expectation": 1.0,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "DEMO-LEA-0001",
+        "as_of": "2026-12-21T05:00:04Z",
+        "locations": [
+          {
+            "place_kind": "vehicle",
+            "place_id": "VAN-TRS-01",
+            "p": 1.0
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "vehicle",
+          "id": "VAN-TRS-01",
+          "since": "2026-12-21T05:00:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 0.0,
+        "anomaly_p": 0.0,
+        "entropy_bits": 0.0002,
+        "p_on_time": 1.0,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T09:00:00Z",
+            "source": "EV-1.1 parcel.picked_up (simulé)"
+          },
+          {
+            "kind": "loaded",
+            "at": "2026-12-17T05:00:00Z",
+            "source": "EV-3.1 tour.departed (simulé)"
+          },
+          {
+            "kind": "planned",
+            "at": "2026-12-17T06:55:05Z",
+            "source": "EV-5.5 replanning.applied (simulé)"
+          },
+          {
+            "kind": "unloaded",
+            "at": "2026-12-17T07:30:00Z",
+            "source": "EV-5.6 parcel.secured_at_warehouse (simulé)"
+          },
+          {
+            "kind": "position",
+            "at": "2026-12-21T05:00:00Z",
+            "source": "POS-07 position simulée"
+          },
+          {
+            "kind": "loaded",
+            "at": "2026-12-21T05:00:00Z",
+            "source": "EV-8.1 tour.departed (simulé)"
+          }
+        ]
+      }
+    },
+    {
+      "step": "EV-8.2",
+      "label": "Arrivée à l'entrepôt de Lyon",
+      "eta_quantiles": {
+        "p10": "2026-12-22T09:00:00+01:00",
+        "p50": "2026-12-22T14:00:00+01:00",
+        "p90": "2026-12-23T19:00:00+01:00"
+      },
+      "p_before_recipient_expectation": 1.0,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "DEMO-LEA-0001",
+        "as_of": "2026-12-21T08:31:12Z",
+        "locations": [
+          {
+            "place_kind": "depot",
+            "place_id": "Entrepôt Lyon",
+            "p": 1.0
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "depot",
+          "id": "Entrepôt Lyon",
+          "since": "2026-12-21T08:30:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 0.0,
+        "anomaly_p": 0.0,
+        "entropy_bits": 0.0,
+        "p_on_time": 1.0,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T09:00:00Z",
+            "source": "EV-1.1 parcel.picked_up (simulé)"
+          },
+          {
+            "kind": "loaded",
+            "at": "2026-12-17T05:00:00Z",
+            "source": "EV-3.1 tour.departed (simulé)"
+          },
+          {
+            "kind": "unloaded",
+            "at": "2026-12-17T07:30:00Z",
+            "source": "EV-5.6 parcel.secured_at_warehouse (simulé)"
+          },
+          {
+            "kind": "loaded",
+            "at": "2026-12-21T05:00:00Z",
+            "source": "EV-8.1 tour.departed (simulé)"
+          },
+          {
+            "kind": "position",
+            "at": "2026-12-21T08:30:00Z",
+            "source": "POS-14 position simulée"
+          },
+          {
+            "kind": "unloaded",
+            "at": "2026-12-21T08:30:00Z",
+            "source": "EV-8.2 parcel.arrived_at_warehouse (simulé)"
+          },
+          {
+            "kind": "planned",
+            "at": "2026-12-21T08:30:00Z",
+            "source": "EV-8.2 règle de prévision du scénario (simulé)"
+          }
+        ]
+      }
+    },
+    {
+      "step": "EV-8.3",
+      "label": "Remis au Relais fictif Lyon 1 : croyance close",
+      "eta_quantiles": {
+        "p10": "2026-12-22T09:00:00+01:00",
+        "p50": "2026-12-22T14:00:00+01:00",
+        "p90": "2026-12-23T19:00:00+01:00"
+      },
+      "p_before_recipient_expectation": 1.0,
+      "belief": {
+        "schema": "r4t.belief.v1",
+        "parcel_id": "DEMO-LEA-0001",
+        "as_of": "2026-12-22T13:10:09Z",
+        "locations": [
+          {
+            "place_kind": "relay",
+            "place_id": "Relais fictif Lyon 1",
+            "p": 1.0
+          }
+        ],
+        "holder_confirmed": {
+          "kind": "relay",
+          "id": "Relais fictif Lyon 1",
+          "since": "2026-12-22T13:10:00Z"
+        },
+        "open_transfer": null,
+        "silence_h": 0.0,
+        "anomaly_p": 0.0,
+        "entropy_bits": 0.0,
+        "p_on_time": 1.0,
+        "questions": [],
+        "evidence": [
+          {
+            "kind": "picked_up",
+            "at": "2026-12-14T09:00:00Z",
+            "source": "EV-1.1 parcel.picked_up (simulé)"
+          },
+          {
+            "kind": "loaded",
+            "at": "2026-12-17T05:00:00Z",
+            "source": "EV-3.1 tour.departed (simulé)"
+          },
+          {
+            "kind": "unloaded",
+            "at": "2026-12-17T07:30:00Z",
+            "source": "EV-5.6 parcel.secured_at_warehouse (simulé)"
+          },
+          {
+            "kind": "loaded",
+            "at": "2026-12-21T05:00:00Z",
+            "source": "EV-8.1 tour.departed (simulé)"
+          },
+          {
+            "kind": "position",
+            "at": "2026-12-21T08:30:00Z",
+            "source": "POS-14 position simulée"
+          },
+          {
+            "kind": "unloaded",
+            "at": "2026-12-21T08:30:00Z",
+            "source": "EV-8.2 parcel.arrived_at_warehouse (simulé)"
+          },
+          {
+            "kind": "planned",
+            "at": "2026-12-21T08:30:00Z",
+            "source": "EV-8.2 règle de prévision du scénario (simulé)"
+          },
+          {
+            "kind": "delivered",
+            "at": "2026-12-22T13:10:00Z",
+            "source": "EV-8.3 parcel.handed_to_relay_point (simulé)"
+          }
+        ]
+      }
+    }
+  ]
+}
