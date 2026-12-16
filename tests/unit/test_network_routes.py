@@ -12,8 +12,10 @@ def local_environment(monkeypatch):
     monkeypatch.setenv("R4T_ENVIRONMENT", "local")
 
 
-def test_public_synthetic_portal_routes_need_neither_database_nor_authentication(monkeypatch):
-    monkeypatch.delenv("R4T_DATABASE_URL", raising=False)
+@pytest.mark.parametrize("environment", ["local", "dev"])
+def test_public_synthetic_portal_routes_need_neither_database_nor_authentication(monkeypatch, environment):
+    monkeypatch.setenv("R4T_ENVIRONMENT", environment)
+    monkeypatch.setenv("R4T_DATABASE_URL", "mssql+pyodbc://unreachable.invalid/never-used")
     with TestClient(factory()) as client:
         page = client.get("/network")
         assert page.status_code == 200 and '<html lang="fr">' in page.text
@@ -30,9 +32,17 @@ def test_public_synthetic_portal_routes_need_neither_database_nor_authentication
         assert result["evaluations"][0]["emissions_kgco2e"] == "120.0"
         assert client.get("/healthz").json() == {"status": "alive"}
         assert client.get("/").status_code == 200
+        config = client.get("/config").json()
+        assert config["network_demo"] is True
+        assert config["network_local_decisions"] is (environment == "local")
+        assert "unreachable.invalid" not in str(config)
+        assert client.get("/operations/parcels").status_code == 404
+        assert client.get("/tracking/parcels").status_code == 404
 
 
-def test_only_bounded_fixture_parameters_are_accepted_and_no_decision_write_exists():
+@pytest.mark.parametrize("environment", ["local", "dev"])
+def test_only_bounded_fixture_parameters_are_accepted_and_no_decision_write_exists(monkeypatch, environment):
+    monkeypatch.setenv("R4T_ENVIRONMENT", environment)
     with TestClient(factory()) as client:
         for body in [
             {"demand": [{"id": "REAL-CUSTOMER"}]},
@@ -80,13 +90,14 @@ def test_mount_portal_also_composes_the_network_in_the_existing_local_launcher()
         assert client.get("/network-demo/comparison").json() == first
 
 
-def test_nonlocal_portal_does_not_import_or_mount_the_unpackaged_local_demo(monkeypatch):
-    monkeypatch.setenv("R4T_ENVIRONMENT", "dev")
+@pytest.mark.parametrize("environment", ["prod", "staging", ""])
+def test_other_environments_do_not_import_or_mount_the_synthetic_demo(monkeypatch, environment):
+    monkeypatch.setenv("R4T_ENVIRONMENT", environment)
     original_import = builtins.__import__
 
     def without_network(name, *args, **kwargs):
         if name.startswith("r4t_network"):
-            raise ImportError("Network package is not copied into existing cloud images")
+            raise ImportError("Synthetic study must not load in other environments")
         return original_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", without_network)
@@ -95,3 +106,6 @@ def test_nonlocal_portal_does_not_import_or_mount_the_unpackaged_local_demo(monk
         assert client.get("/healthz").status_code == 200
         assert client.get("/network").status_code == 404
         assert client.get("/network-demo/comparison").status_code == 404
+        assert client.post("/network-demo/comparison", json={}).status_code == 404
+        assert client.get("/config").json()["network_demo"] is False
+        assert client.get("/config").json()["network_local_decisions"] is False

@@ -298,6 +298,24 @@ Ce circuit ne fait pas passer une session SQL pour Entra et n'ouvre pas `/ai`/OB
 En dev Azure, `R4T_DEMO_GALLERY=true` active les quatre visuels publics
 strictement synthétiques ; les raccourcis de connexion restent absents du cloud.
 
+### Comparateur réseau public dans le portail dev
+
+Le même portail propose `/network` et GET/POST `/network-demo/comparison` en
+environnement `local` ou `dev`, sans nouvelle application. Les trois images
+persona embarquent `r4t_network` ; le lien du portail suit la configuration
+serveur. Les autres environnements n'importent ni n'exposent ces routes.
+
+Cet exercice est **public et entièrement synthétique**, distinct de l'Atelier
+de chargement authentifié : trois scénarios figés, cinq paramètres bornés,
+aucun import de colis, accès SQL/Fabric, écriture métier ou transfert de jeton.
+Les alternatives non admissibles restent non comparables, sans gain affiché.
+Les données métier et estimations de l'Atelier restent dans Fabric ; les photos
+privées restent dans Blob Azure, référencées par les données Fabric.
+La version cloud ne lit et n'enregistre aucun historique de décision dans le
+navigateur. La consignation fictive historique est limitée à l'exercice local ;
+elle ne constitue jamais une approbation métier. Aucun nouvel endpoint de
+persistance n'est créé pour cette simulation publique.
+
 ### Retard client et suivi pendant l'acheminement
 
 Client et expéditeur peuvent ouvrir une **demande d'indemnisation à instruire**

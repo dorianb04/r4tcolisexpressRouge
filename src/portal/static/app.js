@@ -1296,7 +1296,7 @@ function drawFixture(routes, target = el("map")) {
 }
 async function boot() {
   config = await (await fetch("/config")).json();
-  el("network-link").hidden = !config.local;
+  el("network-link").hidden = !config.network_demo;
   config.demo_photos ||= [];
   el("space").textContent = ({ tour: "Tour de contrôle", terrain: "Terrain", suivi: "Suivi de mes colis" })[config.space] || config.space;
   el("refresh").onclick = () => act(refresh);

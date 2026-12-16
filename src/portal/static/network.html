@@ -16,7 +16,7 @@
     <p class="eyebrow">STRATÉGIE RÉSEAU · P23</p>
     <h1>Le même service.<br>Trois façons de le transporter.</h1>
     <p>Comparer une référence, une mutualisation et un transit par hub, sans masquer les kilomètres à vide, les retards ou la demande non servie.</p>
-    <p class="notice"><strong>Simulation, pas promesse.</strong> Aucun gain réel, bilan carbone certifié ou optimum. Aucune tournée modifiée, aucun appel Maps ou cloud, aucune donnée client.</p>
+    <p class="notice"><strong>Simulation, pas promesse.</strong> Aucun gain réel, bilan carbone certifié ou optimum. Aucune tournée modifiée, aucun appel Maps ou service IA, aucune donnée client.</p>
   </section>
 
   <section aria-labelledby="inputs-title">
@@ -64,7 +64,8 @@
     <details><summary>Demande figée, facteurs, matrice et limites du modèle</summary><div id="assumptions"></div></details>
   </section>
 
-  <section aria-labelledby="decision-title">
+  <p id="decision-notice" class="notice">Comparaison publique sans enregistrement de décision. Les données et décisions métier restent dans Fabric ; cet exercice n'en lit ni n'en modifie aucune.</p>
+  <section id="decision-panel" aria-labelledby="decision-title" hidden>
     <h2 id="decision-title">3. Consigner une décision simulée</h2>
     <p>Historique conservé <strong>uniquement dans ce navigateur</strong>, non authentifié, sans écriture serveur. Ce n'est pas une approbation métier. Toute nouvelle révision doit être examinée de nouveau ; une ancienne décision n'approuve jamais les nouvelles hypothèses.</p>
     <form id="decision">
@@ -95,7 +96,7 @@
       <li>Enregistrer une décision puis modifier le facteur : l'historique conserve la révision précédente et ne vaut pas décision de la nouvelle.</li>
       <li>Les tests du calculateur couvrent aussi demande/horizon différents, retour omis, charge 1 100 kg / capacité 1 000 kg, facteur ou distance absents, unités incompatibles et arrondis d'allocation.</li>
     </ul>
-    <p>Accès direct via le lanceur local existant : /network (R4T_ENVIRONMENT=local). API synthétique stateless sans authentification : GET /network-demo/comparison et POST sur la même URL, uniquement avec les cinq hypothèses affichées. Aucun import de données métier ou accès SQL. Cette démo n'est pas montée dans les portails cloud.</p>
+    <p>Accès direct dans le portail existant : /network (R4T_ENVIRONMENT=local ou dev). API synthétique stateless publique sans authentification : GET /network-demo/comparison et POST sur la même URL, uniquement avec les cinq hypothèses affichées. Aucun import de données métier ou accès SQL. La version cloud ne consigne aucune décision ; l'historique de navigateur reste un exercice local uniquement. Les autres environnements n'exposent pas ces routes.</p>
   </details>
 </main>
 <footer>R4T · Comparateur réseau synthétique · Fonction déterministe, sans modèle IA · Décision humaine simulée uniquement.</footer>

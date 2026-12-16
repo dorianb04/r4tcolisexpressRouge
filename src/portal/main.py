@@ -25,7 +25,8 @@ def mount_portal(app):
             raise ValueError("R4T_LOADING_WORKSHOP_URL requires HTTPS without credentials, query or fragment.")
     directory = Path(__file__).parent / "static"
     app.mount("/static", StaticFiles(directory=directory), name="static")
-    if os.getenv("R4T_ENVIRONMENT") == "local":
+    network_demo = os.getenv("R4T_ENVIRONMENT") in {"local", "dev"}
+    if network_demo:
         from r4t_network.router import router as network_router
 
         app.include_router(network_router)
@@ -79,6 +80,8 @@ def mount_portal(app):
             "maps_enabled": bool(os.getenv("AZURE_MAPS_CLIENT_ID", "")),
             "profile_switcher": getattr(app.state, "local_profile_switcher", False),
             "loading_workshop_url": workshop_url,
+            "network_demo": network_demo,
+            "network_local_decisions": os.getenv("R4T_ENVIRONMENT") == "local",
             "demo_photos": getattr(app.state, "demo_photos", gallery),
         }
 

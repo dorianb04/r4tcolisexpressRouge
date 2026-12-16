@@ -10,6 +10,7 @@
   let comparison = null;
   let dirty = true;
   let busy = false;
+  let localDecisionsEnabled = false;
 
   function node(tag, text, className) {
     const result = document.createElement(tag);
@@ -145,7 +146,7 @@
     decisionAvailability();
   }
   function decisionAvailability() {
-    const ready = Boolean(comparison) && !dirty && !busy;
+    const ready = localDecisionsEnabled && Boolean(comparison) && !dirty && !busy;
     ["scenario-choice", "outcome", "rationale"].forEach(id => { $(id).disabled = !ready; });
     const selected = comparison?.evaluations.find(item => item.id === $("scenario-choice").value);
     const canRetain = selected?.decision_eligible ?? false;
@@ -170,6 +171,7 @@
   function renderHistory() {
     const target = $("history");
     target.replaceChildren();
+    if (!localDecisionsEnabled) return;
     try {
       const records = readHistory();
       message("storage-error", "");
@@ -246,7 +248,7 @@
   $("outcome").addEventListener("change", decisionAvailability);
   $("decision").addEventListener("submit", event => {
     event.preventDefault();
-    if (!comparison || dirty || busy) return;
+    if (!localDecisionsEnabled || !comparison || dirty || busy) return;
     $("decision-status").textContent = "";
     const selected = comparison.evaluations.find(item => item.id === $("scenario-choice").value);
     const outcome = $("outcome").value;
@@ -274,5 +276,19 @@
   window.addEventListener("storage", event => {
     if (event.key === storageKey) renderHistory();
   });
-  calculate();
+  async function start() {
+    try {
+      const response = await fetch("/config");
+      if (!response.ok) throw new Error(`Configuration HTTP ${response.status}`);
+      const config = await response.json();
+      localDecisionsEnabled = config.network_local_decisions === true;
+      $("decision-panel").hidden = !localDecisionsEnabled;
+      $("decision-notice").hidden = localDecisionsEnabled;
+      await calculate();
+    } catch (error) {
+      message("error", `Simulation indisponible : ${error.message}. Aucun repli implicite.`);
+      $("status").textContent = "Configuration non chargée ; aucun calcul ni enregistrement.";
+    }
+  }
+  start();
 })();
