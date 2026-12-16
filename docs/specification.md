@@ -1,9 +1,9 @@
 ---
 prd_id: "PRD-R4T-001"
-title: "R4T Colis Express — Tour de contrôle des décisions"
+title: "Box Radar — Tour de contrôle des décisions"
 status: "draft"
 version: "0.3.0"
-owners: ["Équipe R4T Rouge (noms à compléter)"]
+owners: ["Équipe Box Radar Rouge (noms à compléter)"]
 reviewers: ["Coachs du hackathon (à confirmer)"]
 created_date: "2026-12-15"
 last_updated: "2026-12-15"
@@ -28,7 +28,7 @@ requirement_id_prefixes:
 license: "CC-BY 4.0 (Microsoft HVE-Core)"
 ---
 
-# R4T Colis Express — Tour de contrôle des décisions
+# Box Radar — Tour de contrôle des décisions
 
 > **PRD-R4T-001** | Statut : brouillon, version de référence | Version : 0.3.0 | Mise à jour : 15/12/2026
 
@@ -39,7 +39,7 @@ license: "CC-BY 4.0 (Microsoft HVE-Core)"
 
 ## Résumé
 
-R4T Colis Express aborde les 72 heures les plus chargées de l'année. Aujourd'hui, l'entreprise ne voit pas ce qui se passe sur le terrain, ne peut rien prouver et décide tout à la main, trop tard. Le 14 décembre, 46 clients lui ont écrit, mais leurs messages sont arrivés d'une adresse « ne pas répondre » : un simple « répondre » ne les atteint pas. Pour traiter chaque cas, le support recoupe à la main le SLA, les conditions d'indemnisation et le système colis.
+Box Radar aborde les 72 heures les plus chargées de l'année. Aujourd'hui, l'entreprise ne voit pas ce qui se passe sur le terrain, ne peut rien prouver et décide tout à la main, trop tard. Le 14 décembre, 46 clients lui ont écrit, mais leurs messages sont arrivés d'une adresse « ne pas répondre » : un simple « répondre » ne les atteint pas. Pour traiter chaque cas, le support recoupe à la main le SLA, les conditions d'indemnisation et le système colis.
 
 Nous proposons une **tour de contrôle des décisions**, en trois volets :
 
@@ -74,7 +74,7 @@ Nous construisons la solution de la même façon : des agents de développement 
 
 ### Les règles du client
 
-- **Le SLA** (site du client, version 1.0) promet une présentation du colis en 2, 3, 12 ou 15 jours ouvrés selon sa taille et la distance. R4T s'engage à tenir ces délais pour au moins 95 % des colis de chaque catégorie, chaque mois.
+- **Le SLA** (site du client, version 1.0) promet une présentation du colis en 2, 3, 12 ou 15 jours ouvrés selon sa taille et la distance. Box Radar s'engage à tenir ces délais pour au moins 95 % des colis de chaque catégorie, chaque mois.
 - **Le barème d'indemnisation** (version 1.1) rembourse de 25 à 100 % du prix du transport en cas de retard, selon le profil du client.
 - **Aucun des deux ne peut être appliqué aujourd'hui :** la base ne contient ni le prix du transport, ni le scan d'enlèvement, ni la date de première présentation, ni le profil du client.
 
@@ -84,7 +84,7 @@ Les leaders s'appuient sur une chaîne de garde fondée sur les événements. Il
 
 ### Vision
 
-**R4T devient une entreprise qui décide vite et juste.** Comme Uber pour ses courses, la tour de contrôle sait à chaque instant où se trouvent chaque camion et chaque colis, et décide en conséquence. Les clients, eux, reçoivent une information fiable sans avoir à la demander.
+**Box Radar devient une entreprise qui décide vite et juste.** Comme Uber pour ses courses, la tour de contrôle sait à chaque instant où se trouvent chaque camion et chaque colis, et décide en conséquence. Les clients, eux, reçoivent une information fiable sans avoir à la demander.
 
 ### Questions « Comment pourrions-nous… »
 
@@ -112,21 +112,21 @@ Les leaders s'appuient sur une chaîne de garde fondée sur les événements. Il
 
 | Temps | Acte | Ce que le jury voit | Critère visé |
 |---|---|---|---|
-| 0:00 – 0:30 | **Accroche** | « Le 14 décembre, 46 clients ont écrit à R4T. Personne ne pouvait simplement leur répondre. » Puis le colis de Léa. | Repenser avec l'IA |
+| 0:00 – 0:30 | **Accroche** | « Le 14 décembre, 46 clients ont écrit à Box Radar. Personne ne pouvait simplement leur répondre. » Puis le colis de Léa. | Repenser avec l'IA |
 | 0:30 – 1:30 | **1. Problématique** | L'écart entre le contrat et la promesse ; 276 colis qui attendent leur enlèvement depuis plus de 24 heures ; aucune preuve de passage ; les trois questions du client qui mènent toutes au support. | Qualité de la définition, valeur créée |
 | 1:30 – 3:30 | **2. Solution** | Le moment « Uber » : sur la carte de la tour de contrôle, tous les camions roulent en direct. Le blizzard apparaît, les tournées touchées passent à l'orange, la replanification redessine les itinéraires et les heures d'arrivée se recalculent ; le superviseur valide. La famille de Léa reçoit une nouvelle date et choisit un point relais. L'IA sait aussi dire non : réponse bloquée, réclamation incohérente transmise à un humain. | Repenser avec l'IA, contrôle et gouvernance |
 | 3:30 – 4:30 | **3. Implémentation via Copilot** | La spécification, les agents, les tests et le journal ; l'imprévu rejoué comme un changement de spécification. | Maîtrise de la génération, qualité de la définition |
 | 4:30 – 5:00 | **Impact** | Les chiffres mesurés, la perspective, puis la phrase de clôture. | Valeur créée |
 
-**Phrase de clôture :** « Le cadeau de Léa est arrivé, et personne n'a eu besoin d'appeler. Nous n'avons pas écrit une ligne de code : nous avons écrit des décisions, pour R4T et pour nos agents. »
+**Phrase de clôture :** « Le cadeau de Léa est arrivé, et personne n'a eu besoin d'appeler. Nous n'avons pas écrit une ligne de code : nous avons écrit des décisions, pour Box Radar et pour nos agents. »
 
 **Perspective :** « Demain, qu'un colis soit trié par un humain ou par un robot, il produira le même événement de preuve : notre tour de contrôle est prête. »
 
 **Les trois messages que le jury doit retenir :**
 
-1. R4T voit, prouve et décide, et prévient ses clients avant qu'ils ne demandent.
+1. Box Radar voit, prouve et décide, et prévient ses clients avant qu'ils ne demandent.
 2. Chaque décision a un décideur et un seuil : l'IA n'agit seule que lorsqu'elle est sûre.
-3. Nous avons piloté nos agents comme R4T pilote les siens.
+3. Nous avons piloté nos agents comme Box Radar pilote les siens.
 
 **Règles du récit :**
 
@@ -321,7 +321,7 @@ Version 1 du 15/12/2026, validée par l'équipe. Toute modification passe par un
 
 ### G. Suivi en temps réel : le « Uber du colis »
 
-Le suivi en temps réel sert d'abord la tour de contrôle : comme Uber pour ses courses, R4T sait à chaque instant où se trouvent ses camions et ses colis. La vue destinataire (FR-026) viendra dans un second temps. La base ne contient aucune position GPS : pendant le hackathon, les positions des camions sont simulées, et annoncées comme telles.
+Le suivi en temps réel sert d'abord la tour de contrôle : comme Uber pour ses courses, Box Radar sait à chaque instant où se trouvent ses camions et ses colis. La vue destinataire (FR-026) viendra dans un second temps. La base ne contient aucune position GPS : pendant le hackathon, les positions des camions sont simulées, et annoncées comme telles.
 
 | ID | Exigence | Acteur | Objectifs | Décisions | Priorité |
 |---|---|---|---|---|---|
@@ -639,7 +639,7 @@ L'équipe alignera la solution sur trois référentiels dans un second temps (P-
 
 | Terme | Définition |
 |---|---|
-| Prise en charge | Moment où R4T reçoit effectivement le colis (scan d'enlèvement ou bordereau signé). Point de départ du délai. |
+| Prise en charge | Moment où Box Radar reçoit effectivement le colis (scan d'enlèvement ou bordereau signé). Point de départ du délai. |
 | Première présentation | Premier passage à l'adresse de livraison, même si le destinataire est absent. Fin du délai. |
 | Jour ouvré | Du lundi au vendredi, hors jours fériés. |
 | Petit colis, gros colis | Somme longueur + largeur + hauteur au plus égale à 100 cm, ou strictement supérieure. |

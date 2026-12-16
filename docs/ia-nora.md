@@ -28,8 +28,8 @@ Le manifeste exhaustif est
 
 | Source | Version / portee |
 | --- | --- |
-| SLA du site R4T | 1.0, delais contractuels |
-| Conditions d'indemnisation du site R4T | 1.1, bareme contractuel ; calcul laisse a l'API |
+| SLA du site Box Radar | 1.0, delais contractuels |
+| Conditions d'indemnisation du site Box Radar | 1.1, bareme contractuel ; calcul laisse a l'API |
 | Fiche Renault Master du ZIP fourni | Contraintes de chargement, pas une validation par LLM |
 | Convention CMR du ZIP fourni | Texte de 1956 ; amendements et applicabilite a verifier |
 | Convention postale universelle du ZIP fourni | Reference, edition/applicabilite a confirmer |
@@ -196,7 +196,7 @@ restent a conserver dans les traces de la plateforme.
 
 Le registre est livre dans `apps/parameter-registry` et documente dans
 [registre-parametres.md](registre-parametres.md). L'item Fabric
-`223d55aa-d759-4c4d-8f8a-349381c11996` est deploye dans le workspace R4T ; son statut
+`223d55aa-d759-4c4d-8f8a-349381c11996` est deploye dans le workspace Box Radar ; son statut
 management HTTP200 ne certifie pas les fonctions distantes ni la base SQL.
 L'URL publiee est
 https://elfin-lily-b1d8f912c0-swedencentral.webapp.fabricapps.net.
@@ -299,7 +299,7 @@ par les tests unitaires ni par quelques appels de demonstration.
 ## Etat dev confirme le 15/12/2026
 
 Six sources / 176 chunks sont charges dans `r4t-knowledge-v1`. Les citations
-natives pointent vers les documents R4T, et non vers la racine du service Search.
+natives pointent vers les documents Box Radar, et non vers la racine du service Search.
 Les agents prompt actifs sont `r4t-support-v1:1` et `r4t-tour-de-controle-v1:1`.
 Les anciens assistants classic du diagnostic ne sont pas utilises par le module.
 

@@ -1,4 +1,4 @@
-# Architecture technique — R4T Colis Express
+# Architecture technique — Box Radar
 
 > **Mise en œuvre :** le [guide des API et portails colis](architecture-technique-colis.md) décrit le démonstrateur (Operations, Tracking, Mobility) derrière l'APIM partagé, le parcours local et les prérequis cloud. Ce document décrit les briques selon les cinq états ci-dessous.
 >
@@ -213,7 +213,7 @@ Deux agents de prompt (API Responses) sont actifs dans le projet Foundry : `r4t-
 
 ## La fabrique
 
-Spécification et critères d'acceptation, puis code écrit avec les agents GitHub Copilot et HVE. En intégration continue : tests Python unitaires et d'acceptation, `terraform fmt`, `validate` et `test`, TFLint et Checkov. Déploiement par Terraform et GitHub Actions : la CI vérifie chaque pull request, la CD se déclenche sur chaque fusion dans `main` mais est désactivée manuellement sur GitHub depuis le 16/12 (voir « Écarts »), et la dérive est contrôlée chaque matin. Chaque composant se construit à partir de son `Dockerfile` (`src/<composant>/Dockerfile`) et est publié sous une référence d'image immuable. Le journal des décisions consigne les choix. C'est la symétrie du récit : nous construisons comme R4T décide. Détail et sécurité de la chaîne : [`deploiement.md`](deploiement.md).
+Spécification et critères d'acceptation, puis code écrit avec les agents GitHub Copilot et HVE. En intégration continue : tests Python unitaires et d'acceptation, `terraform fmt`, `validate` et `test`, TFLint et Checkov. Déploiement par Terraform et GitHub Actions : la CI vérifie chaque pull request, la CD se déclenche sur chaque fusion dans `main` mais est désactivée manuellement sur GitHub depuis le 16/12 (voir « Écarts »), et la dérive est contrôlée chaque matin. Chaque composant se construit à partir de son `Dockerfile` (`src/<composant>/Dockerfile`) et est publié sous une référence d'image immuable. Le journal des décisions consigne les choix. C'est la symétrie du récit : nous construisons comme Box Radar décide. Détail et sécurité de la chaîne : [`deploiement.md`](deploiement.md).
 
 ## Écarts entre la cible et le code (16/12)
 

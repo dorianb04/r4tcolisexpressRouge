@@ -1,4 +1,4 @@
-# Architecture technique — R4T Colis Express
+# Architecture technique — Box Radar
 
 > **Version 0.2 proposée — 15/12/2026.** Dérivée de l’[architecture 0.1](architecture.md) et de la [spécification 0.3.0](specification.md). Cette variante distingue le chemin minimal du démonstrateur et les extensions conditionnelles. Elle décrit une cible, pas un déploiement vérifié.
 

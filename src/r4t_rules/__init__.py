@@ -1,4 +1,4 @@
-"""Deterministic contractual rules of R4T Colis Express (SLA v1.0, barème v1.1).
+"""Deterministic contractual rules of Box Radar (SLA v1.0, barème v1.1).
 
 Pure functions over a versioned policy (``policy-v1.json``): no database, no network, no clock.
 FastAPI is only needed by ``r4t_rules.api``.

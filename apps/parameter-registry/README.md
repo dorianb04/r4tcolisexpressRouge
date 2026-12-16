@@ -1,4 +1,4 @@
-# Registre des paramètres R4T — Fabric Apps
+# Registre des paramètres Box Radar — Fabric Apps
 
 Application interne Fabric SSO ; base propre, versions immuables, activation optimiste et audit.
 Il ne s’agit pas d’une Power Apps Code App. Aucun connecteur vers la base des colis.

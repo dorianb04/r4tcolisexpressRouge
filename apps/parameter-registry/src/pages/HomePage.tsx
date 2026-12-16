@@ -97,7 +97,7 @@ export function HomePage() {
   return (
     <main>
       <header>
-        <div><p className="eyebrow">R4T · Nora · Fabric Apps</p><h1>Registre des paramètres</h1></div>
+        <div><p className="eyebrow">Box Radar · Nora · Fabric Apps</p><h1>Registre des paramètres</h1></div>
         <button onClick={() => void signOut().catch((err) => setError(String(err)))}>Se déconnecter</button>
       </header>
       <p>Versions immuables · aucune écriture dans la base des colis · SSO Fabric</p>

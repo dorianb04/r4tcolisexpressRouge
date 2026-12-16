@@ -26,6 +26,8 @@ async function openFromPortal(page: Page) {
   }));
   await page.route("**/tracking/parcels", route => route.fulfill({ json: [] }));
   await page.goto("/portal");
+  await expect(page).toHaveTitle("Box Radar · La prochaine remise, maîtrisée");
+  await expect(page.locator(".brand")).toHaveText("Box RADAR");
   await page.getByLabel("Identifiant", { exact: true }).fill("synthetic-driver");
   await page.getByLabel("Mot de passe", { exact: true }).fill("synthetic-not-a-password");
   await page.getByRole("button", { name: "Se connecter au démonstrateur" }).click();
@@ -65,6 +67,8 @@ test("portal opens the workshop in the same tab without transmitting its session
   expect([...destination.searchParams.keys()]).toEqual(["from"]);
   expect(destination.searchParams.get("from")).toBe("portal");
   await link.click();
+  await expect(page).toHaveTitle("Box Radar • Atelier de chargement");
+  await expect(page.locator(".topbar strong")).toHaveText("Box Radar");
   await expect(page.getByRole("heading", { name: "Atelier de chargement" })).toBeVisible();
   expect(context.pages()).toHaveLength(1);
   await page.getByRole("button", { name: "Retour au portail" }).click();

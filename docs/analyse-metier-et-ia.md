@@ -1,4 +1,4 @@
-# R4T Colis Express — Analyse métier et potentiel de réinvention par l'IA
+# Box Radar — Analyse métier et potentiel de réinvention par l'IA
 
 > Analyse du dépôt au 15 décembre 2026. Document de réflexion stratégique : les pistes proposées ne constituent ni des fonctionnalités livrées ni des gains démontrés.
 
@@ -8,7 +8,7 @@
 
 ## 1. Ce que fait la société
 
-**R4T Colis Express est un transporteur de colis dont le principal enjeu est de passer d'une logistique réactive à une logistique capable d'anticiper et de tenir ses engagements. La rupture par l'IA ne serait pas un meilleur chatbot : ce serait une entreprise qui résout les problèmes avant que ses clients les subissent.**
+**Box Radar est un transporteur de colis dont le principal enjeu est de passer d'une logistique réactive à une logistique capable d'anticiper et de tenir ses engagements. La rupture par l'IA ne serait pas un meilleur chatbot : ce serait une entreprise qui résout les problèmes avant que ses clients les subissent.**
 
 L'analyse porte sur la structure du dépôt, le brief, les documents métier et techniques, le modèle SQL et les archives. **Il s'agit d'une entreprise fictive de hackathon** : les données ne permettent pas de conclure sur une société réelle. Les statuts Word sont protégés et n'ont pas pu être exploités ; les exécutables fournis n'ont pas été lancés.
 
@@ -49,7 +49,7 @@ La [spécification](specification.md) rapporte notamment, sur le jeu fictif :
 - des tables de tournées, chauffeurs, tentatives et preuves de livraison présentes, mais vides ;
 - des informations insuffisantes pour appliquer correctement certains engagements et remboursements.
 
-Ces constats documentés ne constituent pas un audit de production. Ils révèlent néanmoins le problème central : **R4T enregistre des statuts, mais ne dispose pas encore d'une chaîne opérationnelle suffisamment prouvée pour piloter ses engagements.**
+Ces constats documentés ne constituent pas un audit de production. Ils révèlent néanmoins le problème central : **Box Radar enregistre des statuts, mais ne dispose pas encore d'une chaîne opérationnelle suffisamment prouvée pour piloter ses engagements.**
 
 Le dépôt propose déjà une **tour de contrôle des décisions**, associant suivi, preuves, optimisation et agents. C'est une cible décrite dans les documents ; sa présence ne prouve pas qu'elle fonctionne déjà de bout en bout.
 
@@ -107,7 +107,7 @@ La cartographie suivante distingue les processus visibles dans le dépôt de ceu
 | **23. Stratégie réseau et environnement** | Simuler l'effet d'un nouveau relais, d'un changement de fréquence ou d'une mutualisation sur le service, les coûts et les émissions. | **Fort** : décider sur plusieurs scénarios plutôt que sur des moyennes historiques. |
 | **24. Système d'information et gouvernance des données** | Faciliter l'intégration des partenaires, repérer les incohérences et accélérer les évolutions du logiciel sous contrôle. | **Fort comme socle**, mais ce n'est pas, seul, une proposition de valeur client. |
 
-## 3. Les quatre ruptures les plus intéressantes pour R4T
+## 3. Les quatre ruptures les plus intéressantes pour Box Radar
 
 ### 1. Vendre une livraison réalisable, pas un délai théorique
 
@@ -173,4 +173,4 @@ La rupture est de **faire porter à l'entreprise l'effort de résolution**, plut
 
 Le premier investissement n'est donc pas de multiplier les agents : **c'est de fiabiliser les événements terrain, les capacités et les engagements.** Sans cela, l'IA accélère des décisions fondées sur une situation mal connue. Les données synthétiques du hackathon permettent de démontrer un parcours, pas de prouver un gain financier réel.
 
-**Recommandation : positionner R4T comme un transporteur qui orchestre et protège les engagements de livraison.** Le suivi, les agents et l'optimisation sont les moyens ; la valeur disruptive est de réduire l'incertitude, les échecs et l'effort demandé au client.
+**Recommandation : positionner Box Radar comme un transporteur qui orchestre et protège les engagements de livraison.** Le suivi, les agents et l'optimisation sont les moyens ; la valeur disruptive est de réduire l'incertitude, les échecs et l'effort demandé au client.
