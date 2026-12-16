@@ -1,0 +1,33 @@
+{
+  "_comment": "Réponse de l'API d'imprévus des coachs, rejouée telle quelle : le même événement arrive à deux interrogations successives (toutes les 2 minutes, FR-010). Événement fictif rédigé pour la répétition, au format observé (nom, date, description en texte libre, HYP-010).",
+  "source": "API d'imprévus des coachs (réponse rejouée, fixture)",
+  "fixture": true,
+  "deliveries": [
+    {
+      "polled_at": "2026-12-17T07:42:00+01:00",
+      "body": {
+        "events": [
+          {
+            "id": "evt-blizzard-lyon-20261217",
+            "name": "Blizzard",
+            "date": "2026-12-17T07:40:00+01:00",
+            "description": "Blizzard : route fermée secteur Lyon. Réouverture annoncée le lundi 21 décembre au matin."
+          }
+        ]
+      }
+    },
+    {
+      "polled_at": "2026-12-17T07:44:00+01:00",
+      "body": {
+        "events": [
+          {
+            "id": "evt-blizzard-lyon-20261217",
+            "name": "Blizzard",
+            "date": "2026-12-17T07:40:00+01:00",
+            "description": "Blizzard : route fermée secteur Lyon. Réouverture annoncée le lundi 21 décembre au matin."
+          }
+        ]
+      }
+    }
+  ]
+}
