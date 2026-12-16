@@ -54,6 +54,17 @@ def test_only_bounded_fixture_parameters_are_accepted_and_no_decision_write_exis
         assert result["evaluations"][0]["emissions_kgco2e"] == "120.0"
         assert result["evaluations"][1]["feasibility"] == "infeasible"
         assert not result["evaluations"][1]["decision_eligible"]
+        assert not result["evaluations"][1]["comparison_eligible"]
+        assert result["evaluations"][1]["comparison_reason"] == (
+            "Non comparable — scénario non admissible"
+        )
+        for field in (
+            "intensity_kgco2e_per_served", "emissions_saving_kgco2e",
+            "emissions_saving_percent", "intensity_saving_kgco2e", "cost_saving_eur",
+        ):
+            assert result["evaluations"][1][field] is None
+        assert result["evaluations"][1]["emissions_kgco2e"] == "84.0"
+        assert result["evaluations"][1]["cost_eur"] == "277.00"
         assert client.post("/network-demo/decisions", json={}).status_code == 404
 
 

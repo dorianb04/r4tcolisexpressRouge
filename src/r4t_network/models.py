@@ -202,6 +202,8 @@ class Evaluation(Model):
     description: str
     feasibility: Literal["feasible", "infeasible", "conditional"]
     decision_eligible: bool
+    comparison_eligible: bool = False
+    comparison_reason: str | None = None
     issues: list[Issue]
     parcels: list[ParcelResult]
     trips: list[TripResult]

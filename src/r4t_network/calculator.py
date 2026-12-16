@@ -13,7 +13,7 @@ from r4t_network.models import (
     TripResult,
 )
 
-VERSION = "network-calculator-1"
+VERSION = "network-calculator-2"
 ZERO = Decimal(0)
 
 
@@ -268,6 +268,21 @@ def compare(study: Study) -> Comparison:
     baseline = evaluations[0]
     compared = []
     for result in evaluations:
+        if not baseline.decision_eligible or not result.decision_eligible:
+            compared.append(result.model_copy(update={
+                "comparison_eligible": False,
+                "comparison_reason": (
+                    "Non comparable — référence non admissible"
+                    if not baseline.decision_eligible
+                    else "Non comparable — scénario non admissible"
+                ),
+                "intensity_kgco2e_per_served": None,
+                "emissions_saving_kgco2e": None,
+                "emissions_saving_percent": None,
+                "intensity_saving_kgco2e": None,
+                "cost_saving_eur": None,
+            }))
+            continue
         saving = (
             baseline.emissions_kgco2e - result.emissions_kgco2e
             if baseline.emissions_kgco2e is not None and result.emissions_kgco2e is not None else None
@@ -278,6 +293,8 @@ def compare(study: Study) -> Comparison:
             and result.intensity_kgco2e_per_served is not None else None
         )
         compared.append(result.model_copy(update={
+            "comparison_eligible": True,
+            "comparison_reason": None,
             "emissions_saving_kgco2e": saving,
             "emissions_saving_percent": (
                 saving * 100 / baseline.emissions_kgco2e

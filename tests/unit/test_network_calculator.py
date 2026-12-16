@@ -28,6 +28,8 @@ def test_synthetic_oracle_counts_full_paths_empty_returns_costs_and_service():
     for item in result.evaluations:
         assert item.feasibility == "feasible"
         assert item.decision_eligible
+        assert item.comparison_eligible
+        assert item.comparison_reason is None
         assert item.demand_count == item.served_count == item.on_time_count == 24
         assert item.service_percent == 100
         assert not item.unserved_count and not item.late_count and not item.unknown_count
@@ -82,7 +84,7 @@ def test_ac003_100_km_loaded_and_100_empty_are_60_not_30_kgco2e():
     assert vehicle[1].distance_source.method == "synthetic-matrix"
 
 
-def test_ac004_total_and_intensity_deltas_are_independent_with_service_counts():
+def test_ac004_degraded_reference_keeps_diagnostics_without_comparative_gains():
     def change(data):
         # Reference only serves half the demand; alternatives retain all 24 parcels.
         data["scenarios"][0]["trips"] = data["scenarios"][0]["trips"][:2]
@@ -91,9 +93,52 @@ def test_ac004_total_and_intensity_deltas_are_independent_with_service_counts():
     assert baseline.served_count == 12
     assert alternative.served_count == 24
     assert alternative.emissions_kgco2e > baseline.emissions_kgco2e
-    assert alternative.intensity_kgco2e_per_served < baseline.intensity_kgco2e_per_served
-    assert alternative.emissions_saving_kgco2e < 0
-    assert alternative.intensity_saving_kgco2e > 0
+    for item in (baseline, alternative):
+        assert not item.comparison_eligible
+        assert item.comparison_reason == "Non comparable — référence non admissible"
+        assert item.intensity_kgco2e_per_served is None
+        assert item.emissions_saving_kgco2e is None
+        assert item.emissions_saving_percent is None
+        assert item.intensity_saving_kgco2e is None
+        assert item.cost_saving_eur is None
+
+
+@pytest.mark.parametrize("parameters", [
+    Parameters(capacity_kg=900),
+    Parameters(consolidation_delay_hours=8),
+])
+def test_degraded_alternative_suppresses_gains_and_intensity_but_keeps_absolute_diagnostics(
+    parameters,
+):
+    baseline, alternative, _ = compare(fixture(parameters)).evaluations
+    assert baseline.comparison_eligible
+    assert not alternative.decision_eligible and not alternative.comparison_eligible
+    assert alternative.comparison_reason == "Non comparable — scénario non admissible"
+    assert alternative.emissions_kgco2e == 84
+    assert alternative.cost_eur == 277
+    assert alternative.km == 280
+    assert alternative.issues
+    assert alternative.intensity_kgco2e_per_served is None
+    assert alternative.emissions_saving_kgco2e is None
+    assert alternative.emissions_saving_percent is None
+    assert alternative.intensity_saving_kgco2e is None
+    assert alternative.cost_saving_eur is None
+
+
+def test_infeasible_reference_blocks_gains_even_when_every_parcel_is_on_time():
+    study = mutate(fixture(), lambda data: data["scenarios"][0]["trips"].pop(1))
+    result = compare(study).evaluations
+    assert result[0].on_time_count == 24
+    assert result[0].feasibility == "infeasible"
+    assert result[1].decision_eligible
+    for item in result:
+        assert not item.comparison_eligible
+        assert item.comparison_reason == "Non comparable — référence non admissible"
+        assert item.intensity_kgco2e_per_served is None
+        assert item.emissions_saving_kgco2e is None
+        assert item.emissions_saving_percent is None
+        assert item.intensity_saving_kgco2e is None
+        assert item.cost_saving_eur is None
 
 
 def test_ac005_revision_binds_inputs_results_and_calculator_without_mutating_previous():

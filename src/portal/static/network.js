@@ -58,6 +58,7 @@
     const detail = node("details");
     detail.append(node("summary", `${result.id} — ${result.label} · ${labels[result.feasibility]} · ${result.issues.length} contrôle(s) signalé(s)`));
     detail.append(node("p", result.description));
+    if (!result.comparison_eligible) detail.append(node("p", `${result.comparison_reason}. Les totaux restent diagnostiques, sans gain à service équivalent.`, "conditional"));
     detail.append(node("p", `Coûts : ${fmt(result.fixed_cost_eur)} € fixes pour les véhicules activés + kilomètres × 0,80 € (carburant inclus, non ajouté une seconde fois) + ${result.handling_count} transferts × 0,25 € = ${fmt(result.cost_eur)} € couverts.`));
     if (result.issues.length) list(detail, result.issues.map(issue => `${issue.level === "hard" ? "Contrainte violée" : "Inconnu"} · ${issue.code} : ${issue.message}`));
     else detail.append(node("p", "Aucune violation des contraintes déclarées. Cela ne démontre ni sécurité physique ni faisabilité routière réelle.", "feasible"));
@@ -111,6 +112,7 @@
     $("scenario-details").replaceChildren();
     $("scenario-choice").replaceChildren();
     comparison.evaluations.forEach(result => {
+      const notComparable = result.comparison_reason || "Non comparable — scénario non admissible";
       const row = node("tr");
       const title = node("th", `${result.id} · ${result.label}`);
       title.scope = "row";
@@ -121,9 +123,12 @@
         `${result.served_count} / ${result.late_count} / ${result.unserved_count} / ${result.unknown_count}`,
         `${fmt(result.km)} / ${fmt(result.empty_km)}`,
         result.emissions_kgco2e === null ? `INCOMPLET · sous-total connu ${fmt(result.known_emissions_kgco2e)}` : fmt(result.emissions_kgco2e),
-        fmt(result.intensity_kgco2e_per_served), fmt(result.cost_eur),
-        `${fmt(result.emissions_saving_kgco2e)} / ${fmt(result.emissions_saving_percent)} %`,
-        fmt(result.intensity_saving_kgco2e), fmt(result.cost_saving_eur),
+        result.comparison_eligible ? fmt(result.intensity_kgco2e_per_served) : notComparable,
+        fmt(result.cost_eur),
+        result.comparison_eligible
+          ? `${fmt(result.emissions_saving_kgco2e)} / ${fmt(result.emissions_saving_percent)} %` : notComparable,
+        result.comparison_eligible ? fmt(result.intensity_saving_kgco2e) : notComparable,
+        result.comparison_eligible ? fmt(result.cost_saving_eur) : notComparable,
       ].forEach(text => row.append(node("td", text)));
       body.append(row);
       $("scenario-details").append(renderDetails(result));
