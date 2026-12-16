@@ -26,6 +26,7 @@ from .models import (
     PlanRequest,
 )
 from .planner import compare_plan
+from .planning_models import AutomaticPlanRequest, PREDICTIVE_MODELS, ReturnDeclaration
 from .store import Conflict, Store
 
 logger = logging.getLogger("r4t.simulation")
@@ -44,6 +45,10 @@ def create_app(store: Store | None = None) -> FastAPI:
         raise RuntimeError("Source de commandes de simulation inconnue.")
     lot_id = os.environ.get("R4T_SIMULATION_LOT_ID", "PARIS-20261217-V1")
     maps_client_id = os.environ.get("AZURE_MAPS_CLIENT_ID", "")
+    explanation_setting = os.environ.get("R4T_SIMULATION_GENERATIVE_EXPLANATION_ENABLED", "0")
+    if explanation_setting not in {"0", "1"}:
+        raise RuntimeError("Activation de l'explication generative invalide : 0 ou 1 requis.")
+    explanation_enabled = explanation_setting == "1"
     if store is None:
         url = os.environ.get("R4T_SIMULATION_DB_URL", "")
         if not url:
@@ -77,6 +82,17 @@ def create_app(store: Store | None = None) -> FastAPI:
         except ValueError as exc:
             logger.error("simulation_energy_profile_invalid vehicle_id=%s", vehicle_id)
             raise HTTPException(503, "Profil energetique invalide en base ; aucun calcul invente.") from exc
+
+    def planning_catalog():
+        try:
+            data = store.planning_catalog()
+            if data is None:
+                raise ValueError("Planning catalog missing")
+            return data
+        except ValueError as exc:
+            logger.error("simulation_planning_catalog_invalid error_type=%s", type(exc).__name__)
+            raise HTTPException(503, "Referentiel de planification absent ou invalide ; "
+                                "migration explicite requise, aucun profil invente.") from exc
 
     @asynccontextmanager
     async def lifespan(app):
@@ -143,6 +159,7 @@ def create_app(store: Store | None = None) -> FastAPI:
                 "client_id": auth.client, "scope": auth.scope,
                 "policy_version": POLICY_VERSION, "simulation": True,
                 "orders_source": orders_source, "maps_client_id": maps_client_id,
+                "generative_explanation_enabled": explanation_enabled,
                 "local_profile_switcher": auth.local_profile_switcher}
 
     if auth.local_profile_switcher:
@@ -170,7 +187,17 @@ def create_app(store: Store | None = None) -> FastAPI:
 
     @api.get("/api/catalog")
     def catalog(user: Principal = Depends(auth.principal)):
-        return {"robots": ROBOTS, "vehicles": VEHICLES, "can_approve": user.can_approve}
+        data = planning_catalog()
+        return {"robots": [robot.model_dump() for robot in data.robots],
+                "vehicles": [vehicle.model_dump() for vehicle in data.vehicles],
+                "can_approve": user.can_approve}
+
+    @api.get("/api/planning/catalog")
+    def automatic_catalog(user: Principal = Depends(auth.principal)):
+        return {**planning_catalog().model_dump(mode="json"),
+                "predictive_models": PREDICTIVE_MODELS,
+                "generative_explanation": ("explicit-invocation-only" if explanation_enabled
+                                           else "disabled-pending-explicit-activation")}
 
     @api.get("/api/orders/demo")
     def demo(user: Principal = Depends(auth.principal), distinct: bool = False):
@@ -184,6 +211,60 @@ def create_app(store: Store | None = None) -> FastAPI:
                 for i, p in enumerate(data["parcels"], 1)
             ]
         return {**data, "data_source": "fabric-simulation", "lot_id": lot_id}
+
+    def canonical_lot(user: Principal):
+        data = demo(user, False)
+        if not data.get("route_stops"):
+            raise HTTPException(422, "Coordonnees du lot source absentes ; "
+                                "aucun circuit ni point de collecte invente.")
+        return {**data, "lot_id": data.get("lot_id", "GENERATED-DEMO"),
+                "data_source": data.get("data_source", "generated-simulation")}
+
+    @api.get("/api/returns")
+    def returns(user: Principal = Depends(auth.principal)):
+        source = canonical_lot(user)
+        return {"lot_id": source["lot_id"],
+                "returns": store.declared_returns(user.owner, source["lot_id"])}
+
+    @api.post("/api/returns", status_code=201)
+    def declare_return(body: ReturnDeclaration, user: Principal = Depends(auth.principal)):
+        source = canonical_lot(user)
+        if body.lot_id != source["lot_id"] or body.stop not in {
+                stop["stop"] for stop in source["route_stops"] if stop["stop"] != 0}:
+            raise HTTPException(422, "Le retour doit referencer un arret du lot source courant.")
+        return store.declare_return(user.owner, body)
+
+    @api.post("/api/plans/automatic", status_code=201)
+    def propose_automatic(body: AutomaticPlanRequest, user: Principal = Depends(auth.principal)):
+        from azure.core.exceptions import AzureError
+
+        from mobility.maps import matrix
+
+        from .automatic_planner import automatic_plan
+
+        source = canonical_lot(user)
+        if body.depot_id != source.get("depot_id", "DEPOT-SIM"):
+            raise HTTPException(422, "Le depot doit correspondre au lot source.")
+        catalog = planning_catalog()
+        profiles = {vehicle.id: energy_profile(vehicle.id) for vehicle in catalog.vehicles}
+        declarations = store.declared_returns(user.owner, source["lot_id"])
+        needed = {0, *(parcel["stop"] for parcel in source["parcels"])}
+        stops = [stop for stop in source["route_stops"] if stop["stop"] in needed]
+        if {stop["stop"] for stop in stops} != needed:
+            raise HTTPException(422, "Coordonnees manquantes : aucun circuit invente.")
+        try:
+            road_matrix = matrix(maps_client_id, stops)
+            payload, result = automatic_plan(
+                source, catalog, road_matrix, declarations, profiles, body.mode)
+        except AzureError as exc:
+            logger.error("simulation_maps_identity_unavailable error_type=%s", type(exc).__name__)
+            raise HTTPException(503, "Identite Azure Maps indisponible.") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        emissions = calculate_emissions(payload, result, profiles[payload["vehicle_id"]])
+        data = store.create(user.owner, payload, result, emissions=emissions)
+        logger.info("simulation_automatic_plan_created plan_id=%s", data["id"])
+        return data
 
     @api.get("/api/maps-token")
     def maps_token(user: Principal = Depends(auth.principal)):
@@ -226,7 +307,8 @@ def create_app(store: Store | None = None) -> FastAPI:
             logger.error("simulation_maps_identity_unavailable error_type=%s", type(exc).__name__)
             raise HTTPException(503, "Identite Azure Maps indisponible.") from exc
         return {"geometry": geometry, "duration_seconds": duration, "source": source,
-                "stops": visits, "order_optimized": False, "simulation": True}
+                "stops": visits, "order_optimized": "automatic" in data["result"],
+                "simulation": True}
 
     @api.get("/api/budgets/{depot_id}/{service_date}")
     def read_budget(depot_id: Identifier, service_date: date,
@@ -244,8 +326,10 @@ def create_app(store: Store | None = None) -> FastAPI:
 
     @api.post("/api/plans", status_code=201)
     def propose(body: PlanRequest, user: Principal = Depends(auth.principal)):
+        catalog = planning_catalog()
         try:
-            result = compare_plan(body)
+            result = compare_plan(body, robots=[robot.model_dump() for robot in catalog.robots],
+                                  vehicles=[vehicle.model_dump() for vehicle in catalog.vehicles])
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         payload = body.model_dump(mode="json")
@@ -273,6 +357,35 @@ def create_app(store: Store | None = None) -> FastAPI:
         if saved is None:
             raise HTTPException(404, "Plan introuvable.")
         logger.info("simulation_emissions_estimated plan_id=%s", identifier)
+        return saved
+
+    @api.post("/api/plans/{identifier}/explanation")
+    def explain(identifier: UUID, body: Approval, user: Principal = Depends(auth.principal)):
+        if not explanation_enabled:
+            raise HTTPException(503, "Explication generative non activee. Autorisation et "
+                                "verification Foundry requises avant activation.")
+        from azure.core.exceptions import AzureError
+        from requests import RequestException
+
+        from .planning_explanation import explain_plan
+
+        data = store.get(str(identifier), user.owner)
+        if data is None:
+            raise HTTPException(404, "Plan introuvable.")
+        if data["version"] != body.version:
+            raise Conflict("Version obsolete : rechargez le plan avant de demander une explication.")
+        if "automatic" not in data["result"]:
+            raise HTTPException(409, "Explication reservee aux propositions automatiques sourcees.")
+        try:
+            explanation = explain_plan(data)
+        except (AzureError, RequestException, ValueError, KeyError, TypeError, RuntimeError) as exc:
+            logger.error("simulation_explanation_unavailable error_type=%s provider_status=%s",
+                         type(exc).__name__, getattr(getattr(exc, "response", None), "status_code", None))
+            raise HTTPException(502, "Explication IA indisponible ou invalide. Le plan est "
+                                "conserve sans modification ; aucun texte de remplacement.") from exc
+        saved = store.save_explanation(str(identifier), user.owner, body.version, explanation)
+        if saved is None:
+            raise HTTPException(404, "Plan introuvable.")
         return saved
 
     @api.get("/api/plans/{identifier}")

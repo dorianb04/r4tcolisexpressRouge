@@ -13,10 +13,14 @@ test.beforeEach(async ({ page }) => {
     route.fulfill({ json: await fictitiousLot(page) }));
 });
 
-async function settings(page: Page) {
+async function openPreparation(page: Page) {
   const preparation = page.locator("details.preparation");
   await expect(preparation).toBeVisible();
   if (await preparation.getAttribute("open") === null) await preparation.locator(":scope > summary").click();
+}
+
+async function settings(page: Page) {
+  await openPreparation(page);
   const budget = page.locator("details.daily-budget");
   if (await budget.getAttribute("open") === null) await budget.locator(":scope > summary").click();
 }
@@ -55,6 +59,7 @@ test("prepare, approve, load and reload a persistent simulation", async ({ page 
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/?from=portal");
+  await openPreparation(page);
   await page.getByRole("button", { name: "Simuler la connexion", exact: true }).click();
   await page.getByRole("button", { name: "Récupérer les commandes" }).click();
   await expect(page.getByText("56 commandes dans votre atelier")).toBeVisible();
@@ -101,6 +106,7 @@ test("prepare, approve, load and reload a persistent simulation", async ({ page 
 
 test("mouse drag, bounded keyboard orbit, level filter and parcel click coexist", async ({ page }) => {
   await page.goto("/");
+  await openPreparation(page);
   await page.getByRole("button", { name: "Simuler la connexion", exact: true }).click();
   await page.getByRole("button", { name: "Récupérer les commandes" }).click();
   await calculate(page);
@@ -137,6 +143,7 @@ test("mouse drag, bounded keyboard orbit, level filter and parcel click coexist"
 test("touch orbit and cancellation leave page scrolling usable", async ({ page, context }) => {
   test.skip(!test.info().project.use.hasTouch, "Native touch coverage on the mobile project.");
   await page.goto("/");
+  await openPreparation(page);
   await page.getByRole("button", { name: "Simuler la connexion", exact: true }).click();
   await page.getByRole("button", { name: "Récupérer les commandes" }).click();
   await calculate(page);
@@ -167,6 +174,7 @@ test("touch orbit and cancellation leave page scrolling usable", async ({ page, 
 
 test("a constrained robot cannot bypass exceptions", async ({ page }) => {
   await page.goto("/");
+  await openPreparation(page);
   await page.getByLabel("Robot préparateur").selectOption("swift");
   await page.getByRole("button", { name: "Simuler la connexion", exact: true }).click();
   await page.getByRole("button", { name: "Récupérer les commandes" }).click();
@@ -200,6 +208,7 @@ test("archived 2D results are not presented or executed as 3D", async ({ page })
 
 test("same lot seasonal summaries switch the actual saved 3D selection", async ({ page }) => {
   await page.goto("/");
+  await openPreparation(page);
   await page.getByRole("button", { name: "Simuler la connexion", exact: true }).click();
   await page.getByRole("button", { name: "Récupérer les commandes" }).click();
   const sensitive = await calculate(page);
@@ -231,6 +240,7 @@ test("missing planning or rates never become an arbitrary delay or zero SLA", as
   demo.next_presentation_date = null;
   await page.route("**/api/orders/demo", route => route.fulfill({ json: demo }));
   await page.goto("/");
+  await openPreparation(page);
   await page.getByRole("button", { name: "Simuler la connexion", exact: true }).click();
   await page.getByRole("button", { name: "Récupérer les commandes" }).click();
   await settings(page);
@@ -260,6 +270,7 @@ test("missing planning or rates never become an arbitrary delay or zero SLA", as
 
 test("route tab preserves client order and makes missing Maps access explicit", async ({ page }) => {
   await page.goto("/");
+  await openPreparation(page);
   await page.getByRole("button", { name: "Simuler la connexion", exact: true }).click();
   await page.getByRole("button", { name: "Récupérer les commandes" }).click();
   const plan = await calculate(page);
@@ -269,7 +280,7 @@ test("route tab preserves client order and makes missing Maps access explicit", 
   await expect(panel.getByRole("button", { name: "Tracer le parcours" })).toBeDisabled();
   await expect(panel).toContainText("accès authentifié");
   await expect(panel.locator(".route-stops li")).toHaveCount(selectedStops.length + 2);
-  await expect(panel).toContainText("OR-Tools n’optimise pas encore cet ordre");
+  await expect(panel).toContainText("il n’est pas optimisé par ce bouton");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Chargement", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Vue 3D • volume et empilage" })).toBeVisible();
@@ -302,6 +313,7 @@ test("live rules preserve double assignment and cumulative budget protection", a
   await expect(blockers.locator(".budget-ledger")).toContainText("80,00");
   await expect(page.getByRole("button", { name: "Approuver la simulation" })).toBeDisabled();
   await page.getByRole("button", { name: "Nouveau scénario — conserver celui-ci dans son lien" }).click();
+  await openPreparation(page);
   await page.getByRole("button", { name: "Nouveau lot distinct" }).click();
   const disjoint = await calculate(page);
   await expect(blockers).not.toContainText("Colis deja affectes");

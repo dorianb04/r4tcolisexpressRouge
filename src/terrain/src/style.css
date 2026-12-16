@@ -108,3 +108,14 @@
   .view-controls{font-size:11px}
   .workshop .page-heading h1{font-size:26px}
 }
+.automatic-start { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+.automatic-start h2, .planning-decision h3 { margin-top: 0; }
+.automatic-start p, .planning-decision p { max-width: 76ch; }
+.automatic-start > button { flex-shrink: 0; }
+.return-declaration { margin-block: 1rem; }
+.return-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; border: 0; padding: 1rem 0; }
+.return-fields label { display: flex; flex-direction: column; gap: .4rem; }
+.return-fields .return-checkbox { flex-direction: row; align-items: center; }
+.return-checkbox input { width: auto; }
+.planning-decision { margin-block: 1rem; border-left: 3px solid #718e7e; }
+@media (max-width: 700px) { .automatic-start { flex-direction: column; align-items: stretch; } }

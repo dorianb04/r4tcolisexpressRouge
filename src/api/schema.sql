@@ -67,6 +67,49 @@ BEGIN
     CREATE INDEX IX_TransportSimulationReservations_Plan
         ON dbo.TransportSimulationReservations(plan_id);
 END;
+
+IF OBJECT_ID(N'dbo.TransportSimulationPlanningCatalogs', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.TransportSimulationPlanningCatalogs (
+        id varchar(64) NOT NULL PRIMARY KEY,
+        payload nvarchar(max) NOT NULL,
+        CONSTRAINT CK_TransportSimulationPlanningCatalogs_Json CHECK (ISJSON(payload) = 1),
+        CONSTRAINT CK_TransportSimulationPlanningCatalogs_Simulation
+            CHECK (JSON_VALUE(payload, '$.simulation') IS NOT NULL
+                   AND JSON_VALUE(payload, '$.simulation') = 'true')
+    );
+END;
+
+IF OBJECT_ID(N'dbo.TransportSimulationReturns', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.TransportSimulationReturns (
+        id varchar(36) NOT NULL PRIMARY KEY,
+        owner varchar(100) NOT NULL,
+        lot_id varchar(64) NOT NULL,
+        reference varchar(64) NOT NULL,
+        payload nvarchar(max) NOT NULL,
+        CONSTRAINT UQ_TransportSimulationReturns_Reference UNIQUE (owner, lot_id, reference),
+        CONSTRAINT CK_TransportSimulationReturns_Json CHECK (ISJSON(payload) = 1),
+        CONSTRAINT CK_TransportSimulationReturns_Simulation
+            CHECK (JSON_VALUE(payload, '$.simulation') IS NOT NULL
+                   AND JSON_VALUE(payload, '$.simulation') = 'true')
+    );
+    CREATE INDEX IX_TransportSimulationReturns_Owner ON dbo.TransportSimulationReturns(owner);
+END;
+
+IF OBJECT_ID(N'dbo.TransportSimulationReturnReservations', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.TransportSimulationReturnReservations (
+        return_id varchar(36) NOT NULL PRIMARY KEY,
+        plan_id varchar(36) NOT NULL,
+        CONSTRAINT FK_TransportSimulationReturnReservations_Return
+            FOREIGN KEY (return_id) REFERENCES dbo.TransportSimulationReturns(id),
+        CONSTRAINT FK_TransportSimulationReturnReservations_Plan
+            FOREIGN KEY (plan_id) REFERENCES dbo.TransportSimulationPlans(id)
+    );
+    CREATE INDEX IX_TransportSimulationReturnReservations_Plan
+        ON dbo.TransportSimulationReturnReservations(plan_id);
+END;
 GO
 
 CREATE OR ALTER VIEW dbo.TransportSimulationOrders AS

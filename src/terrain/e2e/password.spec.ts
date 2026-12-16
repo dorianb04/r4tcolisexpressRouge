@@ -28,7 +28,7 @@ test("shared password login uses an opaque in-memory session and clears it on lo
   await page.getByLabel("Identifiant", { exact: true }).fill("atelier");
   await page.getByLabel("Mot de passe", { exact: true }).fill("browser-fixture-only-password");
   await page.getByRole("button", { name: "Se connecter", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Simuler la connexion", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Proposer une tournée", exact: true })).toBeVisible();
   expect(await page.evaluate(token =>
     [...Object.values(localStorage), ...Object.values(sessionStorage)].includes(token), session)).toBe(false);
   expect(page.url()).not.toContain(session);
@@ -67,7 +67,7 @@ test("local Atelier selection opens a shared session without entering credential
   await page.goto("/");
   await expect(page.getByLabel("Mot de passe", { exact: true })).not.toBeVisible();
   await page.getByRole("button", { name: "Entrer dans l’atelier", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Simuler la connexion", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Proposer une tournée", exact: true })).toBeVisible();
   expect(await page.evaluate(token =>
     [...Object.values(localStorage), ...Object.values(sessionStorage)].includes(token), session)).toBe(false);
   expect(page.url()).not.toContain(session);

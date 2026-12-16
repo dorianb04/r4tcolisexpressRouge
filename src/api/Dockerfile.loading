@@ -12,6 +12,7 @@ COPY r4t_ai/requirements.txt r4t_ai/requirements.txt
 RUN pip install --no-cache-dir -r api/requirements.txt
 COPY --chown=app:app api/app ./app
 COPY --chown=app:app mobility/maps.py mobility/__init__.py ./mobility/
+COPY --chown=app:app r4t_ai/__init__.py r4t_ai/settings.py r4t_ai/transport.py ./r4t_ai/
 USER 10001
 EXPOSE 8080
 CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]

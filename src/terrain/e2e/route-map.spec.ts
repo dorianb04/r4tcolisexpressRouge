@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import type { Parcel, SimulationPlan } from "../src/api";
+import type { DeclaredReturn, Parcel, SimulationPlan } from "../src/api";
 
 const dist = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
 const origin = "https://loading.example.invalid";
@@ -45,6 +45,17 @@ const plan: SimulationPlan = {
 };
 const geometry = [[2.3522, 48.8566], [2.361, 48.86], [2.365, 48.865],
   [2.38, 48.855], [2.3522, 48.8566]];
+const automatic: NonNullable<SimulationPlan["result"]["automatic"]> = {
+  version: "explicit-browser-fixture", catalog_version: "test-catalog", lot_id: "AUTO-TEST",
+  data_source: "explicit-browser-fixture", source_stops: plan.request.route_stops!,
+  source_stop_ids: { "1": 1, "2": 2 },
+  objective: "Promesses > colis livrés > marge indicative",
+  route: { source: "Azure Maps · explicit fixture", distance_m: 3200,
+    duration_seconds: 601, fetched_at: "2026-12-16T12:00:00Z", traffic: "historical" },
+  solver: { name: "OR-Tools Routing", optimality_proven: false, evaluated_candidates: 4,
+    evaluated_resource_pairs: 4, total_resource_pairs: 4, search_truncated: false },
+  return_bay: null, returns: [], excluded_returns: [], data_readiness: {},
+};
 
 // Only the SDK rendering boundary is replaced. The compiled React app and API
 // requests run normally, without a server, credentials, Azure calls or DB writes.
@@ -97,8 +108,14 @@ export class Map {
 
 async function openRoute(page: Page, options: {
   maps?: boolean; missingStops?: boolean; failRoute?: boolean; failMap?: boolean;
+  startEmpty?: boolean;
+  explanationDisabled?: boolean;
 } = {}) {
   let routeCalls = 0;
+  let automaticCalls = 0;
+  let explanationCalls = 0;
+  const declared: DeclaredReturn[] = [];
+  let savedPlan = plan;
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", async intercepted => {
@@ -108,12 +125,55 @@ async function openRoute(page: Page, options: {
     if (path === "/api/config") return intercepted.fulfill({ json: {
       auth_mode: "local", policy_version: "route-test", maps_client_id: options.maps === false ? "" : "test-maps",
       tenant_id: "", client_id: "", scope: "",
+      generative_explanation_enabled: !options.explanationDisabled,
     } });
     if (path === "/api/catalog") return intercepted.fulfill({ json: { robots: [robot], vehicles: [vehicle], can_approve: false } });
     if (path.startsWith("/api/budgets/")) return intercepted.fulfill({ json: { budget: null } });
     if (path === `/api/plans/${plan.id}`) return intercepted.fulfill({ json: {
-      ...plan, request: { ...plan.request, ...(options.missingStops ? { route_stops: null } : {}) },
+      ...savedPlan, request: { ...savedPlan.request, ...(options.missingStops ? { route_stops: null } : {}) },
     } });
+    if (path === "/api/orders/demo") return intercepted.fulfill({ json: {
+      ...plan.request, lot_id: "AUTO-TEST",
+    } });
+    if (path === "/api/returns") {
+      if (intercepted.request().method() === "POST") {
+        expect(intercepted.request().postDataJSON()).toEqual({
+          lot_id: "AUTO-TEST", reference: "RET-UI-EXPLICIT", stop: 1,
+          length_cm: 20, width_cm: 20, height_cm: 20, weight_kg: 2,
+          ready_date: plan.request.service_date, latest_date: plan.request.service_date,
+          fragile: false, can_rotate: false, transport_authorized: true,
+        });
+        declared.push({ id: "return-browser-fixture", declaration: intercepted.request().postDataJSON() });
+        return intercepted.fulfill({ status: 201, json: declared.at(-1) });
+      }
+      return intercepted.fulfill({ json: { lot_id: "AUTO-TEST", returns: declared } });
+    }
+    if (path === "/api/plans/automatic") {
+      automaticCalls++;
+      expect(intercepted.request().postDataJSON()).toEqual({
+        depot_id: "DEPOT-SIM", mode: "sensitive",
+      });
+      savedPlan = { ...plan, result: { ...plan.result, automatic: { ...automatic,
+        returns: declared.map(item => ({
+          id: item.id, reference: item.declaration.reference, stop: item.declaration.stop,
+          source_stop: item.declaration.stop, weight_kg: item.declaration.weight_kg,
+          status: "proposed-shared-collection", appointment_confirmed: false,
+        })),
+        return_bay: declared.length ? { x: 0, y: 180, z: 0, length: 400,
+          width: 20, height: 200, reserved_weight_kg: 2 } : null,
+      } } };
+      return intercepted.fulfill({ json: savedPlan });
+    }
+    if (path === `/api/plans/${plan.id}/explanation`) {
+      explanationCalls++;
+      expect(intercepted.request().postDataJSON()).toEqual({ version: plan.version });
+      savedPlan = { ...savedPlan, version: plan.version + 1,
+        explanation: { summary: "Explication générée de test, sans décision ni départ réel.",
+          fact_ids: ["service", "limits"], model_deployment: "explicit-test-model",
+          generated_at: "2026-12-16T12:00:00Z", advisory_only: true,
+          source_plan_version: plan.version } };
+      return intercepted.fulfill({ json: savedPlan });
+    }
     if (path === `/api/plans/${plan.id}/route`) {
       expect(intercepted.request().method()).toBe("POST");
       routeCalls++;
@@ -132,10 +192,77 @@ async function openRoute(page: Page, options: {
     return intercepted.fulfill({ body: await readFile(file), contentType: path.endsWith(".js")
       ? "application/javascript" : path.endsWith(".css") ? "text/css" : "text/html" });
   });
-  await page.goto(`${origin}/?plan=${plan.id}`);
+  await page.goto(options.startEmpty ? origin : `${origin}/?plan=${plan.id}`);
   await page.getByRole("button", { name: "Trajet", exact: true }).click();
-  return { calls: () => routeCalls, errors };
+  return { calls: () => routeCalls, automaticCalls: () => automaticCalls,
+    explanationCalls: () => explanationCalls, declarations: () => declared.length, errors };
 }
+
+test("one automatic action replaces manual preparation and generation stays explicit", async ({ page }) => {
+  const state = await openRoute(page, { startEmpty: true });
+  await expect(page.locator("#robot")).not.toBeVisible();
+  expect(state.automaticCalls()).toBe(0);
+  expect(state.explanationCalls()).toBe(0);
+  await page.locator("details.preparation > summary").click();
+  await expect(page.locator("#robot")).toBeVisible();
+  await page.getByRole("button", { name: "Proposer une tournée", exact: true }).click();
+  const decision = page.getByRole("region", { name: "Choix automatique" });
+  await expect(decision).toContainText("Robot de test + Fourgon de test");
+  await expect(page.getByRole("img", { name: /Chargement 3D/ })).toBeVisible();
+  await expect(page.locator("#robot")).not.toBeVisible();
+  expect(state.automaticCalls()).toBe(1);
+  expect(state.calls()).toBe(0);
+  expect(state.explanationCalls()).toBe(0);
+  await decision.getByText("Pourquoi cette proposition ?", { exact: true }).click();
+  await expect(decision).toContainText("Aucun score de churn");
+  await decision.getByRole("button", { name: "Expliquer avec l’IA" }).click();
+  await expect(decision).toContainText("Explication générée de test");
+  expect(state.explanationCalls()).toBe(1);
+  expect(state.automaticCalls()).toBe(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(state.errors).toEqual([]);
+});
+
+test("disabled generative explanation is visible without blocking the automatic proposal", async ({ page }) => {
+  const state = await openRoute(page, { startEmpty: true, explanationDisabled: true });
+  await page.getByRole("button", { name: "Proposer une tournée", exact: true }).click();
+  const decision = page.getByRole("region", { name: "Choix automatique" });
+  await decision.getByText("Pourquoi cette proposition ?", { exact: true }).click();
+  await expect(decision.getByRole("button", { name: "Expliquer avec l’IA" })).toBeDisabled();
+  await expect(decision).toContainText("La proposition reste utilisable sans elle");
+  expect(state.explanationCalls()).toBe(0);
+  expect(state.automaticCalls()).toBe(1);
+  expect(state.errors).toEqual([]);
+});
+
+test("a return requires explicit authorization, survives rereading and reserves an empty bay", async ({ page }) => {
+  const state = await openRoute(page, { startEmpty: true });
+  const panel = page.locator(".return-declaration");
+  await panel.getByText("Intégrer un retour à la tournée", { exact: true }).click();
+  await panel.getByRole("button", { name: "Lire les arrêts du lot source" }).click();
+  await panel.getByLabel("Référence sans donnée personnelle").fill("RET-UI-EXPLICIT");
+  await panel.getByLabel("Longueur (cm)", { exact: true }).fill("20");
+  await panel.getByLabel("Largeur (cm)", { exact: true }).fill("20");
+  await panel.getByLabel("Hauteur (cm)", { exact: true }).fill("20");
+  await panel.getByLabel("Poids (kg)", { exact: true }).fill("2");
+  await expect(panel.getByLabel("Rotation au sol autorisée")).not.toBeChecked();
+  await panel.getByRole("button", { name: "Déclarer le retour" }).click();
+  expect(state.declarations()).toBe(0);
+  await panel.getByRole("checkbox", { name: /Collecte autorisée sur cette période/ }).check();
+  await panel.getByRole("button", { name: "Déclarer le retour" }).click();
+  await expect(panel.getByRole("status")).toContainText("Retour enregistré");
+  await panel.getByRole("button", { name: "Relire les retours enregistrés" }).click();
+  await expect(panel.getByRole("list", { name: "Retours déclarés" })).toContainText("RET-UI-EXPLICIT");
+  expect(state.declarations()).toBe(1);
+  await page.getByRole("button", { name: "Proposer une tournée", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Choix automatique" })).toContainText("1 retour(s)");
+  await expect(page.locator("g[aria-label='Zone vide réservée aux retours']")).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Choix automatique" })).toContainText("1 retour(s)");
+  expect(state.automaticCalls()).toBe(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(state.errors).toEqual([]);
+});
 
 test("map stop cards show retained parcels in unloading order and trace only provider geometry", async ({ page }) => {
   const state = await openRoute(page);

@@ -14,6 +14,7 @@ function StopContents({ stop, plan }: { stop: RouteStop; plan: SimulationPlan })
   const rank = new Map((plan.result.unload_order ?? []).map((id, i) => [id, i]));
   const parcels = atStop(plan, stop.stop).sort((a, b) =>
     (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER));
+  const returns = plan.result.automatic?.returns.filter(item => item.stop === stop.stop) ?? [];
   return <div className="route-stop-content">
     <span className="route-card-eyebrow">{stop.stop === 0 ? "DÉPART ET RETOUR" : `ARRÊT ${stop.stop}`}</span>
     <h4>{stop.name}</h4>
@@ -25,6 +26,8 @@ function StopContents({ stop, plan }: { stop: RouteStop; plan: SimulationPlan })
     </> : <>
       <p><strong>{parcels.length} colis retenu{parcels.length > 1 ? "s" : ""} · {weight(plan, stop.stop)} kg</strong></p>
       <p className="field-note">Colis dans l’ordre de déchargement du plan.</p>
+      {returns.length > 0 && <p><strong>{returns.length} retour(s) à collecter ensuite</strong>
+        {" · "}{returns.map(item => item.reference).join(", ")} · proposition sans horaire confirmé.</p>}
       <ul className="route-parcels">{parcels.map(p => {
         const order = plan.request.parcels.find(item => item.id === p.id);
         return <li key={p.id}><strong>{p.id}</strong>
@@ -193,6 +196,11 @@ export function RouteMap({ plan, config }: { plan: SimulationPlan; config: Confi
       <summary>Consulter les colis par arrêt, sans la carte</summary>
       <div>{stops.map(stop => <article key={stop.stop}><StopContents stop={stop} plan={plan} /></article>)}</div>
     </details>
-    <p className="field-note">L’ordre des clients reste celui du chargement et du déchargement. Azure Maps calcule le trajet routier en mode camion ; OR-Tools n’optimise pas encore cet ordre. Aucun recalcul de SLA, rechargement du camion ou départ réel n’est déclenché. Les gabarits extérieurs, créneaux, pauses et restrictions métier restent à raccorder.</p>
+    <p className="field-note">{plan.result.automatic
+      ? "L’ordre a été proposé par OR-Tools puis vérifié par le placement 3D avant l’enregistrement du plan."
+      : "L’ordre fourni reste celui du chargement et du déchargement ; il n’est pas optimisé par ce bouton."}
+      {" "}Azure Maps trace ensuite le circuit routier en mode camion, sans déplacer de colis ni modifier le plan.
+      Les durées de ce nouveau tracé peuvent différer de la matrice historique archivée pour le CO₂.
+      Gabarits extérieurs, créneaux, pauses et restrictions métier restent à raccorder.</p>
   </section>;
 }

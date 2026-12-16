@@ -1,3 +1,6 @@
+from time import monotonic
+from typing import Literal
+
 from .models import PACKING_VERSION, POLICY_VERSION, ROBOTS, VEHICLES, Parcel, PlanRequest
 from .packing import Box, capacity_grams, grams, loading_sequence, pack, unloading_sequence, volume
 from .sla import exposure
@@ -33,9 +36,11 @@ def priority_reason(parcel: Parcel, request: PlanRequest) -> str:
     return "Flux courant : arbitrage selon la periode"
 
 
-def plan(request: PlanRequest) -> dict:
-    robot = catalog_item(ROBOTS, request.robot_id)
-    vehicle = catalog_item(VEHICLES, request.vehicle_id)
+def plan(request: PlanRequest, *, robots: list[dict] | None = None,
+         vehicles: list[dict] | None = None, deadline: float | None = None,
+         objective: Literal["manual", "automatic"] = "manual") -> dict:
+    robot = catalog_item(ROBOTS if robots is None else robots, request.robot_id)
+    vehicle = catalog_item(VEHICLES if vehicles is None else vehicles, request.vehicle_id)
 
     def rank(p: Parcel):
         # A deterministic heuristic, not a proof of global optimality.
@@ -81,8 +86,11 @@ def plan(request: PlanRequest) -> dict:
         count = len(selected)
         total_volume = sum(volume(p) for p in selected)
         revenue = sum(p.revenue_cents for p in selected)
-        economics = ((count, total_volume, revenue) if request.mode == "sensitive"
-                     else (revenue, total_volume, count))
+        if objective == "automatic":
+            economics = (count, revenue) if request.mode == "sensitive" else (revenue, count)
+        else:
+            economics = ((count, total_volume, revenue) if request.mode == "sensitive"
+                         else (revenue, total_volume, count))
         return (*protected, *economics,
                 -sum(b.length * b.width for b in boxes if b.z == 0))
 
@@ -96,10 +104,14 @@ def plan(request: PlanRequest) -> dict:
     baseline, unplaced = pack(eligible, vehicle, compact=False, stacking=False)
     chosen_boxes = baseline
     load_order = loading_sequence(chosen_boxes)
+    evaluated = 0
     for order in orders:
         for compact in (True, False):
             for door_first in (False, True):
+                if deadline is not None and monotonic() >= deadline:
+                    continue
                 boxes, remaining = pack(order, vehicle, compact=compact, door_first=door_first)
+                evaluated += 1
                 sequence = loading_sequence(boxes)
                 if (sequence is not None and unloading_sequence(boxes) is not None
                         and (load_order is None or score(boxes) > score(chosen_boxes))):
@@ -136,6 +148,13 @@ def plan(request: PlanRequest) -> dict:
     selected = [p for p in request.parcels if p.id in selected_ids]
     loaded_volume = sum(volume(p) for p in selected)
     vehicle_volume = vehicle["length_cm"] * vehicle["width_cm"] * vehicle["height_cm"]
+    objective_description = ("Priorites > nombre de colis > volume > marge"
+                             if request.mode == "sensitive"
+                             else "Priorites > marge > volume > nombre")
+    if objective == "automatic":
+        objective_description = ("Priorites > nombre de colis > marge"
+                                 if request.mode == "sensitive"
+                                 else "Priorites > marge > nombre")
     return {
         "policy_version": POLICY_VERSION, "packing_version": PACKING_VERSION, "simulation": True,
         "robot": robot, "vehicle": vehicle,
@@ -166,8 +185,9 @@ def plan(request: PlanRequest) -> dict:
         "optimizer": {
             "method": "3D extreme points / 32 alternatives + floor baseline / stop accessibility",
             "optimality_proven": False,
-            "objective": ("Priorites > nombre de colis > volume > marge"
-                          if request.mode == "sensitive" else "Priorites > marge > volume > nombre"),
+            "evaluated_alternatives": evaluated,
+            "search_truncated": evaluated < 32,
+            "objective": objective_description,
         },
         "metrics": {
             "selected": len(chosen), "excluded": len(excluded),
@@ -209,11 +229,12 @@ def plan(request: PlanRequest) -> dict:
     }
 
 
-def compare_plan(request: PlanRequest) -> dict:
+def compare_plan(request: PlanRequest, *, robots: list[dict] | None = None,
+                 vehicles: list[dict] | None = None) -> dict:
     """Persist the chosen plan and comparable counterfactuals for the SAME lot."""
-    result = plan(request)
+    result = plan(request, robots=robots, vehicles=vehicles)
     other_mode = "normal" if request.mode == "sensitive" else "sensitive"
-    other = plan(request.model_copy(update={"mode": other_mode}))
+    other = plan(request.model_copy(update={"mode": other_mode}), robots=robots, vehicles=vehicles)
     alternatives = {request.mode: result, other_mode: other}
     selections = {mode: {p["id"] for p in value["placements"]}
                   for mode, value in alternatives.items()}

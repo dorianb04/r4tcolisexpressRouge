@@ -120,7 +120,28 @@ def calculate_emissions(
         )
     if profile.vehicle_id != request["vehicle_id"]:
         raise ValueError("Le profil energetique ne correspond pas au vehicule du plan.")
-    if total_distance_km is not None:
+    road = result.get("automatic", {}).get("route")
+    if total_distance_km is None and road is not None:
+        distance = Decimal(road["distance_m"]) / 1000
+        method = "azure-maps-matrix"
+        reason = ("Somme des distances routieres Azure Maps archivees avec le plan, "
+                  "retour au depot inclus. Trafic historique, sans horaire promis. "
+                  f"Matrice calculee le {road['fetched_at']}.")
+        returns = result["automatic"]["returns"]
+        remaining_count, collected = selected_count, 0
+        segments = []
+        for segment in road["segments"]:
+            segments.append({
+                "origin_stop": segment["origin_stop"],
+                "destination_stop": segment["destination_stop"],
+                "km": _rounded(Decimal(segment["distance_m"]) / 1000),
+                "parcel_count": remaining_count, "return_count": collected,
+                "empty": remaining_count + collected == 0,
+            })
+            remaining_count -= sum(p["stop"] == segment["destination_stop"] for p in selected)
+            collected += sum(item["stop"] == segment["destination_stop"] for item in returns)
+        empty_return = Decimal(segments[-1]["km"]) if not returns else Decimal(0)
+    elif total_distance_km is not None:
         if not total_distance_km.is_finite() or not 0 < total_distance_km <= 10000:
             raise ValueError("Kilometrage aller-retour positif, limite a 10 000 km.")
         distance = total_distance_km
@@ -166,7 +187,7 @@ def calculate_emissions(
     emissions = fuel * profile.factor_kgco2e_per_l
     return {
         **base, "status": "estimated", "reason": reason, "distance_method": method,
-        "distance_uplift": str(ROAD_UPLIFT) if total_distance_km is None else None,
+        "distance_uplift": str(ROAD_UPLIFT) if method == "geographic-road-uplift" else None,
         "total_distance_km": _rounded(distance),
         "empty_return_km": _rounded(empty_return) if empty_return is not None else None,
         "fuel_l": _rounded(fuel), "emissions_kgco2e": _rounded(emissions),

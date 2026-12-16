@@ -8,6 +8,7 @@ export interface Config {
   policy_version: string;
   orders_source?: "generated" | "fabric";
   maps_client_id?: string;
+  generative_explanation_enabled?: boolean;
   local_profile_switcher?: boolean;
 }
 export interface Robot {
@@ -36,6 +37,15 @@ export interface PlanRequest {
 export interface RouteStop {
   stop: number; name: string; longitude: number; latitude: number;
 }
+export interface DeclaredReturn {
+  id: string;
+  declaration: {
+    lot_id: string; reference: string; stop: number;
+    length_cm: number; width_cm: number; height_cm: number; weight_kg: number;
+    ready_date: string; latest_date: string; fragile: boolean; can_rotate: boolean;
+    transport_authorized: true;
+  };
+}
 export interface MapRoute {
   geometry: [number, number][]; duration_seconds: number; source: string;
   stops: RouteStop[]; order_optimized: boolean; simulation: true;
@@ -56,10 +66,10 @@ export interface EmissionsEstimate {
   total_distance_km: string | null; empty_return_km: string | null;
   fuel_l: string | null; emissions_kgco2e: string | null;
   kgco2e_per_selected_parcel: string | null;
-  distance_method: "geographic-road-uplift" | "operator-round-trip" | null;
+  distance_method: "geographic-road-uplift" | "operator-round-trip" | "azure-maps-matrix" | null;
   distance_uplift: string | null;
   segments: { origin_stop: number; destination_stop: number; km: string;
-    parcel_count: number; empty: boolean }[];
+    parcel_count: number; return_count?: number; empty: boolean }[];
   limitations: string[];
 }
 export interface RuleCheck {
@@ -106,16 +116,34 @@ export interface PlanMetrics {
 export interface ModeSummary {
   metrics: PlanMetrics; sla: SlaSummary; blockers: string[]; exclusive_ids: string[];
 }
+export interface AutomaticPlanning {
+  version: string; catalog_version: string; lot_id: string; data_source: string;
+  source_stops: RouteStop[]; source_stop_ids: Record<string, number>;
+  objective: string;
+  route: { source: string; distance_m: number; duration_seconds: number;
+    fetched_at: string; traffic: string };
+  solver: { name: string; optimality_proven: false; evaluated_candidates: number;
+    evaluated_resource_pairs: number; total_resource_pairs: number; search_truncated: boolean };
+  return_bay: { x: number; y: number; z: number; length: number; width: number;
+    height: number; reserved_weight_kg: number } | null;
+  returns: { id: string; reference: string; stop: number; source_stop: number;
+    weight_kg: number; status: string; appointment_confirmed: false }[];
+  excluded_returns: { id: string; reference: string; reason: string }[];
+  data_readiness: Record<string, string>;
+}
 export interface SimulationPlan {
   id: string; version: number; status: "proposed" | "approved" | "loading" | "complete" | "cancelled";
   request: PlanRequest; loaded: string[];
   emissions?: EmissionsEstimate;
+  explanation?: { summary: string; fact_ids: string[]; source_plan_version: number;
+    model_deployment: string; generated_at: string; advisory_only: true };
   events: { action: string; actor: string; parcel_id: string | null; at: string }[];
   execution?: {
     assigned_ids: string[]; conflicting_ids: string[]; reserved: boolean;
     budget: DailyBudget | null; projected_cents: number | null; rule_checks: RuleCheck[];
   };
   result: {
+    automatic?: AutomaticPlanning;
     policy_version: string; packing_version?: string;
     robot: Robot; vehicle: Vehicle; placements: Placement[];
     excluded: { id: string; reason: string; priority: number; arbitration: boolean;
