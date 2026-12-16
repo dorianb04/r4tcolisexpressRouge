@@ -108,7 +108,7 @@ Exigences absentes du découpage en tranches.
 
 | Exigence | Priorité | Critères | Tests automatisés |
 |---|---|---|---|
-| FR-004 — Tant qu'un colis reste enregistré sans prise en charge au-delà de 24 heures, le système… | MUST | AC-006 | AC-006 : [`test_ac006_parcel_registered_over_24h_without_pickup_is_alerted`](../tests/acceptance/test_contract_rules.py), [`test_ac006_tower_sees_parcel_registered_over_24h_without_pickup`](../tests/unit/test_parcel_contract.py) |
+| FR-004 — Tant qu'un colis reste enregistré sans prise en charge au-delà de 24 heures, le système… | MUST | AC-006 | AC-006 : [`test_ac006_parcel_registered_over_24h_without_pickup_is_alerted`](../tests/acceptance/test_contract_rules.py), [`test_ac006_tower_sees_parcel_registered_over_24h_without_pickup`](../tests/unit/test_parcel_contract.py)<br>direct : [`test_parcel_left_on_the_truck_after_its_tour_until_an_attempt_is_recorded`](../tests/unit/test_parcel_custody.py), [`test_reading_custody_alerts_never_declares_a_loss_and_stays_with_tower_roles`](../tests/unit/test_parcel_custody.py), [`test_silent_parcel_at_the_depot_is_flagged_and_its_next_event_clears_it`](../tests/unit/test_parcel_custody.py), [`test_tower_sees_an_unconfirmed_handover_until_the_truck_confirms_it`](../tests/unit/test_parcel_custody.py), [`test_open_handover_alerts_strictly_after_the_acknowledgement_window`](../tests/unit/test_rules_custody.py), [`test_parcel_left_on_a_truck_after_the_grace_period_of_its_finished_tour`](../tests/unit/test_rules_custody.py), [`test_silent_transit_alerts_strictly_after_its_threshold`](../tests/unit/test_rules_custody.py) |
 
 ## 3. Critères d'acceptation
 

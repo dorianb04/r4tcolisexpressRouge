@@ -1,7 +1,6 @@
 """Image-grounded Decision-1.1 observations; dev-only pilot with human review."""
 
 import hashlib
-import json
 import logging
 import os
 import re
