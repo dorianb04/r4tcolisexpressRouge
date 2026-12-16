@@ -4,6 +4,10 @@
   --green: #00694f; --border: #d3ded8; --muted: #52685f;
 }
 * { box-sizing: border-box; }
+.advisory-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }
+.advisory-panel { min-width: 0; overflow-wrap: anywhere; }
+.advisory-form label { display: block; margin: .7rem 0; }
+.advisory-form input, .advisory-form select { display: block; width: 100%; min-width: 0; max-width: 100%; }
 body { margin: 0; }
 button, input, select, summary { -webkit-tap-highlight-color: transparent; }
 header { display: flex; align-items: center; gap: 1rem; padding: .85rem 4vw; background: #102e2a; color: white; }

@@ -15,6 +15,7 @@ from parcel_core.app import create_app
 from parcel_core.auth import demo_token
 from parcel_core.database import (
     Access,
+    ClaimAdvisory,
     ClaimCommand,
     ClaimInstruction,
     Constraint,
@@ -373,12 +374,13 @@ def test_new_table_grants_are_minimal_and_audit_is_append_only(monkeypatch):
     assert {statement for statement in statements if "r4t_claim_" in statement} == {
         "GRANT SELECT, INSERT, UPDATE ON OBJECT::dbo.[r4t_claim_instruction] TO [r4t-operations]",
         "GRANT SELECT, INSERT ON OBJECT::dbo.[r4t_claim_command] TO [r4t-operations]",
+        "GRANT SELECT, INSERT ON OBJECT::dbo.[r4t_claim_advisory] TO [r4t-operations]",
         "GRANT SELECT ON OBJECT::dbo.[r4t_claim_instruction] TO [r4t-tracking]",
     }
 
 
 @pytest.mark.parametrize("component,readable", [
-    ("operations", {"r4t_claim_instruction", "r4t_claim_command"}),
+    ("operations", {"r4t_claim_instruction", "r4t_claim_command", "r4t_claim_advisory"}),
     ("tracking", {"r4t_claim_instruction"}),
     ("mobility", set()),
     ("collector", set()),
@@ -388,7 +390,7 @@ def test_readiness_only_reads_claim_tables_granted_to_its_component(claims, comp
     observed = set()
 
     def enforce_grants(connection, cursor, statement, parameters, context, executemany):
-        for table in ("r4t_claim_instruction", "r4t_claim_command"):
+        for table in ("r4t_claim_instruction", "r4t_claim_command", "r4t_claim_advisory"):
             if table in statement:
                 observed.add(table)
                 if table not in readable:
@@ -407,6 +409,7 @@ def test_readiness_only_reads_claim_tables_granted_to_its_component(claims, comp
 @pytest.mark.parametrize("component,table", [
     ("operations", ClaimInstruction.__table__),
     ("operations", ClaimCommand.__table__),
+    ("operations", ClaimAdvisory.__table__),
     ("tracking", ClaimInstruction.__table__),
 ])
 @pytest.mark.parametrize("failure", ["missing", "denied"])

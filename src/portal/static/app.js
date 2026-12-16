@@ -327,13 +327,34 @@ async function refreshClaims(preserveForm) {
     selectedClaim = undefined; claimRequest++;
     el("claim-detail").replaceChildren(node("p", "Réclamation indisponible dans votre périmètre."));
   }
-  if (selectedClaim && !(preserveForm && el("claim-detail").contains(document.activeElement)))
-    await claimDetail(selectedClaim);
+  if (selectedClaim) {
+    const panel = el("claim-detail").querySelector("[data-advisory-panel]");
+    if (preserveForm && (el("claim-detail").contains(document.activeElement) || panel?.dataset.dirty)) {
+      if (panel) {
+        const latest = await request("operations", `/operations/claims/${encodeURIComponent(selectedClaim)}/advisories`);
+        if (panel.isConnected && latest.snapshot.fingerprint !== panel.dataset.snapshot) {
+          panel.querySelector("[data-freshness]").textContent = "Instantané périmé : actualisez le dossier puis recalculez. Les hypothèses ne sont pas validées.";
+          panel.querySelector("[data-calculate]").disabled = true;
+          panel.querySelector("form").inert = true;
+          for (const result of panel.querySelectorAll("[data-result-snapshot]")) {
+            if (result.dataset.resultSnapshot !== latest.snapshot.fingerprint) {
+              const status = result.querySelector("[data-result-freshness]");
+              status.textContent = "PÉRIMÉ — relire et recalculer, ne pas utiliser cet avis.";
+              status.className = "alert";
+            }
+          }
+        }
+      }
+    } else await claimDetail(selectedClaim);
+  }
 }
 async function claimDetail(id) {
   const revision = ++claimRequest;
   selectedClaim = id;
-  const claim = await request("operations", `/operations/claims/${encodeURIComponent(id)}`);
+  const [claim, advisory] = await Promise.all([
+    request("operations", `/operations/claims/${encodeURIComponent(id)}`),
+    request("operations", `/operations/claims/${encodeURIComponent(id)}/advisories`),
+  ]);
   if (revision !== claimRequest) return;
   const target = el("claim-detail");
   target.replaceChildren(node("h3", `${claim.id} · support : ${claim.status} · v${claim.version}`),
@@ -388,6 +409,163 @@ async function claimDetail(id) {
   const history = node("details"); history.append(node("summary", `Historique durable · ${claim.history.length} action(s)`));
   for (const item of claim.history) history.append(node("p", `v${item.version} · ${date(item.recorded_at)} · ${item.actor} · ${item.action} · ${item.note}`));
   target.append(history);
+  advisoryPanel(target, claim.id, advisory);
+}
+function advisoryPanel(target, caseId, context) {
+  const panel = node("section", undefined, "claim-card advisory-panel");
+  panel.dataset.advisoryPanel = "true"; panel.dataset.snapshot = context.snapshot.fingerprint;
+  panel.append(node("h4", "Aide à l'instruction de l'indemnité de retard"),
+    node("p", context.warning, "alert"),
+    node("p", "Les champs ci-dessous complètent uniquement les faits absents, comme hypothèses privées simulées. Ils ne modifient ni le colis ni le dossier P15, et ne constituent jamais une facture ou une décision financière.", "help"));
+  const freshness = node("p", `Instantané colis v${context.snapshot.parcel_version} / dossier v${context.snapshot.claim_version}, réuni le ${date(context.snapshot.captured_at)}.`);
+  freshness.dataset.freshness = "true"; freshness.setAttribute("role", "status");
+  panel.append(freshness, button("Actualiser les faits et effacer les hypothèses", () => claimDetail(caseId)));
+  const dates = context.snapshot.dates;
+  panel.append(node("p", `ETA de référence (estimation) : ${date(dates.reference_eta)}. Souhait : non disponible. Engagement accepté initial : non disponible. Date SLA enregistrée : ${date(dates.recorded_contract_due)}.`));
+  const sources = node("details"); sources.append(node("summary", "Faits serveur et provenance"));
+  for (const [name, value] of Object.entries(context.snapshot.values))
+    sources.append(node("p", `${context.field_labels[name] || name} : ${value} — ${context.snapshot.provenance[name].reference}`));
+  panel.append(sources);
+  const form = node("form", undefined, "claim-form advisory-form");
+  form.onsubmit = event => event.preventDefault();
+  form.oninput = () => { panel.dataset.dirty = "true"; };
+  form.onchange = () => { panel.dataset.dirty = "true"; };
+  const fields = {}, known = context.snapshot.values;
+  function choice(name, title, options) {
+    if (name in known) return;
+    const label = node("label", `${title} — simulation`), select = node("select");
+    select.name = name;
+    for (const [value, text] of [["", "Non renseigné / inconnu"], ...options]) {
+      const option = node("option", text); option.value = value; select.append(option);
+    }
+    label.append(select); form.append(label); fields[name] = select; return select;
+  }
+  function field(name, title, type) {
+    if (name in known) return;
+    const result = input(form, `${title} — simulation`, type); result.name = name;
+    fields[name] = result;
+    if (type === "number") { result.min = "0"; result.step = "1"; }
+    return result;
+  }
+  let deadlineFields;
+  if (!("deadline" in known)) {
+    const deadline = node("details");
+    deadline.append(node("summary", "Date SLA absente : calculer avec les règles et le calendrier versionnés"),
+      node("p", "Paramètres manquants simulés, sans suspension dans ce scénario. Aucun SLA n'est déduit de l'ETA ou du souhait client. Une suspension reste à instruire séparément.", "help"));
+    deadlineFields = {};
+    for (const [name, title, type] of [
+      ["pickup_at", "Prise en charge effective (heure locale du navigateur)", "datetime-local"],
+      ["length_cm", "Longueur mesurée (cm)", "number"], ["width_cm", "Largeur mesurée (cm)", "number"],
+      ["height_cm", "Hauteur mesurée (cm)", "number"], ["distance_km", "Distance routière (km)", "number"],
+      ["pickup_country", "Pays de prise en charge (code ISO)", "text"],
+      ["delivery_country", "Pays de livraison (code ISO)", "text"],
+    ]) {
+      const control = input(deadline, `${title} — simulation`, type); control.name = `deadline_${name}`;
+      if (type === "number") { control.min = name === "distance_km" ? "0" : "0.01"; control.step = "any"; }
+      if (name.endsWith("_country")) { control.maxLength = 2; control.pattern = "[A-Za-z]{2}"; }
+      deadlineFields[name] = control;
+    }
+    form.append(deadline);
+  }
+  field("first_presented_at", "Première présentation (heure locale du navigateur)", "datetime-local");
+  choice("first_attempt_result", "Résultat de première présentation", [
+    ["delivered", "Livré"], ["absent", "Absent"], ["refused", "Refus"],
+    ["access_impossible", "Accès impossible"], ["wrong_address", "Adresse incorrecte"],
+    ["damaged", "Colis endommagé"], ["other", "Autre"],
+  ]);
+  field("delivered_at", "Livraison effective (heure locale du navigateur)", "datetime-local");
+  field("transport_price_cents", "Prix transport HT en centimes EUR (ex. 803 = 8,03 EUR, pas une facture)", "number");
+  for (const [name, title] of [["sender_kind", "Expéditeur"], ["recipient_kind", "Destinataire"]])
+    choice(name, title, [["individual", "Particulier"], ["business", "Entreprise"]]);
+  choice("key_account", "Grand compte", [["false", "Non (hypothèse explicite)"], ["true", "Oui (hypothèse explicite)"]]);
+  field("client_parcels_last_12_months", "Colis confiés sur les 12 mois avant prise en charge (0 doit être saisi explicitement)", "number");
+  choice("payer", "Payeur du transport", [["sender", "Expéditeur"], ["recipient", "Destinataire"]]);
+  const exclusions = choice("exclusions", "Exclusions (un incident seul ne suffit pas)", [
+    ["none", "Aucune — hypothèse explicite, non validée"],
+    ...Object.entries(context.exclusion_labels),
+  ]);
+  if (exclusions) form.append(node("p", "Un motif choisi reste simulé ; son lien avec le retard exige une instruction humaine. Plusieurs motifs : utiliser l'API d'avis ou instruire séparément, sans conclure automatiquement.", "help"));
+  const output = node("div"); output.setAttribute("aria-live", "polite");
+  let pending;
+  const calculate = button("Calculer et conserver un avis simulé", async () => {
+    if (!form.reportValidity()) return;
+    const simulation = {};
+    for (const [name, control] of Object.entries(fields)) {
+      if (!control.value) continue;
+      simulation[name] = ["transport_price_cents", "client_parcels_last_12_months"].includes(name)
+        ? Number(control.value) : name === "key_account" ? control.value === "true"
+        : name === "exclusions" ? control.value === "none" ? [] : [control.value]
+        : ["first_presented_at", "delivered_at"].includes(name)
+          ? new Date(control.value).toISOString() : control.value;
+    }
+    if (deadlineFields && Object.values(deadlineFields).some(control => control.value)) {
+      const facts = {};
+      for (const name of ["pickup_at", "pickup_country", "delivery_country", "distance_km"]) {
+        const value = deadlineFields[name].value;
+        if (value) facts[name] = name === "pickup_at" ? new Date(value).toISOString()
+          : name === "distance_km" ? Number(value) : value.toUpperCase();
+      }
+      const dimensions = ["length_cm", "width_cm", "height_cm"];
+      if (dimensions.some(name => deadlineFields[name].value)) {
+        if (!dimensions.every(name => deadlineFields[name].value))
+          throw new Error("Renseignez les trois dimensions simulées ou laissez-les toutes absentes.");
+        facts.measured = Object.fromEntries(dimensions.map(name => [name, Number(deadlineFields[name].value)]));
+      }
+      simulation.deadline_inputs = facts;
+    }
+    const body = {
+      expected_version: context.snapshot.claim_version,
+      expected_snapshot: context.snapshot.fingerprint, simulated: true, simulation,
+    };
+    const signature = JSON.stringify(body);
+    if (pending?.signature !== signature) pending = { signature, event_id: crypto.randomUUID() };
+    const result = await request("operations", `/operations/claims/${encodeURIComponent(caseId)}/advisories`, {
+      ...body, event_id: pending.event_id,
+    });
+    if (!panel.isConnected) return;
+    output.replaceChildren(advisoryResult(result, context));
+    panel.dataset.dirty = "true";
+    if (result.stale) {
+      freshness.textContent = result.freshness; form.inert = true;
+    }
+  });
+  calculate.dataset.calculate = "true"; form.append(calculate); panel.append(form, output);
+  const policy = node("details"); policy.append(node("summary", `Politique ${context.policy.version} · calendrier et sources`));
+  policy.append(node("p", context.policy.rounding), node("p", context.policy.price_basis));
+  const policyText = node("pre", JSON.stringify(context.policy, null, 2)); policy.append(policyText); panel.append(policy);
+  const history = node("details");
+  history.append(node("summary", `Avis privés enregistrés — ${context.history.length} plus récents (maximum ${context.history_limit})`));
+  for (const item of context.history) history.append(advisoryResult(item, context));
+  panel.append(history); target.append(panel);
+}
+function advisoryResult(item, context) {
+  const box = node("article", undefined, "claim-card");
+  box.dataset.resultSnapshot = item.snapshot.fingerprint;
+  const record = item.indemnity, outcome = record?.outcome;
+  const freshness = node("p", item.stale ? "PÉRIMÉ — relire et recalculer, ne pas utiliser cet avis."
+    : "Instantané courant, hypothèses toujours non validées.", item.stale ? "alert" : "help");
+  freshness.dataset.resultFreshness = "true"; freshness.setAttribute("role", "status");
+  box.append(node("h5", `${item.status === "incomplete" ? "Incomplet / non calculable" : "Calcul consultatif uniquement"} — ${item.financial_decision}`),
+    node("p", `${date(item.recorded_at)} · ${item.actor} · ${item.id}`),
+    freshness);
+  if (item.missing.length) box.append(node("p", "Champs manquants : " + item.missing.map(name => context.field_labels[name] || name).join(" ; ")));
+  box.append(node("p", "Dossier financier incomplet — faits absents du serveur : "
+    + item.authoritative_missing.map(name => context.field_labels[name] || name).join(" ; ")
+    + ". Les hypothèses simulées ne valident pas ces faits, notamment le prix du transport.", "alert"));
+  if (outcome) {
+    const money = cents => cents == null ? "non calculable" : new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
+    box.append(node("p", `Montant conditionnel HT : ${money(outcome.amount_cents)} · taux ${outcome.rate_percent ?? "inconnu"} % · profil ${context.profile_labels[outcome.profile] || "non déterminé"} · plafond ${money(outcome.cap_cents)}.`),
+      node("p", `Résultat technique brut : ${outcome.status}. Ce résultat n'accorde ni ne refuse une indemnité. Décision financière humaine toujours requise.`, "alert"),
+      node("p", record.explanation), node("p", record.contract_refs.join(" ; ")));
+  }
+  if (item.deadline) box.append(node("p", `Date SLA simulée : ${item.deadline.outcome.deadline || "non calculable"} — ${item.deadline.explanation}`));
+  box.append(node("p", `${item.policy.version} · ${item.policy.rounding}`));
+  const details = node("details"); details.append(node("summary", "Détail explicable : entrées, provenance, payeur, exclusions, règles et hypothèses"));
+  details.append(node("pre", JSON.stringify({
+    inputs: item.inputs, provenance: item.provenance, simulation: item.simulation,
+    deadline: item.deadline, indemnity: item.indemnity, snapshot: item.snapshot.fingerprint,
+  }, null, 2)));
+  box.append(details); return box;
 }
 function input(form, title, type = "text", value = "") {
   const label = node("label", title), field = node("input");

@@ -311,9 +311,11 @@ class Instruction(BaseModel):
 
 def build_app(settings=None, engine=None):
     app = create_app("operations", settings, engine)
+    from operations.claim_advisory import router as advisory_router
     from operations.claims import router as claims_router
 
     app.router.routes.extend(claims_router.routes)
+    app.router.routes.extend(advisory_router.routes)
     settings = app.state.settings
     app.state.vision = (
         DamageVision(AzureTransport(), settings.vision_endpoint, settings.vision_deployment)

@@ -87,7 +87,7 @@ def create_app(component, settings=None, engine=None):
             for table in tables:
                 if table.name == "r4t_claim_instruction" and component not in {"operations", "tracking"}:
                     continue
-                if table.name == "r4t_claim_command" and component != "operations":
+                if table.name in {"r4t_claim_command", "r4t_claim_advisory"} and component != "operations":
                     continue
                 session.execute(select(1).select_from(table).limit(1))
         return {"status": "ready", "component": component}

@@ -65,10 +65,11 @@ def grant_sql_permissions(engine, client_ids):
             name = f"r4t-{component}"
             ensure_sql_principal(connection, name, client_ids[component])
             for table in Base.metadata.tables:
-                if table in {"r4t_claim_instruction", "r4t_claim_command"}:
+                if table in {"r4t_claim_instruction", "r4t_claim_command", "r4t_claim_advisory"}:
                     verbs = {
                         ("operations", "r4t_claim_instruction"): "SELECT, INSERT, UPDATE",
                         ("operations", "r4t_claim_command"): "SELECT, INSERT",
+                        ("operations", "r4t_claim_advisory"): "SELECT, INSERT",
                         ("tracking", "r4t_claim_instruction"): "SELECT",
                     }.get((component, table))
                     if verbs:

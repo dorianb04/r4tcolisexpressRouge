@@ -119,6 +119,16 @@ class ClaimCommand(Base):
     recorded_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
 
+class ClaimAdvisory(Base):
+    __tablename__ = "r4t_claim_advisory"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey("r4t_exception.id"), index=True)
+    actor: Mapped[str] = mapped_column(String(80))
+    payload: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
 class Proof(Base):
     __tablename__ = "r4t_proof"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
