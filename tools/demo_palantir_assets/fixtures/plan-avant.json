@@ -1,0 +1,2212 @@
+{
+  "schema": "r4t.fleet-plan.v1",
+  "computed_at": "2026-12-17T07:47:30+01:00",
+  "as_of": "2026-12-17T07:45:00+01:00",
+  "inputs_sha256": "fixture-avant",
+  "simulated": true,
+  "fixture": true,
+  "_note": "FIXTURE rédigée à la main pour monter la démo avant la fusion des briques (matrice d'impact, solveur, croyance, ontologie) : valeurs illustratives, pas un calcul.",
+  "hypotheses": [
+    "HYP-F : 70 km/h de moyenne hors agglomération, 8 min par arrêt (fixture)",
+    "Relais possibles aux dépôts de Bourges et de Lyon (à valider par les coachs)"
+  ],
+  "missions": [
+    {
+      "vehicle_id": "VAN-TRS-01",
+      "depot": "TRS",
+      "kind": "relay",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "37000|Tours",
+          "eta": "2026-12-17T06:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "relay_meet",
+          "place": "18000|Bourges",
+          "eta": "2026-12-17T08:30:00+01:00",
+          "parcels_in": 6,
+          "parcels_out": 23,
+          "relay_with": "VAN-BOU-02"
+        },
+        {
+          "seq": 3,
+          "kind": "pickup",
+          "place": "18500|Mehun-sur-Yevre",
+          "eta": "2026-12-17T09:20:00+01:00",
+          "parcels_in": 9,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 4,
+          "kind": "depot",
+          "place": "37000|Tours",
+          "eta": "2026-12-17T11:30:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 15,
+          "relay_with": null
+        }
+      ],
+      "km": 312.4,
+      "co2_kg": 76.9,
+      "fill_max_m3": 3.41,
+      "fill_max_kg": 612,
+      "changed_from_previous": true
+    },
+    {
+      "vehicle_id": "VAN-BOU-02",
+      "depot": "BOU",
+      "kind": "shuttle",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "relay_meet",
+          "place": "18000|Bourges",
+          "eta": "2026-12-17T10:30:00+01:00",
+          "parcels_in": 23,
+          "parcels_out": 6,
+          "relay_with": "VAN-TRS-01"
+        },
+        {
+          "seq": 2,
+          "kind": "depot",
+          "place": "03000|Moulins",
+          "eta": "2026-12-17T11:55:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 3,
+          "kind": "depot",
+          "place": "42300|Roanne",
+          "eta": "2026-12-17T13:05:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 4,
+          "kind": "relay_meet",
+          "place": "69001|Lyon",
+          "eta": "2026-12-17T14:20:00+01:00",
+          "parcels_in": 11,
+          "parcels_out": 23,
+          "relay_with": "VAN-LYO-01"
+        },
+        {
+          "seq": 5,
+          "kind": "depot",
+          "place": "18000|Bourges",
+          "eta": "2026-12-17T19:10:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 11,
+          "relay_with": null
+        }
+      ],
+      "km": 441.2,
+      "co2_kg": 108.5,
+      "fill_max_m3": 3.52,
+      "fill_max_kg": 744,
+      "changed_from_previous": true
+    },
+    {
+      "vehicle_id": "VAN-LYO-01",
+      "depot": "LYO",
+      "kind": "mixed",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "69001|Lyon",
+          "eta": "2026-12-17T08:00:00+01:00",
+          "parcels_in": 18,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "69100|Villeurbanne",
+          "eta": "2026-12-17T09:10:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 7,
+          "relay_with": null
+        },
+        {
+          "seq": 3,
+          "kind": "pickup",
+          "place": "69500|Bron",
+          "eta": "2026-12-17T10:05:00+01:00",
+          "parcels_in": 5,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 4,
+          "kind": "relay_meet",
+          "place": "69001|Lyon",
+          "eta": "2026-12-17T14:20:00+01:00",
+          "parcels_in": 23,
+          "parcels_out": 11,
+          "relay_with": "VAN-BOU-02"
+        },
+        {
+          "seq": 5,
+          "kind": "delivery",
+          "place": "69001|Lyon",
+          "eta": "2026-12-17T16:30:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 14,
+          "relay_with": null
+        }
+      ],
+      "km": 86.3,
+      "co2_kg": 21.2,
+      "fill_max_m3": 3.6,
+      "fill_max_kg": 801,
+      "changed_from_previous": true
+    },
+    {
+      "vehicle_id": "VAN-LYO-02",
+      "depot": "LYO",
+      "kind": "reserve",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "69130|Ecully",
+          "eta": "2026-12-17T07:40:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 0,
+          "relay_with": null
+        }
+      ],
+      "km": 0.0,
+      "co2_kg": 0.0,
+      "fill_max_m3": 0.0,
+      "fill_max_kg": 0,
+      "changed_from_previous": true
+    },
+    {
+      "vehicle_id": "VAN-LYO-03",
+      "depot": "LYO",
+      "kind": "delivery",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "69001|Lyon",
+          "eta": "2026-12-17T08:20:00+01:00",
+          "parcels_in": 31,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "69130|Ecully",
+          "eta": "2026-12-17T09:40:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 14,
+          "relay_with": null
+        },
+        {
+          "seq": 3,
+          "kind": "delivery",
+          "place": "69160|Tassin-la-Demi-Lune",
+          "eta": "2026-12-17T11:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 17,
+          "relay_with": null
+        }
+      ],
+      "km": 64.8,
+      "co2_kg": 15.9,
+      "fill_max_m3": 3.49,
+      "fill_max_kg": 655,
+      "changed_from_previous": true
+    },
+    {
+      "vehicle_id": "VAN-PAR-01",
+      "depot": "PAR",
+      "kind": "mixed",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "75001|Paris",
+          "eta": "2026-12-17T07:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "pickup",
+          "place": "94160|Saint-Mande",
+          "eta": "2026-12-17T07:35:00+01:00",
+          "parcels_in": 41,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 3,
+          "kind": "delivery",
+          "place": "93100|Montreuil",
+          "eta": "2026-12-17T09:10:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 12,
+          "relay_with": null
+        },
+        {
+          "seq": 4,
+          "kind": "depot",
+          "place": "75001|Paris",
+          "eta": "2026-12-17T11:40:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 41,
+          "relay_with": null
+        }
+      ],
+      "km": 48.6,
+      "co2_kg": 12.0,
+      "fill_max_m3": 3.31,
+      "fill_max_kg": 488,
+      "changed_from_previous": true
+    },
+    {
+      "vehicle_id": "VAN-TRS-02",
+      "depot": "TRS",
+      "kind": "shuttle",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "37000|Tours",
+          "eta": "2026-12-17T06:30:00+01:00",
+          "parcels_in": 13,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "relay_meet",
+          "place": "92130|Issy-les-Moulineaux",
+          "eta": "2026-12-17T09:20:00+01:00",
+          "parcels_in": 9,
+          "parcels_out": 13,
+          "relay_with": "VAN-ISY-01"
+        },
+        {
+          "seq": 3,
+          "kind": "depot",
+          "place": "37000|Tours",
+          "eta": "2026-12-17T12:30:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 9,
+          "relay_with": null
+        }
+      ],
+      "km": 472.8,
+      "co2_kg": 116.3,
+      "fill_max_m3": 3.58,
+      "fill_max_kg": 702,
+      "changed_from_previous": true
+    },
+    {
+      "vehicle_id": "VAN-ISY-01",
+      "depot": "ISY",
+      "kind": "delivery",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "relay_meet",
+          "place": "92130|Issy-les-Moulineaux",
+          "eta": "2026-12-17T09:20:00+01:00",
+          "parcels_in": 13,
+          "parcels_out": 9,
+          "relay_with": "VAN-TRS-02"
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "92350|Le Plessis-Robinson",
+          "eta": "2026-12-17T10:30:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 4,
+          "relay_with": null
+        },
+        {
+          "seq": 3,
+          "kind": "delivery",
+          "place": "92190|Meudon",
+          "eta": "2026-12-17T11:15:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 2,
+          "relay_with": null
+        }
+      ],
+      "km": 31.2,
+      "co2_kg": 7.7,
+      "fill_max_m3": 3.12,
+      "fill_max_kg": 390,
+      "changed_from_previous": true
+    },
+    {
+      "vehicle_id": "VAN-PAR-03",
+      "depot": "PAR",
+      "kind": "reposition",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "75001|Paris",
+          "eta": "2026-12-17T07:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "depot",
+          "place": "18000|Bourges",
+          "eta": "2026-12-17T10:20:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 0,
+          "relay_with": null
+        }
+      ],
+      "km": 244.1,
+      "co2_kg": 60.0,
+      "fill_max_m3": 2.9,
+      "fill_max_kg": 402,
+      "changed_from_previous": true
+    },
+    {
+      "vehicle_id": "VAN-PAR-02",
+      "depot": "PAR",
+      "kind": "mixed",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "75001|Paris",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "75001|Paris",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 163.5,
+      "co2_kg": 40.2,
+      "fill_max_m3": 3.46,
+      "fill_max_kg": 830,
+      "changed_from_previous": false
+    },
+    {
+      "vehicle_id": "VAN-PAR-04",
+      "depot": "PAR",
+      "kind": "pickup",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "75001|Paris",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "pickup",
+          "place": "75001|Paris",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 126.3,
+      "co2_kg": 31.1,
+      "fill_max_m3": 3.44,
+      "fill_max_kg": 702,
+      "changed_from_previous": false
+    },
+    {
+      "vehicle_id": "VAN-PAR-05",
+      "depot": "PAR",
+      "kind": "mixed",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "75001|Paris",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "75001|Paris",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 185.8,
+      "co2_kg": 45.7,
+      "fill_max_m3": 2.98,
+      "fill_max_kg": 363,
+      "changed_from_previous": false
+    },
+    {
+      "vehicle_id": "VAN-TRS-03",
+      "depot": "TRS",
+      "kind": "delivery",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "37000|Tours",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "37000|Tours",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 141.5,
+      "co2_kg": 34.8,
+      "fill_max_m3": 3.42,
+      "fill_max_kg": 476,
+      "changed_from_previous": false
+    },
+    {
+      "vehicle_id": "VAN-TRS-04",
+      "depot": "TRS",
+      "kind": "pickup",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "37000|Tours",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "pickup",
+          "place": "37000|Tours",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 160.3,
+      "co2_kg": 39.4,
+      "fill_max_m3": 3.12,
+      "fill_max_kg": 773,
+      "changed_from_previous": false
+    },
+    {
+      "vehicle_id": "VAN-TRS-05",
+      "depot": "TRS",
+      "kind": "mixed",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "37000|Tours",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "37000|Tours",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 231.2,
+      "co2_kg": 56.9,
+      "fill_max_m3": 3.18,
+      "fill_max_kg": 849,
+      "changed_from_previous": false
+    },
+    {
+      "vehicle_id": "VAN-MRS-01",
+      "depot": "MRS",
+      "kind": "shuttle",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "13001|Marseille",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "13001|Marseille",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 90.0,
+      "co2_kg": 22.1,
+      "fill_max_m3": 3.47,
+      "fill_max_kg": 787,
+      "changed_from_previous": false
+    },
+    {
+      "vehicle_id": "VAN-MRS-02",
+      "depot": "MRS",
+      "kind": "mixed",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "13001|Marseille",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "13001|Marseille",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 104.1,
+      "co2_kg": 25.6,
+      "fill_max_m3": 3.39,
+      "fill_max_kg": 629,
+      "changed_from_previous": false
+    },
+    {
+      "vehicle_id": "VAN-MRS-03",
+      "depot": "MRS",
+      "kind": "delivery",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "13001|Marseille",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "13001|Marseille",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 232.8,
+      "co2_kg": 57.3,
+      "fill_max_m3": 3.05,
+      "fill_max_kg": 619,
+      "changed_from_previous": false
+    },
+    {
+      "vehicle_id": "VAN-MRS-04",
+      "depot": "MRS",
+      "kind": "pickup",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "13001|Marseille",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "pickup",
+          "place": "13001|Marseille",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 221.2,
+      "co2_kg": 54.4,
+      "fill_max_m3": 3.35,
+      "fill_max_kg": 504,
+      "changed_from_previous": false
+    },
+    {
+      "vehicle_id": "VAN-ISY-02",
+      "depot": "ISY",
+      "kind": "mixed",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "92130|Issy-les-Moulineaux",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "92130|Issy-les-Moulineaux",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 93.1,
+      "co2_kg": 22.9,
+      "fill_max_m3": 3.56,
+      "fill_max_kg": 587,
+      "changed_from_previous": false
+    },
+    {
+      "vehicle_id": "VAN-ISY-03",
+      "depot": "ISY",
+      "kind": "delivery",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "92130|Issy-les-Moulineaux",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "92130|Issy-les-Moulineaux",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 239.4,
+      "co2_kg": 58.9,
+      "fill_max_m3": 3.0,
+      "fill_max_kg": 756,
+      "changed_from_previous": false
+    },
+    {
+      "vehicle_id": "VAN-BOU-01",
+      "depot": "BOU",
+      "kind": "shuttle",
+      "stops": [
+        {
+          "seq": 1,
+          "kind": "depot",
+          "place": "18000|Bourges",
+          "eta": "2026-12-17T07:30:00+01:00",
+          "parcels_in": 20,
+          "parcels_out": 0,
+          "relay_with": null
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "place": "18000|Bourges",
+          "eta": "2026-12-17T12:00:00+01:00",
+          "parcels_in": 0,
+          "parcels_out": 20,
+          "relay_with": null
+        }
+      ],
+      "km": 210.1,
+      "co2_kg": 51.7,
+      "fill_max_m3": 3.54,
+      "fill_max_kg": 358,
+      "changed_from_previous": false
+    }
+  ],
+  "parcels": [
+    {
+      "parcel_id": "10",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "Joue-les-Tours"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "60",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "Le Plessis-Robinson"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "110",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-01",
+        "Relais Bourges",
+        "VAN-BOU-02",
+        "Relais Lyon",
+        "VAN-LYO-01",
+        "Saint-Priest"
+      ],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.83,
+      "expected_penalty_eur": 1.53,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque ; relais Bourges puis Lyon"
+    },
+    {
+      "parcel_id": "160",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "La Riche"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "210",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "Meudon"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "260",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-01",
+        "Relais Bourges",
+        "VAN-BOU-02",
+        "Relais Lyon",
+        "VAN-LYO-01",
+        "Venissieux"
+      ],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.83,
+      "expected_penalty_eur": 1.53,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque ; relais Bourges puis Lyon"
+    },
+    {
+      "parcel_id": "310",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "Joue-les-Tours"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "360",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "Le Plessis-Robinson"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "410",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-01",
+        "Relais Bourges",
+        "VAN-BOU-02",
+        "Relais Lyon",
+        "VAN-LYO-01",
+        "Saint-Priest"
+      ],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.83,
+      "expected_penalty_eur": 1.53,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque ; relais Bourges puis Lyon"
+    },
+    {
+      "parcel_id": "460",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "La Riche"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "510",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "Meudon"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "560",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-01",
+        "Relais Bourges",
+        "VAN-BOU-02",
+        "Relais Lyon",
+        "VAN-LYO-01",
+        "Venissieux"
+      ],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.83,
+      "expected_penalty_eur": 1.53,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque ; relais Bourges puis Lyon"
+    },
+    {
+      "parcel_id": "610",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "Joue-les-Tours"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "660",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "Le Plessis-Robinson"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "710",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-01",
+        "Relais Bourges",
+        "VAN-BOU-02",
+        "Relais Lyon",
+        "VAN-LYO-01",
+        "Saint-Priest"
+      ],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.83,
+      "expected_penalty_eur": 1.53,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque ; relais Bourges puis Lyon"
+    },
+    {
+      "parcel_id": "760",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "La Riche"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "810",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "Meudon"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "860",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-01",
+        "Relais Bourges",
+        "VAN-BOU-02",
+        "Relais Lyon",
+        "VAN-LYO-01",
+        "Venissieux"
+      ],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.83,
+      "expected_penalty_eur": 1.53,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque ; relais Bourges puis Lyon"
+    },
+    {
+      "parcel_id": "910",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "Joue-les-Tours"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "960",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "Le Plessis-Robinson"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "3210",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "New York"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "3260",
+      "account_id": "zara",
+      "path": [
+        "Entrepôt Tours",
+        "VAN-TRS-02",
+        "Entrepôt Issy-les-Moulineaux",
+        "VAN-ISY-01",
+        "New York"
+      ],
+      "eta": "2026-12-17",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.93,
+      "expected_penalty_eur": 0.63,
+      "value_at_stake_eur": 100.88,
+      "status": "planned",
+      "reason": "capacité réservée : grand compte à risque"
+    },
+    {
+      "parcel_id": "25",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "75",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "125",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "175",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "225",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "275",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "325",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "375",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "425",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "475",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "525",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "575",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "625",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "675",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "725",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "775",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "825",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "875",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "925",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "975",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1025",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1075",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1125",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1175",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1225",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1275",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1325",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1375",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1425",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1475",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1525",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1575",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1625",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1675",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1725",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1775",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1825",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1875",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1925",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "1975",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "3175",
+      "account_id": "vertbaudet",
+      "path": [
+        "Saint-Mandé",
+        "VAN-PAR-01",
+        "Entrepôt Paris"
+      ],
+      "eta": "2026-12-19",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.45,
+      "value_at_stake_eur": 22.34,
+      "status": "planned",
+      "reason": "enlèvement en tête de tournée : 41 colis attendent depuis plusieurs jours"
+    },
+    {
+      "parcel_id": "FIX-0001",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.62,
+      "expected_penalty_eur": 4.56,
+      "value_at_stake_eur": 5.56,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0002",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.76,
+      "expected_penalty_eur": 6.0,
+      "value_at_stake_eur": 7.0,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0003",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.46,
+      "expected_penalty_eur": 13.5,
+      "value_at_stake_eur": 14.5,
+      "status": "at_risk",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0004",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.74,
+      "expected_penalty_eur": 2.34,
+      "value_at_stake_eur": 3.34,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0005",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.68,
+      "expected_penalty_eur": 2.88,
+      "value_at_stake_eur": 3.88,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0006",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.63,
+      "expected_penalty_eur": 3.33,
+      "value_at_stake_eur": 4.33,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0007",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.92,
+      "expected_penalty_eur": 0.96,
+      "value_at_stake_eur": 1.96,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0008",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.43,
+      "expected_penalty_eur": 14.25,
+      "value_at_stake_eur": 15.25,
+      "status": "at_risk",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0009",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.8,
+      "expected_penalty_eur": 0.6,
+      "value_at_stake_eur": 1.6,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0010",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.71,
+      "expected_penalty_eur": 2.61,
+      "value_at_stake_eur": 3.61,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0011",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.91,
+      "expected_penalty_eur": 0.81,
+      "value_at_stake_eur": 1.81,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0012",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.77,
+      "expected_penalty_eur": 5.75,
+      "value_at_stake_eur": 6.75,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0013",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.91,
+      "expected_penalty_eur": 0.27,
+      "value_at_stake_eur": 1.27,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0014",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.3,
+      "value_at_stake_eur": 1.3,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0015",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.57,
+      "expected_penalty_eur": 2.58,
+      "value_at_stake_eur": 3.58,
+      "status": "at_risk",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0016",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 2.5,
+      "value_at_stake_eur": 3.5,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0017",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.98,
+      "expected_penalty_eur": 0.5,
+      "value_at_stake_eur": 1.5,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0018",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.88,
+      "expected_penalty_eur": 3.0,
+      "value_at_stake_eur": 4.0,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0019",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.9,
+      "expected_penalty_eur": 0.3,
+      "value_at_stake_eur": 1.3,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0020",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.94,
+      "expected_penalty_eur": 0.18,
+      "value_at_stake_eur": 1.18,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0021",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.96,
+      "expected_penalty_eur": 0.24,
+      "value_at_stake_eur": 1.24,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0022",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.97,
+      "expected_penalty_eur": 0.27,
+      "value_at_stake_eur": 1.27,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0023",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.74,
+      "expected_penalty_eur": 3.12,
+      "value_at_stake_eur": 4.12,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    },
+    {
+      "parcel_id": "FIX-0024",
+      "account_id": null,
+      "path": [],
+      "eta": "2026-12-18",
+      "deadline": "2026-12-21",
+      "p_on_time": 0.63,
+      "expected_penalty_eur": 1.11,
+      "value_at_stake_eur": 2.11,
+      "status": "planned",
+      "reason": "colis de fixture (valeurs illustratives)"
+    }
+  ],
+  "kpis": {
+    "parcels_planned": 268,
+    "parcels_deferred": 1088,
+    "flagged_too_big": 34,
+    "same_region_direct": 104,
+    "relays": 7,
+    "expected_penalty_eur": 1286.4,
+    "km": 5912.0,
+    "co2_kg": 1455.4,
+    "fill_rate_m3": 0.91,
+    "account_value_protected_eur": 9294.29,
+    "baseline_fifo": {
+      "parcels_planned": 268,
+      "parcels_deferred": 1088,
+      "flagged_too_big": 34,
+      "same_region_direct": 61,
+      "relays": 0,
+      "expected_penalty_eur": 1912.6,
+      "km": 6240.0,
+      "co2_kg": 1535.0,
+      "fill_rate_m3": 0.86,
+      "account_value_protected_eur": 0.0
+    }
+  },
+  "m3_value_by_corridor": {
+    "Tours>Lyon": 38.2,
+    "Bourges>Lyon": 31.5,
+    "Paris>Lyon": 22.8,
+    "Issy-les-Moulineaux>Lyon": 19.6,
+    "Lyon>Marseille": 12.4,
+    "Paris>Bourges": 9.1,
+    "Tours>Bourges": 7.7,
+    "Marseille>Lyon": 6.3,
+    "Paris>Tours": 2.4
+  },
+  "diff": [
+    {
+      "vehicle_id": "VAN-PAR-01",
+      "change": "Commence par Saint-Mandé : enlève les 41 colis de Vertbaudet avant la tournée de livraison"
+    },
+    {
+      "vehicle_id": "VAN-TRS-02",
+      "change": "Capacité réservée aux 13 colis Zara pour l'Île-de-France ; relais avec VAN-ISY-01 à Issy"
+    },
+    {
+      "vehicle_id": "VAN-TRS-01",
+      "change": "S'arrête au relais de Bourges au lieu d'aller à Lyon : remet 23 colis à VAN-BOU-02"
+    },
+    {
+      "vehicle_id": "VAN-BOU-02",
+      "change": "Navette Bourges → Lyon via Moulins, départ 10 h 30 après salage ; relais avec VAN-LYO-01"
+    },
+    {
+      "vehicle_id": "VAN-LYO-02",
+      "change": "Immobilisé à Écully : passe en réserve, ses 14 colis basculent sur VAN-LYO-03"
+    },
+    {
+      "vehicle_id": "VAN-PAR-03",
+      "change": "Paris → Lyon reporté à demain : repositionné à Bourges, 18 colis différés avec marge"
+    }
+  ],
+  "what_if": {
+    "variable": "A89 coupée entre Balbigny et La Tour-de-Salvagny",
+    "p": 0.52,
+    "if_true": {
+      "expected_penalty_eur": 1344.9,
+      "km": 6038.0
+    },
+    "if_false": {
+      "expected_penalty_eur": 1297.1,
+      "km": 5931.0
+    },
+    "stake_eur": 302.3,
+    "ask_human": true
+  }
+}

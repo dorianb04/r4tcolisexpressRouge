@@ -59,3 +59,26 @@ Depuis l'amendement du 16/12, AC-028 porte sur le colis n° 360 du grand compte 
 - les mêmes moteurs branchés dans le démonstrateur : prise en charge par l'API colis, tournée par l'optimiseur, imprévu par le collecteur (`parcel_core.worker.ingest_incidents`), qualification par le vrai modèle avec son journal d'audit, replanification approuvée par le service de mobilité, notification par l'Outbox, page de suivi et carte de la tour de contrôle ;
 - un message « colis disponible au point relais », absent des gabarits de `r4t_notify` v1 ;
 - un test d'acceptation de bout en bout dans le démonstrateur, qui produit ce même dossier.
+
+## Tour de contrôle « Palantir des colis »
+
+Base : **template de tour de contrôle fourni par un collègue de l'équipe** (carte Azure Maps,
+camions animés, panneaux d'exploitation). `tools/demo_palantir.py` y greffe, comme de vraies
+fonctionnalités, la valeur en jeu par compte, la lecture Decision-1.1 des imprévus, le plan du
+solveur avec relais, la croyance des colis et l'identité par rôle.
+
+- Dossier statique (servable tel quel, par Rayfin ou en local) : `web/tour-controle/`.
+- Fichier unique, ouvrable par double-clic en mode instantané : `docs/demo/palantir.html`.
+- Régénérer : `python tools/demo_palantir.py`. Repli local :
+  `python tools/demo_palantir.py --serve`, puis http://127.0.0.1:8765/ (127.0.0.1 uniquement).
+- Données : toutes les lectures passent par `window.R4T_SOURCE` (`etat`, `imprevu`, `repondre`,
+  `capacites`). `source-locale.js` lit le serveur local ou l'instantané embarqué (badge
+  « instantané ») ; `source-rayfin.js` est la coquille de l'app Rayfin (`R4T_CONFIG.source = 'rayfin'`).
+- Identité : hors Rayfin, le profil est explicitement marqué « identité simulée (mode local) ».
+- Clé Azure Maps : copier `maps.config.example.js` en `maps.config.local.js` à côté de la page
+  (ignoré par git). Sans clé ni réseau, la page bascule sur sa carte SVG intégrée.
+- Parcours : ouvrir « À traiter » (trié par valeur en jeu) → protéger Zara → l'imprévu neige
+  arrive à 07:40 → répondre à la question Lyon>Marseille → valider le plan dans « Tournées » →
+  colis 710 et sa question au quai → valeur protégée dans l'en-tête. Lien de répétition :
+  `?etat=fire,protect:zara,wi:oui&ouvrir=parcel:710#todo`.
+- Zara, Vertbaudet et les colis viennent du jeu de données synthétique fourni (données fictives).

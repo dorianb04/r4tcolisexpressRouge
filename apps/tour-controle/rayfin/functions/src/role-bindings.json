@@ -1,0 +1,9 @@
+{
+  "_doc": "Personas de la tour (docs/raci.md). Liaison par object id Entra (oid) ou UPN ; modifier puis redéployer (rayfin up).",
+  "bindings": [
+    { "nom": "Dorian (AadiK)", "oid": "ea9b52bb-11bb-4e93-9b59-16d4eb4e0d8b", "upn": "AadiK@DIAx15157562.OnMicrosoft.com",
+      "roles": ["Tour de contrôle", "Direction"] },
+    { "nom": "Nora / Alan", "oid": "cae8e8b2-82cd-4808-96cf-a1834be5524f", "upn": "Alans@DIAx15157562.OnMicrosoft.com",
+      "roles": ["Superviseur de dépôt", "Support", "Quai"] }
+  ]
+}

@@ -1,0 +1,522 @@
+{
+  "schema": "r4t.impact-matrix.v1",
+  "incident_id": "INC-FIX-LYO-20261217",
+  "received_at": "2026-12-17T07:40:00+01:00",
+  "source_sha256": "fixture-0000000000000000000000000000000000000000000000000000000000",
+  "question_version": "impact-questions.v1 (fixture)",
+  "model_version": "microsoft-decision-1.1 (fixture, aucun appel)",
+  "policy_version": "decision-policy-2026-12-15.v1",
+  "simulated": true,
+  "fixture": true,
+  "_note": "FIXTURE rédigée à la main pour monter la démo avant la fusion des briques (matrice d'impact, solveur, croyance, ontologie) : valeurs illustratives, pas un calcul.",
+  "text": "MSG partenaire 07h38 — neige depuis 5h sur les monts du Lyonnais, verglas signalé A89 entre Balbigny et La Tour-de-Salvagny, PL stockés à Roanne ?? (pas confirmé). A6 ça roule au nord de Villefranche mais ralentissements. Côté A7 / Vienne rien de signalé pour l'instant. Le camion LYO-02 serait bloqué à Écully d'après le chauffeur, il attend la saleuse. Préfecture : pas d'interdiction officielle à cette heure (à revérifier vers 9h).",
+  "incident": {
+    "type": {
+      "choice": "meteo",
+      "p": {
+        "meteo": 0.93,
+        "accident": 0.04,
+        "greve": 0.01,
+        "autre": 0.02
+      }
+    },
+    "severity_score": 0.74,
+    "severity_levels": {
+      "faible": 0.03,
+      "moyenne": 0.21,
+      "forte": 0.58,
+      "bloquante": 0.18
+    }
+  },
+  "corridors": [
+    {
+      "corridor": "Tours>Lyon",
+      "p_affected": 0.86,
+      "delay_levels": {
+        "aucun": 0.08,
+        "moins_30": 0.14,
+        "30_120": 0.43,
+        "plus_120": 0.35
+      },
+      "expected_delay_min": 97,
+      "route": "automatic"
+    },
+    {
+      "corridor": "Lyon>Tours",
+      "p_affected": 0.83,
+      "delay_levels": {
+        "aucun": 0.1,
+        "moins_30": 0.17,
+        "30_120": 0.45,
+        "plus_120": 0.28
+      },
+      "expected_delay_min": 87,
+      "route": "human_validates"
+    },
+    {
+      "corridor": "Bourges>Lyon",
+      "p_affected": 0.81,
+      "delay_levels": {
+        "aucun": 0.12,
+        "moins_30": 0.18,
+        "30_120": 0.44,
+        "plus_120": 0.26
+      },
+      "expected_delay_min": 82,
+      "route": "human_validates"
+    },
+    {
+      "corridor": "Lyon>Bourges",
+      "p_affected": 0.79,
+      "delay_levels": {
+        "aucun": 0.14,
+        "moins_30": 0.19,
+        "30_120": 0.44,
+        "plus_120": 0.23
+      },
+      "expected_delay_min": 77,
+      "route": "human_validates"
+    },
+    {
+      "corridor": "Paris>Lyon",
+      "p_affected": 0.62,
+      "delay_levels": {
+        "aucun": 0.31,
+        "moins_30": 0.29,
+        "30_120": 0.3,
+        "plus_120": 0.1
+      },
+      "expected_delay_min": 45,
+      "route": "human_validates"
+    },
+    {
+      "corridor": "Lyon>Paris",
+      "p_affected": 0.6,
+      "delay_levels": {
+        "aucun": 0.33,
+        "moins_30": 0.3,
+        "30_120": 0.28,
+        "plus_120": 0.09
+      },
+      "expected_delay_min": 42,
+      "route": "human_validates"
+    },
+    {
+      "corridor": "Issy-les-Moulineaux>Lyon",
+      "p_affected": 0.58,
+      "delay_levels": {
+        "aucun": 0.35,
+        "moins_30": 0.29,
+        "30_120": 0.28,
+        "plus_120": 0.08
+      },
+      "expected_delay_min": 40,
+      "route": "human_decides"
+    },
+    {
+      "corridor": "Marseille>Lyon",
+      "p_affected": 0.47,
+      "delay_levels": {
+        "aucun": 0.46,
+        "moins_30": 0.27,
+        "30_120": 0.21,
+        "plus_120": 0.06
+      },
+      "expected_delay_min": 31,
+      "route": "human_decides"
+    },
+    {
+      "corridor": "Lyon>Marseille",
+      "p_affected": 0.44,
+      "delay_levels": {
+        "aucun": 0.49,
+        "moins_30": 0.27,
+        "30_120": 0.19,
+        "plus_120": 0.05
+      },
+      "expected_delay_min": 27,
+      "route": "human_decides"
+    },
+    {
+      "corridor": "Bourges>Marseille",
+      "p_affected": 0.23,
+      "delay_levels": {
+        "aucun": 0.71,
+        "moins_30": 0.17,
+        "30_120": 0.1,
+        "plus_120": 0.02
+      },
+      "expected_delay_min": 14,
+      "route": "human_validates"
+    },
+    {
+      "corridor": "Marseille>Bourges",
+      "p_affected": 0.21,
+      "delay_levels": {
+        "aucun": 0.73,
+        "moins_30": 0.16,
+        "30_120": 0.09,
+        "plus_120": 0.02
+      },
+      "expected_delay_min": 13,
+      "route": "human_validates"
+    },
+    {
+      "corridor": "Paris>Bourges",
+      "p_affected": 0.12,
+      "delay_levels": {
+        "aucun": 0.84,
+        "moins_30": 0.11,
+        "30_120": 0.04,
+        "plus_120": 0.01
+      },
+      "expected_delay_min": 6,
+      "route": "automatic"
+    },
+    {
+      "corridor": "Tours>Bourges",
+      "p_affected": 0.09,
+      "delay_levels": {
+        "aucun": 0.88,
+        "moins_30": 0.09,
+        "30_120": 0.03,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 4,
+      "route": "automatic"
+    },
+    {
+      "corridor": "Issy-les-Moulineaux>Tours",
+      "p_affected": 0.05,
+      "delay_levels": {
+        "aucun": 0.93,
+        "moins_30": 0.06,
+        "30_120": 0.01,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 2,
+      "route": "automatic"
+    },
+    {
+      "corridor": "Paris>Tours",
+      "p_affected": 0.04,
+      "delay_levels": {
+        "aucun": 0.94,
+        "moins_30": 0.05,
+        "30_120": 0.01,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 2,
+      "route": "automatic"
+    },
+    {
+      "corridor": "Tours>Paris",
+      "p_affected": 0.03,
+      "delay_levels": {
+        "aucun": 0.95,
+        "moins_30": 0.04,
+        "30_120": 0.01,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 1,
+      "route": "automatic"
+    }
+  ],
+  "vehicles": [
+    {
+      "vehicle_id": "VAN-PAR-01",
+      "p_affected": 0.05,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.94,
+        "moins_30": 0.04,
+        "30_120": 0.02,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 2,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-PAR-02",
+      "p_affected": 0.06,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.93,
+        "moins_30": 0.04,
+        "30_120": 0.03,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 3,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-PAR-03",
+      "p_affected": 0.55,
+      "p_unavailable": 0.04,
+      "delay_levels": {
+        "aucun": 0.42,
+        "moins_30": 0.31,
+        "30_120": 0.21,
+        "plus_120": 0.06
+      },
+      "expected_delay_min": 31,
+      "route": "human_decides"
+    },
+    {
+      "vehicle_id": "VAN-PAR-04",
+      "p_affected": 0.08,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.91,
+        "moins_30": 0.04,
+        "30_120": 0.05,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 4,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-PAR-05",
+      "p_affected": 0.09,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.9,
+        "moins_30": 0.04,
+        "30_120": 0.06,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 5,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-TRS-01",
+      "p_affected": 0.82,
+      "p_unavailable": 0.06,
+      "delay_levels": {
+        "aucun": 0.16,
+        "moins_30": 0.24,
+        "30_120": 0.42,
+        "plus_120": 0.18
+      },
+      "expected_delay_min": 68,
+      "route": "human_validates"
+    },
+    {
+      "vehicle_id": "VAN-TRS-02",
+      "p_affected": 0.06,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.93,
+        "moins_30": 0.04,
+        "30_120": 0.03,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 3,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-TRS-03",
+      "p_affected": 0.07,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.92,
+        "moins_30": 0.04,
+        "30_120": 0.04,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 4,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-TRS-04",
+      "p_affected": 0.08,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.91,
+        "moins_30": 0.04,
+        "30_120": 0.05,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 4,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-TRS-05",
+      "p_affected": 0.09,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.9,
+        "moins_30": 0.04,
+        "30_120": 0.06,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 5,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-MRS-01",
+      "p_affected": 0.05,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.94,
+        "moins_30": 0.04,
+        "30_120": 0.02,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 2,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-MRS-02",
+      "p_affected": 0.38,
+      "p_unavailable": 0.05,
+      "delay_levels": {
+        "aucun": 0.6,
+        "moins_30": 0.24,
+        "30_120": 0.13,
+        "plus_120": 0.03
+      },
+      "expected_delay_min": 19,
+      "route": "human_validates"
+    },
+    {
+      "vehicle_id": "VAN-MRS-03",
+      "p_affected": 0.07,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.92,
+        "moins_30": 0.04,
+        "30_120": 0.04,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 4,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-MRS-04",
+      "p_affected": 0.08,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.91,
+        "moins_30": 0.04,
+        "30_120": 0.05,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 4,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-LYO-01",
+      "p_affected": 0.88,
+      "p_unavailable": 0.22,
+      "delay_levels": {
+        "aucun": 0.1,
+        "moins_30": 0.22,
+        "30_120": 0.48,
+        "plus_120": 0.2
+      },
+      "expected_delay_min": 75,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-LYO-02",
+      "p_affected": 0.97,
+      "p_unavailable": 0.71,
+      "delay_levels": {
+        "aucun": 0.02,
+        "moins_30": 0.05,
+        "30_120": 0.23,
+        "plus_120": 0.7
+      },
+      "expected_delay_min": 144,
+      "route": "human_validates"
+    },
+    {
+      "vehicle_id": "VAN-LYO-03",
+      "p_affected": 0.84,
+      "p_unavailable": 0.18,
+      "delay_levels": {
+        "aucun": 0.14,
+        "moins_30": 0.26,
+        "30_120": 0.44,
+        "plus_120": 0.16
+      },
+      "expected_delay_min": 66,
+      "route": "human_validates"
+    },
+    {
+      "vehicle_id": "VAN-ISY-01",
+      "p_affected": 0.05,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.94,
+        "moins_30": 0.04,
+        "30_120": 0.02,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 2,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-ISY-02",
+      "p_affected": 0.06,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.93,
+        "moins_30": 0.04,
+        "30_120": 0.03,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 3,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-ISY-03",
+      "p_affected": 0.07,
+      "p_unavailable": 0.01,
+      "delay_levels": {
+        "aucun": 0.92,
+        "moins_30": 0.04,
+        "30_120": 0.04,
+        "plus_120": 0.0
+      },
+      "expected_delay_min": 4,
+      "route": "automatic"
+    },
+    {
+      "vehicle_id": "VAN-BOU-01",
+      "p_affected": 0.41,
+      "p_unavailable": 0.03,
+      "delay_levels": {
+        "aucun": 0.56,
+        "moins_30": 0.26,
+        "30_120": 0.14,
+        "plus_120": 0.04
+      },
+      "expected_delay_min": 22,
+      "route": "human_decides"
+    },
+    {
+      "vehicle_id": "VAN-BOU-02",
+      "p_affected": 0.77,
+      "p_unavailable": 0.09,
+      "delay_levels": {
+        "aucun": 0.21,
+        "moins_30": 0.27,
+        "30_120": 0.38,
+        "plus_120": 0.14
+      },
+      "expected_delay_min": 58,
+      "route": "human_validates"
+    }
+  ],
+  "route": "human_validates",
+  "questions_for_humans": [
+    {
+      "variable": "A89 coupée entre Balbigny et La Tour-de-Salvagny",
+      "question": "L'A89 est-elle coupée entre Balbigny et La Tour-de-Salvagny ce matin ?",
+      "to_role": "responsable de la tour de contrôle",
+      "reason": "variable la plus incertaine (p = 0,52) et la seule qui change le plan de la navette Bourges → Lyon"
+    }
+  ]
+}

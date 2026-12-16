@@ -1,0 +1,2737 @@
+{
+  "source": "colis",
+  "connector": "fabric-sqldatabase",
+  "connectionString": "qzovzsba4mme5lekugg2h4vvju-yafhkf35mzmeplznvdd7tu2ffa.database.fabric.microsoft.com",
+  "discoveredAt": "2026-12-16T11:44:13.256Z",
+  "schemas": [
+    {
+      "schemaName": "avarie_pilote",
+      "tables": [
+        {
+          "tableName": "Constats",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "uniqueidentifier",
+              "isNullable": false
+            },
+            {
+              "columnName": "ColisId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "PhotoSha256",
+              "dataType": "char",
+              "isNullable": false,
+              "maxLength": 64
+            },
+            {
+              "columnName": "OuvertPar",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 128
+            },
+            {
+              "columnName": "OuvertUtc",
+              "dataType": "datetime2",
+              "isNullable": false,
+              "datePrecision": 7,
+              "default": "(sysutcdatetime())"
+            },
+            {
+              "columnName": "Suggestion",
+              "dataType": "varchar",
+              "isNullable": true,
+              "maxLength": 16
+            },
+            {
+              "columnName": "Deploiement",
+              "dataType": "varchar",
+              "isNullable": true,
+              "maxLength": 64
+            },
+            {
+              "columnName": "VersionConsigne",
+              "dataType": "varchar",
+              "isNullable": true,
+              "maxLength": 32
+            },
+            {
+              "columnName": "SuggestionUtc",
+              "dataType": "datetime2",
+              "isNullable": true,
+              "datePrecision": 7
+            },
+            {
+              "columnName": "ConstatHumain",
+              "dataType": "varchar",
+              "isNullable": true,
+              "maxLength": 16
+            },
+            {
+              "columnName": "ValidePar",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 128
+            },
+            {
+              "columnName": "ValideUtc",
+              "dataType": "datetime2",
+              "isNullable": true,
+              "datePrecision": 7
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__Constats__ColisI__6166761E",
+              "columnName": "ColisId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Colis",
+              "referencedColumnName": "Id"
+            }
+          ]
+        },
+        {
+          "tableName": "Perimetre",
+          "columns": [
+            {
+              "columnName": "ColisId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "Operateur",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 128
+            }
+          ],
+          "primaryKeyColumns": [
+            "ColisId",
+            "Operateur"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__Perimetre__Colis__5E8A0973",
+              "columnName": "ColisId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Colis",
+              "referencedColumnName": "Id"
+            }
+          ]
+        },
+        {
+          "tableName": "Reclamations",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "uniqueidentifier",
+              "isNullable": false
+            },
+            {
+              "columnName": "ColisId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "Scenario",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 24
+            },
+            {
+              "columnName": "ConstatId",
+              "dataType": "uniqueidentifier",
+              "isNullable": true
+            },
+            {
+              "columnName": "Motif",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 24
+            },
+            {
+              "columnName": "MotifRevue",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 32
+            },
+            {
+              "columnName": "DecisionId",
+              "dataType": "uniqueidentifier",
+              "isNullable": false
+            },
+            {
+              "columnName": "VersionPolitique",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 64
+            },
+            {
+              "columnName": "OuvertPar",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 128
+            },
+            {
+              "columnName": "OuvertUtc",
+              "dataType": "datetime2",
+              "isNullable": false,
+              "datePrecision": 7,
+              "default": "(sysutcdatetime())"
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__Reclamati__Colis__6AEFE058",
+              "columnName": "ColisId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Colis",
+              "referencedColumnName": "Id"
+            },
+            {
+              "constraintName": "FK__Reclamati__Const__6BE40491",
+              "columnName": "ConstatId",
+              "referencedTableSchema": "avarie_pilote",
+              "referencedTableName": "Constats",
+              "referencedColumnName": "Id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "schemaName": "dbo",
+      "tables": [
+        {
+          "tableName": "Camions",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "C03",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 30
+            },
+            {
+              "columnName": "C02",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 100
+            },
+            {
+              "columnName": "EntrepotRattachementId",
+              "dataType": "int",
+              "isNullable": true,
+              "precision": 10,
+              "scale": 0
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK_Camions_Entrepots",
+              "columnName": "EntrepotRattachementId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Entrepots",
+              "referencedColumnName": "Id"
+            }
+          ]
+        },
+        {
+          "tableName": "Chauffeurs",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "C02",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 100
+            },
+            {
+              "columnName": "C04",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 100
+            },
+            {
+              "columnName": "C05",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 30
+            },
+            {
+              "columnName": "C06",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 254
+            },
+            {
+              "columnName": "C07",
+              "dataType": "bit",
+              "isNullable": false,
+              "default": "((1))"
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ]
+        },
+        {
+          "tableName": "Colis",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "C01",
+              "dataType": "uniqueidentifier",
+              "isNullable": false,
+              "default": "(newid())"
+            },
+            {
+              "columnName": "ExpediteurId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "EntrepotId",
+              "dataType": "int",
+              "isNullable": true,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "CamionId",
+              "dataType": "int",
+              "isNullable": true,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "C08",
+              "dataType": "decimal",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 2
+            },
+            {
+              "columnName": "C09",
+              "dataType": "decimal",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 2
+            },
+            {
+              "columnName": "C10",
+              "dataType": "decimal",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 2
+            },
+            {
+              "columnName": "C11",
+              "dataType": "decimal",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 3
+            },
+            {
+              "columnName": "C12",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 200
+            },
+            {
+              "columnName": "C13",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 30
+            },
+            {
+              "columnName": "C14",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 254
+            },
+            {
+              "columnName": "C15",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 255
+            },
+            {
+              "columnName": "C16",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 20
+            },
+            {
+              "columnName": "C17",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 100
+            },
+            {
+              "columnName": "C18",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 100
+            },
+            {
+              "columnName": "C19",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 30,
+              "default": "(N'Enregistre')"
+            },
+            {
+              "columnName": "MontantRemboursementHT",
+              "dataType": "decimal",
+              "isNullable": true,
+              "precision": 19,
+              "scale": 2
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK_Colis_Camions",
+              "columnName": "CamionId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Camions",
+              "referencedColumnName": "Id"
+            },
+            {
+              "constraintName": "FK_Colis_Entrepots",
+              "columnName": "EntrepotId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Entrepots",
+              "referencedColumnName": "Id"
+            },
+            {
+              "constraintName": "FK_Colis_Expediteurs",
+              "columnName": "ExpediteurId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Expediteurs",
+              "referencedColumnName": "Id"
+            }
+          ]
+        },
+        {
+          "tableName": "ColisTournees",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "ColisId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "TourneeId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "EtapeCollecteId",
+              "dataType": "int",
+              "isNullable": true,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "EtapeLivraisonId",
+              "dataType": "int",
+              "isNullable": true,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "C20",
+              "dataType": "datetime2",
+              "isNullable": false,
+              "datePrecision": 7,
+              "default": "(sysutcdatetime())"
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK_ColisTournees_Colis",
+              "columnName": "ColisId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Colis",
+              "referencedColumnName": "Id"
+            },
+            {
+              "constraintName": "FK_ColisTournees_EtapeCollecte",
+              "columnName": "TourneeId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "EtapesTournee",
+              "referencedColumnName": "TourneeId"
+            },
+            {
+              "constraintName": "FK_ColisTournees_EtapeCollecte",
+              "columnName": "EtapeCollecteId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "EtapesTournee",
+              "referencedColumnName": "Id"
+            },
+            {
+              "constraintName": "FK_ColisTournees_EtapeLivraison",
+              "columnName": "TourneeId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "EtapesTournee",
+              "referencedColumnName": "TourneeId"
+            },
+            {
+              "constraintName": "FK_ColisTournees_EtapeLivraison",
+              "columnName": "EtapeLivraisonId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "EtapesTournee",
+              "referencedColumnName": "Id"
+            },
+            {
+              "constraintName": "FK_ColisTournees_Tournees",
+              "columnName": "TourneeId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Tournees",
+              "referencedColumnName": "Id"
+            }
+          ]
+        },
+        {
+          "tableName": "Entrepots",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "C02",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 200
+            },
+            {
+              "columnName": "C21",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 255
+            },
+            {
+              "columnName": "C22",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 20
+            },
+            {
+              "columnName": "C23",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 100
+            },
+            {
+              "columnName": "C24",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 100
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ]
+        },
+        {
+          "tableName": "EtapesTournee",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "TourneeId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "C25",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "C26",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 30
+            },
+            {
+              "columnName": "C21",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 255
+            },
+            {
+              "columnName": "C22",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 20
+            },
+            {
+              "columnName": "C23",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 100
+            },
+            {
+              "columnName": "C24",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 100
+            },
+            {
+              "columnName": "C27",
+              "dataType": "datetime2",
+              "isNullable": true,
+              "datePrecision": 7
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK_EtapesTournee_Tournees",
+              "columnName": "TourneeId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Tournees",
+              "referencedColumnName": "Id"
+            }
+          ]
+        },
+        {
+          "tableName": "Expediteurs",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "C02",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 200
+            },
+            {
+              "columnName": "C05",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 30
+            },
+            {
+              "columnName": "C06",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 254
+            },
+            {
+              "columnName": "C21",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 255
+            },
+            {
+              "columnName": "C22",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 20
+            },
+            {
+              "columnName": "C23",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 100
+            },
+            {
+              "columnName": "C24",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 100
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ]
+        },
+        {
+          "tableName": "HistoriqueColis",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "bigint",
+              "isNullable": false,
+              "precision": 19,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "ColisId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "C28",
+              "dataType": "datetime2",
+              "isNullable": false,
+              "datePrecision": 7,
+              "default": "(sysutcdatetime())"
+            },
+            {
+              "columnName": "C19",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 30
+            },
+            {
+              "columnName": "EntrepotId",
+              "dataType": "int",
+              "isNullable": true,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "CamionId",
+              "dataType": "int",
+              "isNullable": true,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "C29",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 500
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK_HistoriqueColis_Camions",
+              "columnName": "CamionId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Camions",
+              "referencedColumnName": "Id"
+            },
+            {
+              "constraintName": "FK_HistoriqueColis_Colis",
+              "columnName": "ColisId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Colis",
+              "referencedColumnName": "Id"
+            },
+            {
+              "constraintName": "FK_HistoriqueColis_Entrepots",
+              "columnName": "EntrepotId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Entrepots",
+              "referencedColumnName": "Id"
+            }
+          ]
+        },
+        {
+          "tableName": "PreuvesLivraison",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "TentativeLivraisonId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "C30",
+              "dataType": "datetime2",
+              "isNullable": false,
+              "datePrecision": 7,
+              "default": "(sysutcdatetime())"
+            },
+            {
+              "columnName": "C31",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 200
+            },
+            {
+              "columnName": "C32",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 500
+            },
+            {
+              "columnName": "C33",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 500
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK_PreuvesLivraison_TentativesLivraison",
+              "columnName": "TentativeLivraisonId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "TentativesLivraison",
+              "referencedColumnName": "Id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_access",
+          "columns": [
+            {
+              "columnName": "subject",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "kind",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 30
+            },
+            {
+              "columnName": "resource",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            }
+          ],
+          "primaryKeyColumns": [
+            "subject",
+            "kind",
+            "resource"
+          ]
+        },
+        {
+          "tableName": "r4t_claim_advisory",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "case_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 240
+            },
+            {
+              "columnName": "actor",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "payload",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "result",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "recorded_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_claim__case___345EC57D",
+              "columnName": "case_id",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_exception",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_claim_command",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "case_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 240
+            },
+            {
+              "columnName": "actor",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "version",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "payload",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "result",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "evidence",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "recorded_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_claim__case___373B3228",
+              "columnName": "case_id",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_exception",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_claim_instruction",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 240
+            },
+            {
+              "columnName": "assignee",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "status",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 30
+            },
+            {
+              "columnName": "next_action",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 500
+            },
+            {
+              "columnName": "version",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "response",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": -1
+            },
+            {
+              "columnName": "approved_by",
+              "dataType": "varchar",
+              "isNullable": true,
+              "maxLength": 80
+            },
+            {
+              "columnName": "published_response",
+              "dataType": "varchar",
+              "isNullable": true,
+              "maxLength": 4000
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_claim_in__id__3A179ED3",
+              "columnName": "id",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_exception",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_constraint",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 120
+            },
+            {
+              "columnName": "parcel_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "reason",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 500
+            },
+            {
+              "columnName": "source",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 120
+            },
+            {
+              "columnName": "active",
+              "dataType": "bit",
+              "isNullable": false
+            },
+            {
+              "columnName": "created_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "id",
+            "parcel_id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_const__parce__19AACF41",
+              "columnName": "parcel_id",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_parcel",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_event",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 120
+            },
+            {
+              "columnName": "parcel_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "action",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 40
+            },
+            {
+              "columnName": "actor",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "occurred_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "recorded_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "data",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_event__parce__1C873BEC",
+              "columnName": "parcel_id",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_parcel",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_exception",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 240
+            },
+            {
+              "columnName": "parcel_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "kind",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 30
+            },
+            {
+              "columnName": "status",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 30
+            },
+            {
+              "columnName": "owner",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 120
+            },
+            {
+              "columnName": "next_action",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 500
+            },
+            {
+              "columnName": "due_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "created_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_excep__parce__1F63A897",
+              "columnName": "parcel_id",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_parcel",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_incident",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 160
+            },
+            {
+              "columnName": "payload",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "recorded_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ]
+        },
+        {
+          "tableName": "r4t_login_account",
+          "columns": [
+            {
+              "columnName": "subject",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "username",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 64
+            },
+            {
+              "columnName": "role",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 20
+            },
+            {
+              "columnName": "active",
+              "dataType": "bit",
+              "isNullable": false
+            },
+            {
+              "columnName": "failures",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "locked_until",
+              "dataType": "datetime",
+              "isNullable": true,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "expires_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "subject"
+          ]
+        },
+        {
+          "tableName": "r4t_login_credential",
+          "columns": [
+            {
+              "columnName": "subject",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "password_hash",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 256
+            }
+          ],
+          "primaryKeyColumns": [
+            "subject"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_login__subje__0880433F",
+              "columnName": "subject",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_login_account",
+              "referencedColumnName": "subject"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_login_session",
+          "columns": [
+            {
+              "columnName": "digest",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 64
+            },
+            {
+              "columnName": "subject",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "expires_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "digest"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_login__subje__0B5CAFEA",
+              "columnName": "subject",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_login_account",
+              "referencedColumnName": "subject"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_outbox",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "kind",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 40
+            },
+            {
+              "columnName": "payload",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "created_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "published_at",
+              "dataType": "datetime",
+              "isNullable": true,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ]
+        },
+        {
+          "tableName": "r4t_parcel",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "source_id",
+              "dataType": "int",
+              "isNullable": true,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "warehouse",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "stage",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 40
+            },
+            {
+              "columnName": "condition",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 40
+            },
+            {
+              "columnName": "holder",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 120
+            },
+            {
+              "columnName": "truck",
+              "dataType": "varchar",
+              "isNullable": true,
+              "maxLength": 80
+            },
+            {
+              "columnName": "tour",
+              "dataType": "varchar",
+              "isNullable": true,
+              "maxLength": 80
+            },
+            {
+              "columnName": "last_tour",
+              "dataType": "varchar",
+              "isNullable": true,
+              "maxLength": 80
+            },
+            {
+              "columnName": "reference_eta",
+              "dataType": "datetime",
+              "isNullable": true,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "contract_due",
+              "dataType": "datetime",
+              "isNullable": true,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "version",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ]
+        },
+        {
+          "tableName": "r4t_position",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "tour",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "truck",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "sequence",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "latitude",
+              "dataType": "float",
+              "isNullable": false,
+              "precision": 53
+            },
+            {
+              "columnName": "longitude",
+              "dataType": "float",
+              "isNullable": false,
+              "precision": 53
+            },
+            {
+              "columnName": "occurred_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "eta",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "simulated",
+              "dataType": "bit",
+              "isNullable": false
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_positi__tour__2334397B",
+              "columnName": "tour",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_route",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_proof",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "parcel_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "actor",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "digest",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 64
+            },
+            {
+              "columnName": "media_type",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 30
+            },
+            {
+              "columnName": "purpose",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 20
+            },
+            {
+              "columnName": "used_by",
+              "dataType": "varchar",
+              "isNullable": true,
+              "maxLength": 120
+            },
+            {
+              "columnName": "created_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_proof__parce__2610A626",
+              "columnName": "parcel_id",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_parcel",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_proposal",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "tour",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "route_version",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "geometry",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "duration_seconds",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "reason",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 500
+            },
+            {
+              "columnName": "approved_by",
+              "dataType": "varchar",
+              "isNullable": true,
+              "maxLength": 80
+            },
+            {
+              "columnName": "approved_at",
+              "dataType": "datetime",
+              "isNullable": true,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_propos__tour__28ED12D1",
+              "columnName": "tour",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_route",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_quality_case",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "parcel_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "status",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 30
+            },
+            {
+              "columnName": "owner",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 120
+            },
+            {
+              "columnName": "next_action",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 500
+            },
+            {
+              "columnName": "due_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "source",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "finding",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 1000
+            },
+            {
+              "columnName": "scope",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 500
+            },
+            {
+              "columnName": "cycle",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "created_by",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "created_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "version",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_quali__parce__2BC97F7C",
+              "columnName": "parcel_id",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_parcel",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_quality_command",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "case_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "actor",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "version",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "payload",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "evidence",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "result",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "recorded_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_quali__case___3DE82FB7",
+              "columnName": "case_id",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_quality_case",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_receipt_command",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "manifest_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "actor",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "payload",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "result",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "recorded_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_recei__manif__2EA5EC27",
+              "columnName": "manifest_id",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_receipt_manifest",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "r4t_receipt_manifest",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "warehouse",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "window_start",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "window_end",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "expected",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "created_by",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "created_at",
+              "dataType": "datetime",
+              "isNullable": false,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "closed_at",
+              "dataType": "datetime",
+              "isNullable": true,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "snapshot",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": -1
+            },
+            {
+              "columnName": "version",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ]
+        },
+        {
+          "tableName": "r4t_route",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "truck",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "geometry",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "duration_seconds",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "source",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 30
+            },
+            {
+              "columnName": "started_at",
+              "dataType": "datetime",
+              "isNullable": true,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "completed_at",
+              "dataType": "datetime",
+              "isNullable": true,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "hold_until",
+              "dataType": "datetime",
+              "isNullable": true,
+              "datePrecision": 3
+            },
+            {
+              "columnName": "progress_seconds",
+              "dataType": "float",
+              "isNullable": false,
+              "precision": 53
+            },
+            {
+              "columnName": "delay_seconds",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "version",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ]
+        },
+        {
+          "tableName": "r4t_tour_answer",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "question_id",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 100
+            },
+            {
+              "columnName": "variable",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 100
+            },
+            {
+              "columnName": "answer",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 20
+            },
+            {
+              "columnName": "object_ref",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 100
+            },
+            {
+              "columnName": "answered_at",
+              "dataType": "datetime2",
+              "isNullable": false,
+              "datePrecision": 0,
+              "default": "(sysutcdatetime())"
+            },
+            {
+              "columnName": "answered_by_oid",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 64
+            },
+            {
+              "columnName": "answered_by_name",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 200
+            },
+            {
+              "columnName": "answered_by_role",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 60
+            },
+            {
+              "columnName": "policy_ref",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 160
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ]
+        },
+        {
+          "tableName": "r4t_tour_snapshot",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "kind",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 20
+            },
+            {
+              "columnName": "scenario",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 60
+            },
+            {
+              "columnName": "as_of",
+              "dataType": "datetime2",
+              "isNullable": false,
+              "datePrecision": 0
+            },
+            {
+              "columnName": "payload",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            },
+            {
+              "columnName": "created_at",
+              "dataType": "datetime2",
+              "isNullable": false,
+              "datePrecision": 0,
+              "default": "(sysutcdatetime())"
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ]
+        },
+        {
+          "tableName": "r4t_transfer",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "parcel_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "sender",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 120
+            },
+            {
+              "columnName": "destination",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 80
+            },
+            {
+              "columnName": "tour",
+              "dataType": "varchar",
+              "isNullable": true,
+              "maxLength": 80
+            },
+            {
+              "columnName": "received_at",
+              "dataType": "datetime",
+              "isNullable": true,
+              "datePrecision": 3
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK__r4t_trans__parce__318258D2",
+              "columnName": "parcel_id",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "r4t_parcel",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "TentativesLivraison",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "ColisTourneeId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "C34",
+              "dataType": "datetime2",
+              "isNullable": false,
+              "datePrecision": 7,
+              "default": "(sysutcdatetime())"
+            },
+            {
+              "columnName": "C35",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 30
+            },
+            {
+              "columnName": "C29",
+              "dataType": "nvarchar",
+              "isNullable": true,
+              "maxLength": 500
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK_TentativesLivraison_ColisTournees",
+              "columnName": "ColisTourneeId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "ColisTournees",
+              "referencedColumnName": "Id"
+            }
+          ]
+        },
+        {
+          "tableName": "Tournees",
+          "columns": [
+            {
+              "columnName": "Id",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0,
+              "identity": {
+                "seed": "1",
+                "increment": "1"
+              }
+            },
+            {
+              "columnName": "ChauffeurId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "CamionId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "EntrepotDepartId",
+              "dataType": "int",
+              "isNullable": true,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "C36",
+              "dataType": "datetime2",
+              "isNullable": false,
+              "datePrecision": 7
+            },
+            {
+              "columnName": "C37",
+              "dataType": "datetime2",
+              "isNullable": true,
+              "datePrecision": 7
+            },
+            {
+              "columnName": "C38",
+              "dataType": "datetime2",
+              "isNullable": true,
+              "datePrecision": 7
+            },
+            {
+              "columnName": "C39",
+              "dataType": "datetime2",
+              "isNullable": true,
+              "datePrecision": 7
+            },
+            {
+              "columnName": "C19",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 30,
+              "default": "(N'Planifiee')"
+            }
+          ],
+          "primaryKeyColumns": [
+            "Id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK_Tournees_Camions",
+              "columnName": "CamionId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Camions",
+              "referencedColumnName": "Id"
+            },
+            {
+              "constraintName": "FK_Tournees_Chauffeurs",
+              "columnName": "ChauffeurId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Chauffeurs",
+              "referencedColumnName": "Id"
+            },
+            {
+              "constraintName": "FK_Tournees_Entrepots",
+              "columnName": "EntrepotDepartId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Entrepots",
+              "referencedColumnName": "Id"
+            }
+          ]
+        },
+        {
+          "tableName": "TransportSimulationDailyBudgets",
+          "columns": [
+            {
+              "columnName": "depot_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 64
+            },
+            {
+              "columnName": "service_date",
+              "dataType": "date",
+              "isNullable": false,
+              "datePrecision": 0
+            },
+            {
+              "columnName": "mode",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 16
+            },
+            {
+              "columnName": "reference_cents",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "cap_cents",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "committed_cents",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "opened_by",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 100
+            },
+            {
+              "columnName": "opened_at",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 40
+            }
+          ],
+          "primaryKeyColumns": [
+            "depot_id",
+            "service_date"
+          ]
+        },
+        {
+          "tableName": "TransportSimulationLots",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 64
+            },
+            {
+              "columnName": "payload",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ]
+        },
+        {
+          "tableName": "TransportSimulationPlans",
+          "columns": [
+            {
+              "columnName": "id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            },
+            {
+              "columnName": "owner",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 100
+            },
+            {
+              "columnName": "version",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "payload",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            }
+          ],
+          "primaryKeyColumns": [
+            "id"
+          ]
+        },
+        {
+          "tableName": "TransportSimulationReservations",
+          "columns": [
+            {
+              "columnName": "parcel_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 64
+            },
+            {
+              "columnName": "plan_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 36
+            }
+          ],
+          "primaryKeyColumns": [
+            "parcel_id"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK_TransportSimulationReservations_Plan",
+              "columnName": "plan_id",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "TransportSimulationPlans",
+              "referencedColumnName": "id"
+            }
+          ]
+        },
+        {
+          "tableName": "TransportSimulationVehicleEnergyProfiles",
+          "columns": [
+            {
+              "columnName": "vehicle_id",
+              "dataType": "varchar",
+              "isNullable": false,
+              "maxLength": 64
+            },
+            {
+              "columnName": "payload",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": -1
+            }
+          ],
+          "primaryKeyColumns": [
+            "vehicle_id"
+          ]
+        },
+        {
+          "tableName": "TypologieClients",
+          "columns": [
+            {
+              "columnName": "ExpediteurId",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "NomClient",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 200
+            },
+            {
+              "columnName": "TypologieClient",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 20
+            },
+            {
+              "columnName": "StatutSource",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 20
+            },
+            {
+              "columnName": "SourceStatut",
+              "dataType": "nvarchar",
+              "isNullable": false,
+              "maxLength": 100
+            },
+            {
+              "columnName": "NombreColisEnvoyes",
+              "dataType": "bigint",
+              "isNullable": false,
+              "precision": 19,
+              "scale": 0
+            },
+            {
+              "columnName": "CoutTotalEnvoisHT",
+              "dataType": "decimal",
+              "isNullable": true,
+              "precision": 19,
+              "scale": 2
+            },
+            {
+              "columnName": "NombreColisAnnuelEstime",
+              "dataType": "decimal",
+              "isNullable": true,
+              "precision": 19,
+              "scale": 4
+            },
+            {
+              "columnName": "CoutAnnuelEstimeHT",
+              "dataType": "decimal",
+              "isNullable": true,
+              "precision": 19,
+              "scale": 2
+            },
+            {
+              "columnName": "NombrePetitsColis",
+              "dataType": "bigint",
+              "isNullable": false,
+              "precision": 19,
+              "scale": 0
+            },
+            {
+              "columnName": "NombreGrosColis",
+              "dataType": "bigint",
+              "isNullable": false,
+              "precision": 19,
+              "scale": 0
+            },
+            {
+              "columnName": "NombreColisTailleInconnue",
+              "dataType": "bigint",
+              "isNullable": false,
+              "precision": 19,
+              "scale": 0
+            },
+            {
+              "columnName": "NombreColisNonTarifes",
+              "dataType": "bigint",
+              "isNullable": false,
+              "precision": 19,
+              "scale": 0
+            },
+            {
+              "columnName": "NombreColisSansDate",
+              "dataType": "bigint",
+              "isNullable": false,
+              "precision": 19,
+              "scale": 0
+            },
+            {
+              "columnName": "PeriodeDebut",
+              "dataType": "date",
+              "isNullable": false,
+              "datePrecision": 0
+            },
+            {
+              "columnName": "PeriodeFin",
+              "dataType": "date",
+              "isNullable": false,
+              "datePrecision": 0
+            },
+            {
+              "columnName": "NombreJoursObservation",
+              "dataType": "int",
+              "isNullable": false,
+              "precision": 10,
+              "scale": 0
+            },
+            {
+              "columnName": "DateCalculUTC",
+              "dataType": "datetime2",
+              "isNullable": false,
+              "datePrecision": 7,
+              "default": "(sysutcdatetime())"
+            }
+          ],
+          "primaryKeyColumns": [
+            "ExpediteurId"
+          ],
+          "foreignKeys": [
+            {
+              "constraintName": "FK_TypologieClients_Expediteurs",
+              "columnName": "ExpediteurId",
+              "referencedTableSchema": "dbo",
+              "referencedTableName": "Expediteurs",
+              "referencedColumnName": "Id"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

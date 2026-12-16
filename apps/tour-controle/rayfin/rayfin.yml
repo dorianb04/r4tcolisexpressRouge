@@ -1,0 +1,40 @@
+id: r4t-tour-controle
+name: r4t-tour-controle
+version: 1.0.0
+services:
+  auth:
+    enabled: true
+    fabric:
+      enabled: true
+      externalEntraExchange: true
+    allowedRedirectUris:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+      - https://green-hover-aa4c03682a-swedencentral.webapp.fabricapps.net
+  data:
+    enabled: true
+    dialect: mssql
+  staticHosting:
+    enabled: true
+    folder: dist
+    buildCommand: npm run build:fabric
+    indexDocument: index.html
+    assetAccess: protected
+  functions:
+    enabled: true
+    path: rayfin/functions
+    buildCommand: npm run build
+    auth:
+      type: application
+  storage:
+    enabled: false
+connectors:
+  - name: colis
+    type: fabric-sqldatabase
+    config:
+      workspaceId: 17750ac0-667d-4758-af2d-a8c7f9d34528
+      itemId: 45abf7f0-e176-4309-be92-2fb2b7bd6ddb
+    auth:
+      type: delegated
+    operations:
+      - name: read

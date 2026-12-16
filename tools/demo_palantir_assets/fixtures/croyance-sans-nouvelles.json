@@ -1,0 +1,231 @@
+[
+  {
+    "schema": "r4t.belief.v1",
+    "parcel_id": "360",
+    "as_of": "2026-12-14T20:20:00+01:00",
+    "simulated": true,
+    "fixture": true,
+    "locations": [
+      {
+        "place_kind": "shelf",
+        "place_id": "Quai Issy · étagère B",
+        "p": 0.95
+      },
+      {
+        "place_kind": "vehicle",
+        "place_id": "VAN-ISY-01",
+        "p": 0.03
+      },
+      {
+        "place_kind": "unknown",
+        "place_id": "inconnu",
+        "p": 0.02
+      }
+    ],
+    "holder_confirmed": {
+      "kind": "warehouse",
+      "id": "Entrepôt Issy-les-Moulineaux",
+      "since": "2026-12-14T19:47:00+01:00"
+    },
+    "open_transfer": null,
+    "silence_h": 0.5,
+    "anomaly_p": 0.01,
+    "entropy_bits": 0.335,
+    "p_on_time": 0.97,
+    "questions": [],
+    "evidence": [
+      {
+        "kind": "scan",
+        "at": "2026-12-14T19:47:00+01:00",
+        "source": "quai d'Issy"
+      }
+    ]
+  },
+  {
+    "schema": "r4t.belief.v1",
+    "parcel_id": "360",
+    "as_of": "2026-12-15T06:00:00+01:00",
+    "simulated": true,
+    "fixture": true,
+    "locations": [
+      {
+        "place_kind": "shelf",
+        "place_id": "Quai Issy · étagère B",
+        "p": 0.84
+      },
+      {
+        "place_kind": "vehicle",
+        "place_id": "VAN-ISY-01",
+        "p": 0.08
+      },
+      {
+        "place_kind": "shelf",
+        "place_id": "Quai Issy · zone retours",
+        "p": 0.05
+      },
+      {
+        "place_kind": "unknown",
+        "place_id": "inconnu",
+        "p": 0.03
+      }
+    ],
+    "holder_confirmed": {
+      "kind": "warehouse",
+      "id": "Entrepôt Issy-les-Moulineaux",
+      "since": "2026-12-14T19:47:00+01:00"
+    },
+    "open_transfer": null,
+    "silence_h": 10.2,
+    "anomaly_p": 0.06,
+    "entropy_bits": 0.871,
+    "p_on_time": 0.95,
+    "questions": [],
+    "evidence": [
+      {
+        "kind": "silence",
+        "at": "2026-12-15T06:00:00+01:00",
+        "source": "aucun signal"
+      }
+    ]
+  },
+  {
+    "schema": "r4t.belief.v1",
+    "parcel_id": "360",
+    "as_of": "2026-12-16T06:00:00+01:00",
+    "simulated": true,
+    "fixture": true,
+    "locations": [
+      {
+        "place_kind": "shelf",
+        "place_id": "Quai Issy · étagère B",
+        "p": 0.61
+      },
+      {
+        "place_kind": "vehicle",
+        "place_id": "VAN-ISY-01",
+        "p": 0.16
+      },
+      {
+        "place_kind": "shelf",
+        "place_id": "Quai Issy · zone retours",
+        "p": 0.12
+      },
+      {
+        "place_kind": "unknown",
+        "place_id": "inconnu",
+        "p": 0.11
+      }
+    ],
+    "holder_confirmed": {
+      "kind": "warehouse",
+      "id": "Entrepôt Issy-les-Moulineaux",
+      "since": "2026-12-14T19:47:00+01:00"
+    },
+    "open_transfer": null,
+    "silence_h": 34.2,
+    "anomaly_p": 0.21,
+    "entropy_bits": 1.575,
+    "p_on_time": 0.86,
+    "questions": [],
+    "evidence": [
+      {
+        "kind": "silence",
+        "at": "2026-12-16T06:00:00+01:00",
+        "source": "aucun signal"
+      }
+    ]
+  },
+  {
+    "schema": "r4t.belief.v1",
+    "parcel_id": "360",
+    "as_of": "2026-12-17T06:00:00+01:00",
+    "simulated": true,
+    "fixture": true,
+    "locations": [
+      {
+        "place_kind": "shelf",
+        "place_id": "Quai Issy · étagère B",
+        "p": 0.47
+      },
+      {
+        "place_kind": "vehicle",
+        "place_id": "VAN-ISY-01",
+        "p": 0.2
+      },
+      {
+        "place_kind": "shelf",
+        "place_id": "Quai Issy · zone retours",
+        "p": 0.16
+      },
+      {
+        "place_kind": "unknown",
+        "place_id": "inconnu",
+        "p": 0.17
+      }
+    ],
+    "holder_confirmed": {
+      "kind": "warehouse",
+      "id": "Entrepôt Issy-les-Moulineaux",
+      "since": "2026-12-14T19:47:00+01:00"
+    },
+    "open_transfer": null,
+    "silence_h": 58.2,
+    "anomaly_p": 0.33,
+    "entropy_bits": 1.834,
+    "p_on_time": 0.79,
+    "questions": [
+      {
+        "to_role": "chef de quai, entrepôt d'Issy-les-Moulineaux",
+        "target_id": "QUAI-ISY-B",
+        "question": "Le colis n° 360 est-il sur l'étagère B du quai d'Issy-les-Moulineaux ?",
+        "expected_entropy_reduction_bits": 1.24,
+        "stake_eur": 101.9,
+        "score": 0.86
+      }
+    ],
+    "evidence": [
+      {
+        "kind": "missed_load",
+        "at": "2026-12-17T06:00:00+01:00",
+        "source": "chargement VAN-ISY-01 sans scan"
+      }
+    ]
+  },
+  {
+    "schema": "r4t.belief.v1",
+    "parcel_id": "360",
+    "as_of": "2026-12-17T06:05:00+01:00",
+    "simulated": true,
+    "fixture": true,
+    "locations": [
+      {
+        "place_kind": "shelf",
+        "place_id": "Quai Issy · étagère B",
+        "p": 0.99
+      },
+      {
+        "place_kind": "unknown",
+        "place_id": "inconnu",
+        "p": 0.01
+      }
+    ],
+    "holder_confirmed": {
+      "kind": "warehouse",
+      "id": "Entrepôt Issy-les-Moulineaux",
+      "since": "2026-12-17T06:05:00+01:00"
+    },
+    "open_transfer": null,
+    "silence_h": 0.0,
+    "anomaly_p": 0.01,
+    "entropy_bits": 0.081,
+    "p_on_time": 0.95,
+    "questions": [],
+    "evidence": [
+      {
+        "kind": "answer",
+        "at": "2026-12-17T06:05:00+01:00",
+        "source": "chef de quai d'Issy : « oui » + photo"
+      }
+    ]
+  }
+]
