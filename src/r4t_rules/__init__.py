@@ -1,13 +1,33 @@
 """Deterministic contractual rules of R4T Colis Express (SLA v1.0, barème v1.1).
 
 Pure functions over a versioned policy (``policy-v1.json``): no database, no network, no clock.
+FastAPI is only needed by ``r4t_rules.api``.
 """
 
+from .alerts import (
+    RegisteredParcel,
+    RiskRequest,
+    RiskResult,
+    UnpickedAlert,
+    UnpickedReport,
+    assess_deadline_risk,
+    assess_deadline_risks,
+    unpicked_parcels,
+)
 from .calendar import (
     CalendarError,
     CalendarNotCovered,
     CalendarUnconfigured,
     WorkingCalendar,
+)
+from .compliance import (
+    CategoryCompliance,
+    ComplianceParcel,
+    ComplianceReport,
+    IndemnityEntry,
+    IndemnityTotals,
+    indemnity_totals,
+    monthly_compliance,
 )
 from .deadline import (
     DeadlineRequest,
@@ -46,20 +66,32 @@ __all__ = [
     "CalendarError",
     "CalendarNotCovered",
     "CalendarUnconfigured",
+    "CategoryCompliance",
+    "ComplianceParcel",
+    "ComplianceReport",
     "ContractPolicy",
     "DeadlineRequest",
     "DeadlineResult",
     "Dimensions",
     "ExposureEstimate",
+    "IndemnityEntry",
     "IndemnityRequest",
     "IndemnityResult",
+    "IndemnityTotals",
     "PolicyError",
     "ProfileResolution",
+    "RegisteredParcel",
     "RegistryUnconfigured",
+    "RiskRequest",
+    "RiskResult",
     "SourceCheck",
     "Suspension",
+    "UnpickedAlert",
+    "UnpickedReport",
     "WorkingCalendar",
     "apply_registry",
+    "assess_deadline_risk",
+    "assess_deadline_risks",
     "categorize",
     "compute_deadline",
     "default_policy",
@@ -67,10 +99,13 @@ __all__ = [
     "evaluate_indemnity",
     "high_volume_window",
     "indemnity_amount",
+    "indemnity_totals",
     "load_policy",
+    "monthly_compliance",
     "parse_policy",
     "resolve_profile",
     "sla_met",
     "sla_status",
+    "unpicked_parcels",
     "verify_sources",
 ]
