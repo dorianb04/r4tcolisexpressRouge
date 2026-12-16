@@ -22,10 +22,74 @@ variable "tenant_id" {
   }
 }
 
+variable "api_auth_audience" {
+  description = "Audience of the team's Entra API registration; empty keeps the API unconfigured and not ready"
+  type        = string
+  nullable    = false
+  default     = ""
+
+  validation {
+    condition     = var.api_auth_audience == "" || can(regex("^(api://)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.api_auth_audience))
+    error_message = "The API audience must be its Entra client UUID or api://<UUID>, or empty before configuration."
+  }
+}
+
 variable "use_oidc" {
   description = "Authenticate with GitHub Actions OIDC (true in CI) instead of the Azure CLI (local runs)"
   type        = bool
   default     = false
+}
+
+variable "apim_enabled" {
+  description = "Deploy the approved Basic v2 gateway; publishing the AI API additionally requires its Entra registration"
+  type        = bool
+  default     = false
+}
+
+variable "apim_publisher_email" {
+  description = "Team publisher contact for APIM, supplied by environment configuration"
+  type        = string
+  nullable    = false
+  default     = ""
+}
+
+variable "fabric_registry_backend_url" {
+  description = "Exact dedicated registry AppBackend HTTPS URL, not its static hosting or parcel SQL endpoint"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.fabric_registry_backend_url == "" || can(regex("^https://[^/]+\\.pbidedicated\\.windows\\.net/", var.fabric_registry_backend_url))
+    error_message = "Use the dedicated registry AppBackend URL from Fabric deployment metadata."
+  }
+}
+
+variable "fabric_registry_publishable_key" {
+  description = "Public SDK routing key from the registry deployment, not an authorization credential"
+  type        = string
+  default     = ""
+}
+
+variable "apim_requests_per_minute" {
+  description = "Shared AI ingress limit; keep consistent with the downstream Decision quota"
+  type        = number
+  default     = 10
+
+  validation {
+    condition     = var.apim_requests_per_minute >= 1 && var.apim_requests_per_minute == floor(var.apim_requests_per_minute)
+    error_message = "The shared request limit must be a positive integer."
+  }
+}
+
+variable "apim_per_user_requests_per_minute" {
+  description = "Per-actor ingress limit, in addition to the shared AI request limit"
+  type        = number
+  default     = 5
+
+  validation {
+    condition     = var.apim_per_user_requests_per_minute >= 1 && var.apim_per_user_requests_per_minute == floor(var.apim_per_user_requests_per_minute)
+    error_message = "The per-user limit must be a positive integer."
+  }
 }
 
 # --- Nommage (CAF) --------------------------------------------------------------
@@ -111,6 +175,12 @@ variable "import_existing_fabric_capacity" {
   default     = false
 }
 
+variable "import_existing_ai_resources" {
+  description = "Import the Foundry account, its model deployments and AI Search already created by hand under the CAF names"
+  type        = bool
+  default     = false
+}
+
 variable "existing_fabric_capacity_id" {
   description = "Fabric ID (GUID) of the adopted capacity; avoids the lookup by name, which only works for capacity administrators"
   type        = string
@@ -118,7 +188,7 @@ variable "existing_fabric_capacity_id" {
 }
 
 variable "fabric_skip_capacity_state_validation" {
-  description = "Skip the capacity state check when the caller is not a capacity administrator (local read-only plans only: a suspended capacity could then drop Fabric items from the state)"
+  description = "Replace the native Fabric capacity-list validation with a mandatory Active check through ARM when the caller is a workspace administrator but not a capacity administrator"
   type        = bool
   default     = false
 }
@@ -199,6 +269,33 @@ variable "app_max_replicas" {
   description = "Maximum replicas of the web application"
   type        = number
   default     = 3
+}
+
+# Interface déjà transmise par la CI/CD pour le simulateur de chargement
+# (docs/simulateur-chargement.md) ; son application Container Apps n'est pas encore
+# câblée dans infra/, d'où l'exception TFLint ciblée.
+# tflint-ignore: terraform_unused_declarations
+variable "simulation_api_client_id" {
+  description = "Entra application ID of the simulation API (v2 tokens, delegated Simulation.Access scope, Simulation.Supervisor role); empty refuses application startup"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.simulation_api_client_id == "" || can(regex("^[0-9a-fA-F-]{36}$", var.simulation_api_client_id))
+    error_message = "The API client ID must be an Entra application UUID."
+  }
+}
+
+# tflint-ignore: terraform_unused_declarations
+variable "simulation_spa_client_id" {
+  description = "Entra public SPA application ID with the terrain HTTPS origin as redirect URI; no client secret"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.simulation_spa_client_id == "" || can(regex("^[0-9a-fA-F-]{36}$", var.simulation_spa_client_id))
+    error_message = "The SPA client ID must be an Entra application UUID."
+  }
 }
 
 variable "placeholder_app_image" {
@@ -295,21 +392,27 @@ variable "ai_search_enabled" {
 }
 
 variable "maps_location" {
-  description = "Location of the Azure Maps account used for routing and ETAs (Azure Maps is a geographic service: westeurope keeps data in the EU)"
+  description = "Location of the Azure Maps account used for routing and ETAs (Azure Maps is a geographic service; westeurope no longer accepts new accounts)"
   type        = string
-  default     = "westeurope"
+  default     = "northeurope"
+}
+
+variable "container_apps_location" {
+  description = "Location of the Container Apps environment and jobs; empty means the deployment location (swedencentral was out of capacity on 2026-12-15)"
+  type        = string
+  default     = ""
 }
 
 # --- Coûts ----------------------------------------------------------------------
 
 variable "budget_amount" {
-  description = "Monthly budget of the resource group, in the billing currency"
+  description = "Monthly budget of the resource group, in the billing currency (sized for a 24-hour event: alerts at 50 % actual, 80 % forecasted, 100 % actual)"
   type        = number
-  default     = 300
+  default     = 100
 }
 
 variable "budget_contact_emails" {
-  description = "Recipients of budget alerts; leave empty to skip the budget"
+  description = "Recipients of budget alerts (GitHub secret BUDGET_CONTACT_EMAILS, personal data); leave empty to skip the budget"
   type        = list(string)
   default     = []
 }
@@ -318,4 +421,10 @@ variable "budget_start_date" {
   description = "First day of the first budget month (RFC 3339)"
   type        = string
   default     = "2026-12-01T00:00:00Z"
+}
+
+variable "existing_role_assignment_ids" {
+  description = "Role assignments created outside Terraform, keyed like local.role_assignments, imported instead of recreated"
+  type        = map(string)
+  default     = {}
 }

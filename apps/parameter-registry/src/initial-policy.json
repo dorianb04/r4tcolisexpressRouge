@@ -1,0 +1,23 @@
+{
+  "policy_version": "2026-12-15.v1",
+  "question_version": "decision-questions.v1",
+  "model_version": "microsoft-decision-1.1",
+  "source": "docs/specification.md#parametres-versionnes",
+  "registry": "fabric-apps-rayfin",
+  "thresholds": {
+    "automatic": 0.85,
+    "human_validates": 0.60,
+    "guard_block": 0.30
+  },
+  "tariff_grid": {
+    "status": "unconfigured",
+    "currency": "EUR",
+    "entries": []
+  },
+  "calendar": {
+    "status": "unconfigured",
+    "timezone": "Europe/Paris",
+    "working_weekdays": [],
+    "holidays": []
+  }
+}

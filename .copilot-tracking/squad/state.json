@@ -1,19 +1,17 @@
 {
   "schemaVersion": "1.4",
-  "updated": "2026-12-15T17:53:07Z",
-  "turn": 2,
+  "updated": "2026-12-16T02:05:23Z",
+  "turn": 5,
   "mode": "interactive",
   "activeRoles": [
-    "architect",
-    "security",
-    "cost-manager"
+    "technical-writer"
   ],
   "openEscalations": [],
   "currentRun": {
     "sessionModel": "claude-opus-5.5",
     "modelOverrides": {},
-    "estCostUsd": 12.8684,
-    "estCreditsTotal": 1286.84,
+    "estCostUsd": 52.1764,
+    "estCreditsTotal": 5217.64,
     "costPreflight": {
       "runId": "",
       "roundId": "",

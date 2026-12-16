@@ -14,6 +14,15 @@ resource "azurerm_consumption_budget_resource_group" "this" {
     start_date = var.budget_start_date
   }
 
+  # Un événement de 24 heures : une alerte dès la moitié du budget dépensée.
+  notification {
+    enabled        = true
+    operator       = "GreaterThan"
+    threshold      = 50
+    threshold_type = "Actual"
+    contact_emails = var.budget_contact_emails
+  }
+
   notification {
     enabled        = true
     operator       = "GreaterThan"

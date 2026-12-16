@@ -8,6 +8,21 @@ Microsoft Fabric environment and prepare the challenge data.
 > [matrice impact/effort actualisée](docs/matrice-processus-ia.md).
 > Les spécifications sont des cibles à valider, pas des fonctionnalités livrées.
 
+**Team Rouge:** start with [`docs/exploitation.md`](./docs/exploitation.md). It
+gives the current state of dev, the single list of everything left to do (one
+owner per action), the operating procedures and a map of the team's documentation.
+
+For the team's AI/Search module, agent boundaries and Nora's RACI handoff, see
+[`docs/ia-nora.md`](./docs/ia-nora.md).
+
+## Loading simulation
+
+The responsive transport simulator is documented in
+[`docs/simulateur-chargement.md`](docs/simulateur-chargement.md), including local
+startup, Entra/SQL prerequisites, security controls and explicit simulation limits.
+The proposed business policies are in
+[`docs/regles-transport-saisonnier.md`](docs/regles-transport-saisonnier.md).
+
 ## Step 1: Deploy the environment
 
 - [Option 1: Deploy with Terraform](#option-1-deploy-with-terraform)
@@ -28,7 +43,7 @@ separately.
 
 **Prerequisites:**
 
-- Terraform >= 1.8 and < 2.0.
+- Terraform >= 1.9 and < 2.0.
 - An Azure CLI session signed in to the capacity's tenant, with the required
   [Fabric permissions](https://microsoft.github.io/terraform-provider-fabric/guides/auth_app_reg_user/).
 - A user with **Contributor** role and **User Access Administrator** role on the target subscription.

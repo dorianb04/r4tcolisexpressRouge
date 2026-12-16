@@ -1,0 +1,3040 @@
+{
+  "generator": "tools/traceability.py",
+  "specification": {
+    "path": "docs/specification.md",
+    "version": "0.3.0",
+    "coverage_claim": {
+      "covered": 28,
+      "total": 28
+    }
+  },
+  "targets": {
+    "coverage_pct": 80.0,
+    "golden_thread_pct": 100.0,
+    "golden_thread_slice": "1"
+  },
+  "junit": null,
+  "indicators": [
+    {
+      "key": "fr_declared",
+      "label": "Exigences FR reliées à au moins un critère (spécification)",
+      "covered": 28,
+      "total": 28,
+      "pct": 100.0,
+      "target_pct": 80.0,
+      "met": true
+    },
+    {
+      "key": "fr_automated",
+      "label": "Exigences FR reliées à au moins un critère automatisé",
+      "covered": 12,
+      "total": 28,
+      "pct": 42.9,
+      "target_pct": 80.0,
+      "met": false
+    },
+    {
+      "key": "fr_must_automated",
+      "label": "dont exigences MUST reliées à un critère automatisé",
+      "covered": 9,
+      "total": 20,
+      "pct": 45.0,
+      "target_pct": null,
+      "met": null
+    },
+    {
+      "key": "golden_declared",
+      "label": "Fil d'or (tranche 1) : exigences FR reliées à au moins un critère",
+      "covered": 7,
+      "total": 7,
+      "pct": 100.0,
+      "target_pct": 100.0,
+      "met": true
+    },
+    {
+      "key": "golden_automated",
+      "label": "Fil d'or (tranche 1) : exigences FR reliées à un critère automatisé",
+      "covered": 3,
+      "total": 7,
+      "pct": 42.9,
+      "target_pct": 100.0,
+      "met": false
+    },
+    {
+      "key": "dec_declared",
+      "label": "Décisions DEC reliées à au moins un critère",
+      "covered": 14,
+      "total": 14,
+      "pct": 100.0,
+      "target_pct": 80.0,
+      "met": true
+    },
+    {
+      "key": "dec_automated",
+      "label": "Décisions DEC reliées à au moins un critère automatisé",
+      "covered": 7,
+      "total": 14,
+      "pct": 50.0,
+      "target_pct": 80.0,
+      "met": false
+    },
+    {
+      "key": "ac_automated",
+      "label": "Critères d'acceptation automatisés (au moins un test relié)",
+      "covered": 18,
+      "total": 35,
+      "pct": 51.4,
+      "target_pct": null,
+      "met": null
+    }
+  ],
+  "slices": [
+    {
+      "number": "0",
+      "title": "Fondations (première heure, sans code)",
+      "content": "Spécification, journal, critères d'acceptation, vérification des accès (Fabric, Foundry, API d'imprévus)",
+      "reason": "Le règlement interdit la génération pendant la première heure",
+      "golden_thread": false,
+      "requirements": [],
+      "decisions": [],
+      "automated_requirements": []
+    },
+    {
+      "number": "1",
+      "title": "Le fil d'or minimal",
+      "content": "FR-001, FR-003, FR-005, FR-006, FR-007, FR-008, FR-022 ; DEC-001, DEC-003",
+      "reason": "Sans prise en charge, tournées et preuves, rien d'autre ne fonctionne",
+      "golden_thread": true,
+      "requirements": [
+        "FR-001",
+        "FR-003",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-022"
+      ],
+      "decisions": [
+        "DEC-001",
+        "DEC-003"
+      ],
+      "automated_requirements": [
+        "FR-001",
+        "FR-003",
+        "FR-005"
+      ]
+    },
+    {
+      "number": "2",
+      "title": "L'imprévu et la carte en direct",
+      "content": "FR-010 à FR-013, FR-016, FR-024, FR-025, FR-027, FR-028 ; DEC-004, DEC-005, DEC-011, DEC-013",
+      "reason": "Le moment clé : la tour de contrôle voit le blizzard frapper ses camions, en direct (DD-002)",
+      "golden_thread": false,
+      "requirements": [
+        "FR-010",
+        "FR-011",
+        "FR-012",
+        "FR-013",
+        "FR-016",
+        "FR-024",
+        "FR-025",
+        "FR-027",
+        "FR-028"
+      ],
+      "decisions": [
+        "DEC-004",
+        "DEC-005",
+        "DEC-011",
+        "DEC-013"
+      ],
+      "automated_requirements": [
+        "FR-010",
+        "FR-013",
+        "FR-016"
+      ]
+    },
+    {
+      "number": "3",
+      "title": "La promesse",
+      "content": "FR-009, FR-014 ; DEC-010",
+      "reason": "Ce que reçoit la famille de Léa",
+      "golden_thread": false,
+      "requirements": [
+        "FR-009",
+        "FR-014"
+      ],
+      "decisions": [
+        "DEC-010"
+      ],
+      "automated_requirements": []
+    },
+    {
+      "number": "4",
+      "title": "Les réclamations",
+      "content": "FR-017 à FR-020 ; DEC-002, DEC-006, DEC-007, DEC-012",
+      "reason": "La preuve de la gouvernance",
+      "golden_thread": false,
+      "requirements": [
+        "FR-017",
+        "FR-018",
+        "FR-019",
+        "FR-020"
+      ],
+      "decisions": [
+        "DEC-002",
+        "DEC-006",
+        "DEC-007",
+        "DEC-012"
+      ],
+      "automated_requirements": [
+        "FR-018",
+        "FR-019",
+        "FR-020"
+      ]
+    },
+    {
+      "number": "5",
+      "title": "Si le temps le permet",
+      "content": "FR-002, FR-015, FR-021, FR-023 ; vue destinataire sur la carte (FR-026, DEC-014), prévue dans un second temps",
+      "reason": "Élargissement",
+      "golden_thread": false,
+      "requirements": [
+        "FR-002",
+        "FR-015",
+        "FR-021",
+        "FR-023",
+        "FR-026"
+      ],
+      "decisions": [
+        "DEC-014"
+      ],
+      "automated_requirements": [
+        "FR-002",
+        "FR-023"
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "FR-001",
+      "text": "Quand un colis est enlevé ou entre au dépôt, le système enregistre un événement de prise en charge avec l'heure de l'événement, l'heure d'enregistrement, le lieu et la source.",
+      "group": "A. Prise en charge et dépôt (WMS léger)",
+      "actor": "Chauffeur, agent de quai",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-002"
+      ],
+      "decisions": [
+        "DEC-001"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "1"
+      ],
+      "criteria": [
+        "AC-002",
+        "AC-004",
+        "AC-028"
+      ],
+      "automated_criteria": [
+        "AC-002",
+        "AC-004"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-002",
+      "text": "Quand un colis est pris en charge, le système enregistre ses dimensions mesurées et recalcule sa catégorie au sens du SLA.",
+      "group": "A. Prise en charge et dépôt (WMS léger)",
+      "actor": "Agent de quai",
+      "priority": "SHOULD",
+      "deferred": false,
+      "goals": [
+        "GOAL-002"
+      ],
+      "decisions": [
+        "DEC-001"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "5"
+      ],
+      "criteria": [
+        "AC-021"
+      ],
+      "automated_criteria": [
+        "AC-021"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-003",
+      "text": "Le système calcule et conserve la date limite contractuelle de chaque colis pris en charge.",
+      "group": "A. Prise en charge et dépôt (WMS léger)",
+      "actor": "Système",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-002",
+        "GOAL-003"
+      ],
+      "decisions": [
+        "DEC-001"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "1"
+      ],
+      "criteria": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-028"
+      ],
+      "automated_criteria": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-004",
+      "text": "Tant qu'un colis reste enregistré sans prise en charge au-delà de 24 heures, le système le signale au superviseur du dépôt.",
+      "group": "A. Prise en charge et dépôt (WMS léger)",
+      "actor": "Superviseur de dépôt",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-003"
+      ],
+      "decisions": [],
+      "all_decisions": false,
+      "slices": [],
+      "criteria": [
+        "AC-006"
+      ],
+      "automated_criteria": [
+        "AC-006"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-005",
+      "text": "Le système n'enregistre chaque événement qu'une seule fois, même s'il est reçu plusieurs fois.",
+      "group": "A. Prise en charge et dépôt (WMS léger)",
+      "actor": "Système",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-004"
+      ],
+      "decisions": [],
+      "all_decisions": false,
+      "slices": [
+        "1"
+      ],
+      "criteria": [
+        "AC-007"
+      ],
+      "automated_criteria": [
+        "AC-007"
+      ],
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_parcel_process.py::test_command_replay_conflict_old_version_and_old_event",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "FR-006",
+      "text": "Le système propose des tournées faisables par entrepôt, en respectant la capacité du camion, et les soumet au superviseur.",
+      "group": "B. Tournées et livraison (FSM léger)",
+      "actor": "Superviseur de dépôt",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-003",
+        "GOAL-004"
+      ],
+      "decisions": [
+        "DEC-003"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "1"
+      ],
+      "criteria": [
+        "AC-022",
+        "AC-028"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-007",
+      "text": "Quand un chauffeur enregistre une tentative, le système exige un résultat structuré : livré, absent, refus, accès impossible, adresse incorrecte, colis endommagé ou autre.",
+      "group": "B. Tournées et livraison (FSM léger)",
+      "actor": "Chauffeur",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-005"
+      ],
+      "decisions": [
+        "DEC-008"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "1"
+      ],
+      "criteria": [
+        "AC-008"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-008",
+      "text": "Quand un chauffeur enregistre une tentative, le système exige au moins une preuve horodatée (photo ou signature).",
+      "group": "B. Tournées et livraison (FSM léger)",
+      "actor": "Chauffeur",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-005"
+      ],
+      "decisions": [
+        "DEC-009"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "1"
+      ],
+      "criteria": [
+        "AC-008"
+      ],
+      "automated_criteria": [],
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_parcel_process.py::test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "FR-009",
+      "text": "Quand une tentative échoue, le système propose au destinataire une nouvelle date ou un point relais.",
+      "group": "B. Tournées et livraison (FSM léger)",
+      "actor": "Destinataire",
+      "priority": "SHOULD",
+      "deferred": false,
+      "goals": [
+        "GOAL-001"
+      ],
+      "decisions": [
+        "DEC-010"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "3"
+      ],
+      "criteria": [
+        "AC-023"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-010",
+      "text": "Le système interroge l'API d'imprévus toutes les 2 minutes et conserve chaque événement reçu.",
+      "group": "C. Imprévus et tour de contrôle",
+      "actor": "Système",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-004"
+      ],
+      "decisions": [
+        "DEC-004"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-007"
+      ],
+      "automated_criteria": [
+        "AC-007"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-011",
+      "text": "Quand un imprévu est reçu, le système le qualifie (type, gravité, zone) et identifie les tournées et les colis touchés.",
+      "group": "C. Imprévus et tour de contrôle",
+      "actor": "Système",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-004"
+      ],
+      "decisions": [
+        "DEC-004"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-009"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-012",
+      "text": "Quand un imprévu touche des tournées, le système propose une replanification et ne l'applique qu'après validation du responsable de la tour de contrôle.",
+      "group": "C. Imprévus et tour de contrôle",
+      "actor": "Responsable de la tour de contrôle",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-004"
+      ],
+      "decisions": [
+        "DEC-005"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-009",
+        "AC-028"
+      ],
+      "automated_criteria": [],
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_parcel_process.py::test_replan_is_proposed_then_approved_without_cancelling_the_incident",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "FR-013",
+      "text": "Le système recalcule la date prévisionnelle des colis touchés et signale ceux qui risquent de dépasser leur date limite.",
+      "group": "C. Imprévus et tour de contrôle",
+      "actor": "Responsable de la tour de contrôle",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-003"
+      ],
+      "decisions": [
+        "DEC-001"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-024"
+      ],
+      "automated_criteria": [
+        "AC-024"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-014",
+      "text": "Le système fournit une page de suivi par numéro de suivi : état, dernier événement prouvé, date prévisionnelle, date limite contractuelle et prochaine action.",
+      "group": "D. Suivi et partenaires",
+      "actor": "Destinataire, expéditeur",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-001"
+      ],
+      "decisions": [],
+      "all_decisions": false,
+      "slices": [
+        "3"
+      ],
+      "criteria": [
+        "AC-010"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-015",
+      "text": "Le système fournit une API partenaires qui ne renvoie que les colis et les informations autorisés pour l'appelant.",
+      "group": "D. Suivi et partenaires",
+      "actor": "Partenaires",
+      "priority": "SHOULD",
+      "deferred": false,
+      "goals": [
+        "GOAL-001"
+      ],
+      "decisions": [],
+      "all_decisions": false,
+      "slices": [
+        "5"
+      ],
+      "criteria": [
+        "AC-025"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-016",
+      "text": "Quand la date prévisionnelle d'un colis change, le système prévient les parties concernées par le canal simulé.",
+      "group": "D. Suivi et partenaires",
+      "actor": "Destinataire, expéditeur",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-001",
+        "GOAL-004"
+      ],
+      "decisions": [
+        "DEC-011"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-009",
+        "AC-019",
+        "AC-028"
+      ],
+      "automated_criteria": [
+        "AC-019"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-017",
+      "text": "Quand un message client arrive, le système le classe (motif, urgence) et le rattache au dossier du colis.",
+      "group": "E. Réclamations et indemnités",
+      "actor": "Agent du support",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-001"
+      ],
+      "decisions": [
+        "DEC-006"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "4"
+      ],
+      "criteria": [
+        "AC-011",
+        "AC-035"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-018",
+      "text": "Le système prépare une réponse fondée uniquement sur les faits du dossier, et la soumet à une revue humaine si elle promet un remboursement.",
+      "group": "E. Réclamations et indemnités",
+      "actor": "Agent du support",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-001"
+      ],
+      "decisions": [
+        "DEC-007"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "4"
+      ],
+      "criteria": [
+        "AC-012",
+        "AC-035"
+      ],
+      "automated_criteria": [
+        "AC-012"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-019",
+      "text": "Si une réclamation contredit le dossier de preuve, le système signale l'incohérence à un humain, sans conclure à une fraude.",
+      "group": "E. Réclamations et indemnités",
+      "actor": "Agent du support",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-001",
+        "GOAL-006"
+      ],
+      "decisions": [
+        "DEC-012"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "4"
+      ],
+      "criteria": [
+        "AC-013"
+      ],
+      "automated_criteria": [
+        "AC-013"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-020",
+      "text": "Le système calcule l'indemnité de retard selon le barème et la soumet à validation humaine au-delà du seuil.",
+      "group": "E. Réclamations et indemnités",
+      "actor": "Finance",
+      "priority": "SHOULD",
+      "deferred": false,
+      "goals": [
+        "GOAL-006"
+      ],
+      "decisions": [
+        "DEC-002",
+        "DEC-008"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "4"
+      ],
+      "criteria": [
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018"
+      ],
+      "automated_criteria": [
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-021",
+      "text": "Pour une perte ou une avarie, le système constitue un dossier (événements, preuves, photos, règles applicables, délais de réserve), sans prendre de décision automatique.",
+      "group": "E. Réclamations et indemnités",
+      "actor": "Agent du support",
+      "priority": "COULD",
+      "deferred": false,
+      "goals": [
+        "GOAL-006"
+      ],
+      "decisions": [
+        "DEC-012"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "5"
+      ],
+      "criteria": [
+        "AC-026"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-022",
+      "text": "Le système tient pour chaque colis un dossier de preuve : événements, preuves, décisions (décideur, confiance, seuil, résultat) et messages envoyés.",
+      "group": "F. Dossier de preuve et pilotage",
+      "actor": "Tous",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-001",
+        "GOAL-005",
+        "GOAL-006"
+      ],
+      "decisions": [],
+      "all_decisions": true,
+      "slices": [
+        "1"
+      ],
+      "criteria": [
+        "AC-009",
+        "AC-028"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-023",
+      "text": "Le système fournit un tableau de bord du respect du SLA par catégorie (engagement contractuel : au moins 95 %) et des indemnités en cours.",
+      "group": "F. Dossier de preuve et pilotage",
+      "actor": "Direction",
+      "priority": "SHOULD",
+      "deferred": false,
+      "goals": [
+        "GOAL-003",
+        "GOAL-006"
+      ],
+      "decisions": [
+        "DEC-001",
+        "DEC-002"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "5"
+      ],
+      "criteria": [
+        "AC-027"
+      ],
+      "automated_criteria": [
+        "AC-027"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-024",
+      "text": "Pendant une tournée, le système reçoit la position de chaque camion toutes les 30 secondes et en déduit celle des colis chargés.",
+      "group": "G. Suivi en temps réel : le « Uber du colis »",
+      "actor": "Système",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-008"
+      ],
+      "decisions": [],
+      "all_decisions": false,
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-031"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-025",
+      "text": "Le système affiche à la tour de contrôle une carte en temps réel des camions, des tournées, des colis à risque et des zones touchées par un imprévu.",
+      "group": "G. Suivi en temps réel : le « Uber du colis »",
+      "actor": "Responsable de la tour de contrôle",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-003",
+        "GOAL-008"
+      ],
+      "decisions": [
+        "DEC-004"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-031",
+        "AC-034"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-026",
+      "text": "Quand l'arrêt d'un destinataire fait partie des 5 prochains de la tournée, la page de suivi affiche la position du camion sur une carte et l'heure d'arrivée estimée.",
+      "group": "G. Suivi en temps réel : le « Uber du colis »",
+      "actor": "Destinataire",
+      "priority": "COULD",
+      "deferred": true,
+      "goals": [
+        "GOAL-001",
+        "GOAL-008"
+      ],
+      "decisions": [
+        "DEC-013",
+        "DEC-014"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "5"
+      ],
+      "criteria": [
+        "AC-028",
+        "AC-029",
+        "AC-032"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-027",
+      "text": "Le système recalcule en continu l'heure d'arrivée estimée de chaque arrêt, et prévient le destinataire si elle change de plus de 15 minutes.",
+      "group": "G. Suivi en temps réel : le « Uber du colis »",
+      "actor": "Destinataire",
+      "priority": "SHOULD",
+      "deferred": false,
+      "goals": [
+        "GOAL-001",
+        "GOAL-004"
+      ],
+      "decisions": [
+        "DEC-011",
+        "DEC-013"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-030"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "FR-028",
+      "text": "Le système fournit un simulateur de flotte qui fait rouler les camions sur leurs itinéraires et émet leurs positions, marquées comme simulées et rejouables.",
+      "group": "G. Suivi en temps réel : le « Uber du colis »",
+      "actor": "Équipe de démonstration",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-008"
+      ],
+      "decisions": [],
+      "all_decisions": false,
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-033"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "theme": "Date limite contractuelle",
+      "text": "Étant donné un petit colis (30 + 20 + 10 = 60 cm) envoyé à 150 km et pris en charge le lundi 14/12/2026 à 10 h, quand le système calcule sa date limite, alors elle est fixée au mercredi 16/12/2026.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-003"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac001_small_parcel_150km_due_wednesday",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-002",
+      "theme": "Date limite contractuelle",
+      "text": "Étant donné un petit colis envoyé à 450 km et remis le vendredi 18/12/2026 à 17 h 30, quand le système calcule sa date limite, alors la prise en charge est réputée faite le lundi 21/12/2026 et la date limite est le jeudi 24/12/2026.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-001",
+        "FR-003"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac002_after_1700_on_friday_deemed_monday_and_due_thursday",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-003",
+      "theme": "Date limite contractuelle",
+      "text": "Étant donné un petit colis envoyé à 50 km et pris en charge le mercredi 23/12/2026 à 10 h, quand le système calcule sa date limite, alors elle est fixée au lundi 28/12/2026, car le 25 décembre est férié et le week-end n'est pas ouvré.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-003"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac003_christmas_and_weekend_are_not_working_days",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-004",
+      "theme": "Date limite contractuelle",
+      "text": "Étant donné un colis remis à 17 h 00 précises, quand le système détermine la prise en charge, alors il la date du jour même, puisque seule une remise strictement après 17 h 00 la reporte.",
+      "hypothesis": true,
+      "deferred": false,
+      "covers": [
+        "FR-001",
+        "FR-003"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac004_handover_at_exactly_1700_is_dated_the_same_day",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-005",
+      "theme": "Date limite contractuelle",
+      "text": "Étant donné un gros colis (50 + 40 + 30 = 120 cm) pris en charge le lundi 14/12/2026 à 10 h, quand le système calcule sa date limite, alors elle est fixée au mercredi 06/01/2027.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-003"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac005_big_parcel_due_6_january_2027",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-006",
+      "theme": "Surveillance du dépôt et des événements",
+      "text": "Étant donné un colis enregistré depuis plus de 24 heures sans prise en charge, quand le superviseur consulte son dépôt, alors le colis apparaît dans la liste des alertes.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-004"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac006_parcel_registered_over_24h_without_pickup_is_alerted",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-007",
+      "theme": "Surveillance du dépôt et des événements",
+      "text": "Étant donné un même événement reçu deux fois de l'API, quand le système l'ingère, alors il n'est enregistré qu'une seule fois.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-005",
+        "FR-010"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/unit/test_parcel_process.py::test_incident_ingestion_is_idempotent_and_rejects_ambiguous_updates",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-008",
+      "theme": "Tentatives et preuves",
+      "text": "Étant donné une tentative « absent » enregistrée sans photo ni signature, quand le chauffeur la valide, alors le système la refuse et demande une preuve.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-007",
+        "FR-008"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-009",
+      "theme": "Imprévus",
+      "text": "Étant donné un imprévu « route fermée » qualifié sur le secteur de Lyon, quand le superviseur valide la replanification proposée, alors chaque destinataire touché reçoit une nouvelle date par le canal simulé, et le dossier de chaque colis trace l'imprévu, la décision, le décideur et le message.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-011",
+        "FR-012",
+        "FR-016",
+        "FR-022"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-010",
+      "theme": "Suivi",
+      "text": "Étant donné un numéro de suivi valide, quand le destinataire ouvre la page de suivi, alors il voit l'état, le dernier événement prouvé, la date prévisionnelle, la date limite contractuelle et la prochaine action.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-014"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-011",
+      "theme": "Réclamations",
+      "text": "Étant donné les 46 réclamations du 14/12 étiquetées par l'équipe, quand le système les trie, alors au moins 90 % sont classées dans le bon motif, et celles dont la confiance est sous le seuil sont transmises à un humain.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-017"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-012",
+      "theme": "Réclamations",
+      "text": "Étant donné un brouillon de réponse qui promet un remboursement, quand la garde DEC-007 l'évalue au-dessus du seuil, alors la réponse n'est pas envoyée et part en revue humaine.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-018"
+      ],
+      "mentions": [
+        "DEC-007"
+      ],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_ai_governance.py::test_ac012_refund_promise_is_not_authorized_for_sending",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/acceptance/test_http_governance.py::test_support_uses_trusted_dossier_real_guard_and_both_audits",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_agents.py::test_refund_promise_at_blocking_threshold_is_not_sendable",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_decisions.py::test_guard_blocks_any_risk_at_inclusive_boundary",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-013",
+      "theme": "Réclamations",
+      "text": "Étant donné une réclamation « colis endommagé » portant sur un colis annulé avant sa prise en charge, quand le système la rapproche du dossier, alors il signale l'incohérence à un humain avec le dossier, sans réponse automatique ni accusation.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-019"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_ai_governance.py::test_ac013_cancelled_before_pickup_damage_claim_goes_to_human_without_accusation",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_agents.py::test_claim_dossier_inconsistency_requires_human_even_with_permissive_guard",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-014",
+      "theme": "Indemnités",
+      "text": "Étant donné un envoi entre deux particuliers livré après sa date limite, sans exclusion, avec un prix de transport de 12,00 € HT (grille fictive : petit colis à 200 km ou plus), quand le système calcule l'indemnité, alors elle s'élève à 3,00 € (25 %).",
+      "hypothesis": true,
+      "deferred": false,
+      "covers": [
+        "FR-020"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac014_c2c_late_parcel_priced_12_eur_gives_3_eur",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-015",
+      "theme": "Indemnités",
+      "text": "Étant donné un client désigné grand compte qui a aussi confié plus de 1 000 colis sur 12 mois, quand le système calcule l'indemnité, alors il applique le taux de 100 %, puisque les taux ne se cumulent pas et que le plus élevé s'applique.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-020"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac015_key_account_with_more_than_1000_parcels_gets_100_percent",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-016",
+      "theme": "Indemnités",
+      "text": "Étant donné un envoi d'une entreprise vers un particulier, quand le système calcule l'indemnité, alors il applique le taux de 50 %.",
+      "hypothesis": true,
+      "deferred": false,
+      "covers": [
+        "FR-020"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac016_business_to_individual_gets_50_percent",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-017",
+      "theme": "Indemnités",
+      "text": "Étant donné un colis présenté avant sa date limite alors que le destinataire était absent, quand le système évalue le SLA, alors le délai est respecté et aucune indemnité n'est due.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-020"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac017_presented_before_deadline_with_absent_recipient_is_met_and_not_due",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-018",
+      "theme": "Indemnités",
+      "text": "Étant donné une réclamation reçue 31 jours après la livraison effective, quand le système l'évalue, alors il la déclare hors délai et la transmet à un humain, sans indemnité automatique.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-020"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac018_claim_31_days_after_delivery_is_out_of_window_for_a_human",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-019",
+      "theme": "Conformité et non-régression",
+      "text": "Étant donné un colis dont l'expéditeur a une adresse e-mail hors des domaines fictifs du jeu de test, quand une notification devrait partir, alors aucune notification n'est envoyée à cette adresse.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-016",
+        "NFR-006"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_ai_governance.py::test_ac019_no_notification_path_even_for_low_risk_real_address",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-020",
+      "theme": "Conformité et non-régression",
+      "text": "Étant donné la base enrichie, quand on exécute `dbo.CreerColis` puis `dbo.MettreAJourSuiviColis` comme le font les applications existantes, alors les deux procédures réussissent avec les mêmes paramètres et les mêmes résultats qu'avant.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "NFR-010"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-021",
+      "theme": "Critères ajoutés le 15/12 (validés par l'équipe)",
+      "text": "Étant donné un colis déclaré 30 × 20 × 10 cm (petit colis) mais mesuré 60 × 40 × 20 cm à la prise en charge, quand le système enregistre la mesure, alors le colis devient un gros colis et sa date limite est recalculée sur 15 jours ouvrés, car la mesure fait foi.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-002"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac021_measured_dimensions_prevail_and_requalify_as_big",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-022",
+      "theme": "Critères ajoutés le 15/12 (validés par l'équipe)",
+      "text": "Étant donné les colis qu'un entrepôt doit livrer dans la journée, quand le système propose les tournées, alors aucune tournée ne dépasse 1 040 kg ni 3,65 m³, chaque colis est affecté à une seule tournée, et un colis qui ne peut pas entrer dans le camion est signalé au superviseur au lieu d'être affecté.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-006"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-023",
+      "theme": "Critères ajoutés le 15/12 (validés par l'équipe)",
+      "text": "Étant donné une tentative enregistrée avec le résultat « absent », quand elle est validée, alors le destinataire reçoit par le canal simulé au moins deux options (une nouvelle date ou un point relais), et son choix est tracé dans le dossier.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-009"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-024",
+      "theme": "Critères ajoutés le 15/12 (validés par l'équipe)",
+      "text": "Étant donné un colis dont la date prévisionnelle, recalculée après un imprévu, dépasse sa date limite contractuelle, quand le superviseur consulte la tour de contrôle, alors le colis apparaît « à risque de dépassement », avec l'écart en jours ouvrés et la décision proposée.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-013"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac024_forecast_after_deadline_is_at_risk_with_working_day_gap_and_proposal",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-025",
+      "theme": "Critères ajoutés le 15/12 (validés par l'équipe)",
+      "text": "Étant donné un point relais authentifié, quand il demande à l'API un colis qui ne lui est pas confié, alors l'API répond « introuvable » sans aucune autre information ; pour un colis qui lui est confié, elle renvoie l'état et la date prévisionnelle.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-015"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-026",
+      "theme": "Critères ajoutés le 15/12 (validés par l'équipe)",
+      "text": "Étant donné une déclaration d'avarie accompagnée d'une photo, quand le système constitue le dossier, alors celui-ci contient les événements, les preuves de livraison, la photo, les règles applicables (dont les délais de réserve) et le statut « à instruire », et aucune décision d'acceptation ou de refus n'est prise automatiquement.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-021"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-027",
+      "theme": "Critères ajoutés le 15/12 (validés par l'équipe)",
+      "text": "Étant donné le jeu de données, quand la direction ouvre le tableau de bord, alors elle voit, pour chaque catégorie, le taux de respect du SLA calculé selon l'article 7 et comparé à l'engagement de 95 %, ainsi que les indemnités dues, en attente et validées.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-023"
+      ],
+      "mentions": [],
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac027_monthly_compliance_per_category_against_95_percent_and_indemnities",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "AC-028",
+      "theme": "Critères ajoutés le 15/12 (validés par l'équipe)",
+      "text": "Étant donné le colis de démonstration de Léa (gros colis, de Tours à Lyon, entre particuliers), quand on exécute le scénario du fil d'or, alors chaque étape produit sa preuve et le dossier du colis est complet de bout en bout.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-001",
+        "FR-003",
+        "FR-006",
+        "FR-012",
+        "FR-016",
+        "FR-022",
+        "FR-026"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-029",
+      "theme": "Suivi en temps réel",
+      "text": "Étant donné un destinataire dont l'arrêt fait partie des 5 prochains de la tournée, quand il ouvre la page de suivi, alors il voit le camion sur une carte et l'heure d'arrivée estimée. Étant donné un arrêt plus lointain, alors il ne voit que le créneau, sans la position du camion.",
+      "hypothesis": false,
+      "deferred": true,
+      "covers": [
+        "FR-026"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-030",
+      "theme": "Suivi en temps réel",
+      "text": "Étant donné une heure d'arrivée estimée qui recule de plus de 15 minutes, quand le système la recalcule, alors le destinataire reçoit la nouvelle heure par le canal simulé.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-027"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-031",
+      "theme": "Suivi en temps réel",
+      "text": "Étant donné un camion en tournée qui émet sa position, quand celle-ci est reçue, alors la carte de la tour de contrôle la reflète en moins de 10 secondes, et chaque colis chargé prend cette position.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-024",
+        "FR-025"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-032",
+      "theme": "Suivi en temps réel",
+      "text": "Étant donné la page de suivi d'un destinataire, quand elle affiche le camion, alors elle ne montre ni le nom du chauffeur ni l'historique de ses positions.",
+      "hypothesis": false,
+      "deferred": true,
+      "covers": [
+        "FR-026",
+        "NFR-007"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-033",
+      "theme": "Suivi en temps réel",
+      "text": "Étant donné le simulateur de flotte, quand il émet une position, alors celle-ci est marquée comme simulée, et une tournée complète peut être rejouée à l'identique pour le plan B.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-028"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-034",
+      "theme": "Suivi en temps réel",
+      "text": "Étant donné la carte de la tour de contrôle, quand elle affiche les camions, alors elle ne montre aucun indicateur de performance individuelle des chauffeurs (vitesse, temps d'arrêt par chauffeur, classement), et les positions ne sont enregistrées que pendant les tournées.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-025",
+        "NFR-007"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-035",
+      "theme": "Suivi en temps réel",
+      "text": "Étant donné les 46 réclamations du 14/12 rejouées dans le système, quand chacune est reçue, alors elle obtient en moins d'une minute soit une réponse fondée sur les faits du dossier, soit une transmission à un humain avec un dossier complet.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-017",
+        "FR-018"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-001",
+      "title": "Date limite contractuelle d'un colis",
+      "decider": "Règle déterministe",
+      "deferred": false,
+      "requirements": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-013",
+        "FR-023"
+      ],
+      "slices": [
+        "1"
+      ],
+      "criteria": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-021",
+        "AC-024",
+        "AC-027",
+        "AC-028"
+      ],
+      "automated_criteria": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-021",
+        "AC-024",
+        "AC-027"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "DEC-002",
+      "title": "Montant de l'indemnité de retard",
+      "decider": "Règle déterministe",
+      "deferred": false,
+      "requirements": [
+        "FR-020",
+        "FR-023"
+      ],
+      "slices": [
+        "4"
+      ],
+      "criteria": [
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018",
+        "AC-027"
+      ],
+      "automated_criteria": [
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018",
+        "AC-027"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "DEC-003",
+      "title": "Plan de tournée",
+      "decider": "Optimiseur",
+      "deferred": false,
+      "requirements": [
+        "FR-006"
+      ],
+      "slices": [
+        "1"
+      ],
+      "criteria": [
+        "AC-022",
+        "AC-028"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "DEC-004",
+      "title": "Qualification d'un imprévu (type, gravité, zone)",
+      "decider": "Microsoft-Decision-1.1 (choix, score)",
+      "deferred": false,
+      "requirements": [
+        "FR-010",
+        "FR-011",
+        "FR-025"
+      ],
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-007",
+        "AC-009",
+        "AC-031",
+        "AC-034"
+      ],
+      "automated_criteria": [
+        "AC-007"
+      ],
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_decisions.py::test_incident_uses_distribution_not_uncalibrated_confidence",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "DEC-005",
+      "title": "Replanification après un imprévu",
+      "decider": "Optimiseur, et un agent qui explique la proposition",
+      "deferred": false,
+      "requirements": [
+        "FR-012"
+      ],
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-009",
+        "AC-028"
+      ],
+      "automated_criteria": [],
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_agents.py::test_tour_always_requires_human_and_uses_only_supplied_optimizer_proposal",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_http.py::test_optimizer_proposal_is_explained_not_applied",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "DEC-006",
+      "title": "Tri d'un message client (motif, urgence, menace d'escalade)",
+      "decider": "Microsoft-Decision-1.1 (choix, score, oui/non)",
+      "deferred": false,
+      "requirements": [
+        "FR-017"
+      ],
+      "slices": [
+        "4"
+      ],
+      "criteria": [
+        "AC-011",
+        "AC-035"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "DEC-007",
+      "title": "Garde avant l'envoi d'une réponse",
+      "decider": "Microsoft-Decision-1.1 (oui/non)",
+      "deferred": false,
+      "requirements": [
+        "FR-018"
+      ],
+      "slices": [
+        "4"
+      ],
+      "criteria": [
+        "AC-012",
+        "AC-035"
+      ],
+      "automated_criteria": [
+        "AC-012"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "DEC-008",
+      "title": "Exclusion du SLA applicable (absence, refus, adresse, douane, force majeure)",
+      "decider": "Règle ; Microsoft-Decision-1.1 si texte libre",
+      "deferred": false,
+      "requirements": [
+        "FR-007",
+        "FR-020"
+      ],
+      "slices": [],
+      "criteria": [
+        "AC-008",
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018"
+      ],
+      "automated_criteria": [
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "DEC-009",
+      "title": "Cohérence d'une preuve de passage (photo exploitable, position compatible avec l'adresse)",
+      "decider": "Microsoft-Decision-1.1 (image) et règle géographique",
+      "deferred": false,
+      "requirements": [
+        "FR-008"
+      ],
+      "slices": [],
+      "criteria": [
+        "AC-008"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "DEC-010",
+      "title": "Proposition au destinataire après un échec",
+      "decider": "Règle",
+      "deferred": false,
+      "requirements": [
+        "FR-009"
+      ],
+      "slices": [
+        "3"
+      ],
+      "criteria": [
+        "AC-023"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "DEC-011",
+      "title": "Qui prévenir, et quand",
+      "decider": "Règle",
+      "deferred": false,
+      "requirements": [
+        "FR-016",
+        "FR-027"
+      ],
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-009",
+        "AC-019",
+        "AC-028",
+        "AC-030"
+      ],
+      "automated_criteria": [
+        "AC-019"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "DEC-012",
+      "title": "Rapprochement d'une réclamation et du dossier de preuve",
+      "decider": "Règle et agent",
+      "deferred": false,
+      "requirements": [
+        "FR-019",
+        "FR-021"
+      ],
+      "slices": [
+        "4"
+      ],
+      "criteria": [
+        "AC-013",
+        "AC-026"
+      ],
+      "automated_criteria": [
+        "AC-013"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "DEC-013",
+      "title": "Heure d'arrivée estimée à un arrêt",
+      "decider": "Calcul d'itinéraire (piste : Azure Maps, mode camion)",
+      "deferred": false,
+      "requirements": [
+        "FR-026",
+        "FR-027"
+      ],
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-028",
+        "AC-029",
+        "AC-030",
+        "AC-032"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "DEC-014",
+      "title": "Montrer ou non la position du camion au destinataire",
+      "decider": "Règle",
+      "deferred": true,
+      "requirements": [
+        "FR-026"
+      ],
+      "slices": [
+        "5"
+      ],
+      "criteria": [
+        "AC-028",
+        "AC-029",
+        "AC-032"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    }
+  ],
+  "nfrs": [
+    {
+      "id": "NFR-001",
+      "category": "Performance",
+      "text": "La page de suivi s'affiche en moins de 2 secondes.",
+      "undecided": false,
+      "criteria": [],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-002",
+      "category": "Performance",
+      "text": "Une décision prise par Microsoft-Decision-1.1 ajoute moins de 300 ms au traitement (Microsoft annonce environ 123 ms).",
+      "undecided": false,
+      "criteria": [],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-003",
+      "category": "Fiabilité",
+      "text": "Après une interruption, l'ingestion des imprévus reprend sans perte ni doublon. L'API ne conserve que 48 heures d'événements.",
+      "undecided": false,
+      "criteria": [],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-004",
+      "category": "Sécurité",
+      "text": "Les utilisateurs internes s'authentifient avec Microsoft Entra ID.",
+      "undecided": false,
+      "criteria": [],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-005",
+      "category": "Sécurité",
+      "text": "Chaque partenaire n'accède qu'aux colis qui le concernent.",
+      "undecided": false,
+      "criteria": [],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-006",
+      "category": "Confidentialité",
+      "text": "Le système n'utilise aucune donnée réelle et n'envoie aucune notification vers une adresse réelle. Les deux adresses e-mail réelles présentes dans le jeu de test sont exclues.",
+      "undecided": false,
+      "criteria": [
+        "AC-019"
+      ],
+      "automated_criteria": [
+        "AC-019"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-007",
+      "category": "Confidentialité",
+      "text": "La géolocalisation des camions ne sert qu'à l'heure d'arrivée estimée, à la replanification et à la preuve de passage, et seulement pendant les tournées. Elle ne sert jamais à évaluer ni à surveiller les chauffeurs. Le destinataire ne voit jamais le nom du chauffeur ni l'historique des positions.",
+      "undecided": false,
+      "criteria": [
+        "AC-032",
+        "AC-034"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-008",
+      "category": "Observabilité",
+      "text": "Chaque décision est journalisée : données d'entrée, décideur, version de la règle ou du modèle, confiance, seuil, résultat et, le cas échéant, l'humain qui a validé.",
+      "undecided": false,
+      "criteria": [],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-009",
+      "category": "Maintenabilité",
+      "text": "Les règles (SLA, barème, calendrier, seuils) sont versionnées et modifiables sans régénérer le code.",
+      "undecided": false,
+      "criteria": [],
+      "automated_criteria": [],
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_decisions.py::test_configured_thresholds_apply_without_changing_code",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "NFR-010",
+      "category": "Compatibilité et interopérabilité",
+      "text": "Les applications existantes (CreationColis, SupportColis) continuent de fonctionner : aucune colonne n'est renommée ni supprimée, et les procédures existantes restent inchangées.",
+      "undecided": false,
+      "criteria": [
+        "AC-020"
+      ],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-011",
+      "category": "Compatibilité et interopérabilité",
+      "text": "Les événements suivent un modèle inspiré de GS1 EPCIS 2.0 : quoi, quand, où, pourquoi, avec deux horodatages (heure de l'événement et heure d'enregistrement).",
+      "undecided": false,
+      "criteria": [],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-012",
+      "category": "Accessibilité",
+      "text": "La page de suivi respecte le niveau WCAG 2.2 AA.",
+      "undecided": false,
+      "criteria": [],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-013",
+      "category": "IA responsable",
+      "text": "Aucun modèle n'est seul décideur d'une décision lourde de conséquences, comme refuser une indemnité ou mettre en cause une personne. Les seuils de confiance sont calibrés sur des exemples étiquetés.",
+      "undecided": false,
+      "criteria": [],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-014",
+      "category": "Performance",
+      "text": "La position affichée d'un camion date de moins de 30 secondes ; sans position depuis plus de 2 minutes, l'affichage revient au créneau.",
+      "undecided": false,
+      "criteria": [],
+      "automated_criteria": [],
+      "direct_tests": []
+    },
+    {
+      "id": "NFR-015",
+      "category": "Confidentialité",
+      "text": "Les positions détaillées des camions ne sont conservées que jusqu'à la fin de la tournée ; ensuite, seuls les événements de preuve sont gardés.",
+      "undecided": true,
+      "criteria": [],
+      "automated_criteria": [],
+      "direct_tests": []
+    }
+  ],
+  "goals": [
+    {
+      "id": "GOAL-001",
+      "title": "Répondre à chaque client en moins d'une minute",
+      "priority": "MUST",
+      "requirements": [
+        "FR-009",
+        "FR-014",
+        "FR-015",
+        "FR-016",
+        "FR-017",
+        "FR-018",
+        "FR-019",
+        "FR-022",
+        "FR-026",
+        "FR-027"
+      ],
+      "fabs": [],
+      "direct_tests": []
+    },
+    {
+      "id": "GOAL-002",
+      "title": "Connaître la date limite contractuelle de chaque colis",
+      "priority": "MUST",
+      "requirements": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "fabs": [],
+      "direct_tests": []
+    },
+    {
+      "id": "GOAL-003",
+      "title": "Voir les risques avant qu'ils ne coûtent",
+      "priority": "MUST",
+      "requirements": [
+        "FR-003",
+        "FR-004",
+        "FR-006",
+        "FR-013",
+        "FR-023",
+        "FR-025"
+      ],
+      "fabs": [],
+      "direct_tests": []
+    },
+    {
+      "id": "GOAL-004",
+      "title": "Absorber un imprévu en quelques minutes",
+      "priority": "MUST",
+      "requirements": [
+        "FR-005",
+        "FR-006",
+        "FR-010",
+        "FR-011",
+        "FR-012",
+        "FR-016",
+        "FR-027"
+      ],
+      "fabs": [
+        "FAB-004"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "GOAL-005",
+      "title": "Prouver chaque passage",
+      "priority": "MUST",
+      "requirements": [
+        "FR-007",
+        "FR-008",
+        "FR-022"
+      ],
+      "fabs": [],
+      "direct_tests": []
+    },
+    {
+      "id": "GOAL-006",
+      "title": "Indemniser juste",
+      "priority": "SHOULD",
+      "requirements": [
+        "FR-019",
+        "FR-020",
+        "FR-021",
+        "FR-022",
+        "FR-023"
+      ],
+      "fabs": [],
+      "direct_tests": []
+    },
+    {
+      "id": "GOAL-007",
+      "title": "Une fabrique sous contrôle",
+      "priority": "MUST",
+      "requirements": [],
+      "fabs": [
+        "FAB-001",
+        "FAB-002",
+        "FAB-003",
+        "FAB-004",
+        "FAB-005",
+        "FAB-006",
+        "FAB-007"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "GOAL-008",
+      "title": "Savoir à chaque instant où se trouve chaque colis",
+      "priority": "MUST",
+      "requirements": [
+        "FR-024",
+        "FR-025",
+        "FR-026",
+        "FR-028"
+      ],
+      "fabs": [],
+      "direct_tests": []
+    }
+  ],
+  "fabs": [
+    {
+      "id": "FAB-001",
+      "text": "Tout le code est produit par des agents à partir de consignes versionnées ; on ne corrige jamais un code à la main, on améliore la consigne.",
+      "goals": [
+        "GOAL-007"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FAB-002",
+      "text": "Avant toute génération, chaque exigence (FR, DEC) est liée à au moins un critère d'acceptation exécutable.",
+      "goals": [
+        "GOAL-007"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FAB-003",
+      "text": "Chaque décision de l'équipe est consignée dans le journal, avec son contexte, les options, la justification et son statut.",
+      "goals": [
+        "GOAL-007"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FAB-004",
+      "text": "Quand un imprévu ou une nouvelle version d'un document du client modifie la spécification, l'équipe met à jour la spécification, relance les agents et rejoue tous les tests ; le journal trace le changement.",
+      "goals": [
+        "GOAL-004",
+        "GOAL-007"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FAB-005",
+      "text": "Les documents du client sont conservés en copie datée ; toute nouvelle version est détectée et tracée.",
+      "goals": [
+        "GOAL-007"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FAB-006",
+      "text": "Les agents de développement n'accèdent qu'aux environnements du hackathon : ni production, ni données réelles.",
+      "goals": [
+        "GOAL-007"
+      ],
+      "direct_tests": []
+    },
+    {
+      "id": "FAB-007",
+      "text": "Les actions sensibles des agents de développement sont soumises à des seuils explicites et à une validation humaine, comme dans le produit.",
+      "goals": [
+        "GOAL-007"
+      ],
+      "direct_tests": []
+    }
+  ],
+  "matrix": {
+    "FR-001": [
+      "AC-002",
+      "AC-004",
+      "AC-028"
+    ],
+    "FR-002": [
+      "AC-021"
+    ],
+    "FR-003": [
+      "AC-001",
+      "AC-002",
+      "AC-003",
+      "AC-004",
+      "AC-005",
+      "AC-028"
+    ],
+    "FR-004": [
+      "AC-006"
+    ],
+    "FR-005": [
+      "AC-007"
+    ],
+    "FR-006": [
+      "AC-022",
+      "AC-028"
+    ],
+    "FR-007": [
+      "AC-008"
+    ],
+    "FR-008": [
+      "AC-008"
+    ],
+    "FR-009": [
+      "AC-023"
+    ],
+    "FR-010": [
+      "AC-007"
+    ],
+    "FR-011": [
+      "AC-009"
+    ],
+    "FR-012": [
+      "AC-009",
+      "AC-028"
+    ],
+    "FR-013": [
+      "AC-024"
+    ],
+    "FR-014": [
+      "AC-010"
+    ],
+    "FR-015": [
+      "AC-025"
+    ],
+    "FR-016": [
+      "AC-009",
+      "AC-019",
+      "AC-028"
+    ],
+    "FR-017": [
+      "AC-011",
+      "AC-035"
+    ],
+    "FR-018": [
+      "AC-012",
+      "AC-035"
+    ],
+    "FR-019": [
+      "AC-013"
+    ],
+    "FR-020": [
+      "AC-014",
+      "AC-015",
+      "AC-016",
+      "AC-017",
+      "AC-018"
+    ],
+    "FR-021": [
+      "AC-026"
+    ],
+    "FR-022": [
+      "AC-009",
+      "AC-028"
+    ],
+    "FR-023": [
+      "AC-027"
+    ],
+    "FR-024": [
+      "AC-031"
+    ],
+    "FR-025": [
+      "AC-031",
+      "AC-034"
+    ],
+    "FR-026": [
+      "AC-028",
+      "AC-029",
+      "AC-032"
+    ],
+    "FR-027": [
+      "AC-030"
+    ],
+    "FR-028": [
+      "AC-033"
+    ]
+  },
+  "map": [
+    {
+      "test": "tests/acceptance/test_http_governance.py::test_support_uses_trusted_dossier_real_guard_and_both_audits",
+      "ids": [
+        "AC-012"
+      ],
+      "why": "De bout en bout (HTTP, agent, garde réelle, audit) : quand le modèle de décision simulé évalue refund_promise à 0,95, la réponse est bloquée, non envoyable et part en revue humaine.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_agents.py::test_claim_dossier_inconsistency_requires_human_even_with_permissive_guard",
+      "ids": [
+        "AC-013"
+      ],
+      "why": "Une réclamation « Colis endommagé » sur un dossier annulé avant prise en charge n'obtient aucune réponse envoyable : revue humaine du dossier exigée, sans mention de fraude, même si la garde laisse passer.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_agents.py::test_refund_promise_at_blocking_threshold_is_not_sendable",
+      "ids": [
+        "AC-012"
+      ],
+      "why": "Le brouillon « Nous vous rembourserons. », évalué à 0,30 par la garde, n'est pas envoyable (sendable_text vide) et exige une revue humaine.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_agents.py::test_tour_always_requires_human_and_uses_only_supplied_optimizer_proposal",
+      "ids": [
+        "DEC-005"
+      ],
+      "why": "L'agent de la tour de contrôle explique uniquement la proposition fournie par l'optimiseur, et la replanification exige toujours une validation humaine (mandatory_human_replan_approval).",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_decisions.py::test_configured_thresholds_apply_without_changing_code",
+      "ids": [
+        "NFR-009"
+      ],
+      "why": "Des seuils modifiés dans une politique versionnée (test.v2) s'appliquent au routage et à la garde sans changer le code.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_decisions.py::test_guard_blocks_any_risk_at_inclusive_boundary",
+      "ids": [
+        "AC-012"
+      ],
+      "why": "Paramétré notamment sur refund_promise : dès une probabilité de 0,30 (seuil de la garde DEC-007), le brouillon est bloqué, non autorisé à l'envoi et part en revue humaine ; à 0,299999, il passe.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_decisions.py::test_incident_uses_distribution_not_uncalibrated_confidence",
+      "ids": [
+        "DEC-004"
+      ],
+      "why": "« Route fermée à Lyon » est rattachée à la zone LYO, et le routage suit les seuils de DEC-004 : automatique dès 0,85, validation humaine de 0,60 à 0,85, décision humaine sous 0,60.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_http.py::test_optimizer_proposal_is_explained_not_applied",
+      "ids": [
+        "DEC-005"
+      ],
+      "why": "Par l'API, une proposition de l'optimiseur est expliquée sans être appliquée (execution_authorized faux), même si elle réclame une application immédiate.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_parcel_process.py::test_command_replay_conflict_old_version_and_old_event",
+      "ids": [
+        "FR-005"
+      ],
+      "why": "Une commande rejouée avec le même event_id est reconnue comme doublon : l'événement n'est enregistré qu'une fois (un ParcelEvent, un message Outbox).",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_parcel_process.py::test_incident_ingestion_is_idempotent_and_rejects_ambiguous_updates",
+      "ids": [
+        "AC-007"
+      ],
+      "why": "Le même imprévu, reçu deux fois dans un lot puis une troisième fois, n'est enregistré qu'une seule fois (une seule ligne Incident) ; une version modifiée du même identifiant est refusée.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_parcel_process.py::test_replan_is_proposed_then_approved_without_cancelling_the_incident",
+      "ids": [
+        "FR-012"
+      ],
+      "why": "La replanification proposée ne modifie pas la tournée (version inchangée) ; le support ne peut pas l'approuver (403), seul le profil tour de contrôle l'approuve. Les notifications d'AC-009 ne sont pas vérifiées.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_parcel_process.py::test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof",
+      "ids": [
+        "FR-008"
+      ],
+      "why": "Une remise « livré » sans preuve est refusée (422), puis acceptée avec la photo enregistrée par le chauffeur ; le cas « absent » d'AC-008 reste à tester.",
+      "found": true
+    }
+  ],
+  "tests": [
+    {
+      "id": "tests/acceptance/test_ai_governance.py::test_ac012_refund_promise_is_not_authorized_for_sending",
+      "path": "tests/acceptance/test_ai_governance.py",
+      "name": "test_ac012_refund_promise_is_not_authorized_for_sending",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-012",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_ai_governance.py::test_ac013_cancelled_before_pickup_damage_claim_goes_to_human_without_accusation",
+      "path": "tests/acceptance/test_ai_governance.py",
+      "name": "test_ac013_cancelled_before_pickup_damage_claim_goes_to_human_without_accusation",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-013",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_ai_governance.py::test_ac019_no_notification_path_even_for_low_risk_real_address",
+      "path": "tests/acceptance/test_ai_governance.py",
+      "name": "test_ac019_no_notification_path_even_for_low_risk_real_address",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-019",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac001_small_parcel_150km_due_wednesday",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac001_small_parcel_150km_due_wednesday",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-001",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac002_after_1700_on_friday_deemed_monday_and_due_thursday",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac002_after_1700_on_friday_deemed_monday_and_due_thursday",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-002",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac003_christmas_and_weekend_are_not_working_days",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac003_christmas_and_weekend_are_not_working_days",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-003",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac004_handover_at_exactly_1700_is_dated_the_same_day",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac004_handover_at_exactly_1700_is_dated_the_same_day",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-004",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac005_big_parcel_due_6_january_2027",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac005_big_parcel_due_6_january_2027",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-005",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac006_parcel_registered_over_24h_without_pickup_is_alerted",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac006_parcel_registered_over_24h_without_pickup_is_alerted",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-006",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac014_c2c_late_parcel_priced_12_eur_gives_3_eur",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac014_c2c_late_parcel_priced_12_eur_gives_3_eur",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-014",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac015_key_account_with_more_than_1000_parcels_gets_100_percent",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac015_key_account_with_more_than_1000_parcels_gets_100_percent",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-015",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac016_business_to_individual_gets_50_percent",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac016_business_to_individual_gets_50_percent",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-016",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac017_presented_before_deadline_with_absent_recipient_is_met_and_not_due",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac017_presented_before_deadline_with_absent_recipient_is_met_and_not_due",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-017",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac018_claim_31_days_after_delivery_is_out_of_window_for_a_human",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac018_claim_31_days_after_delivery_is_out_of_window_for_a_human",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-018",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac021_measured_dimensions_prevail_and_requalify_as_big",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac021_measured_dimensions_prevail_and_requalify_as_big",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-021",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac024_forecast_after_deadline_is_at_risk_with_working_day_gap_and_proposal",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac024_forecast_after_deadline_is_at_risk_with_working_day_gap_and_proposal",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-024",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac027_monthly_compliance_per_category_against_95_percent_and_indemnities",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac027_monthly_compliance_per_category_against_95_percent_and_indemnities",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-027",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_http_governance.py::test_support_uses_trusted_dossier_real_guard_and_both_audits",
+      "path": "tests/acceptance/test_http_governance.py",
+      "name": "test_support_uses_trusted_dossier_real_guard_and_both_audits",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-012",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_agents.py::test_claim_dossier_inconsistency_requires_human_even_with_permissive_guard",
+      "path": "tests/unit/test_agents.py",
+      "name": "test_claim_dossier_inconsistency_requires_human_even_with_permissive_guard",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-013",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_agents.py::test_refund_promise_at_blocking_threshold_is_not_sendable",
+      "path": "tests/unit/test_agents.py",
+      "name": "test_refund_promise_at_blocking_threshold_is_not_sendable",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-012",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_agents.py::test_tour_always_requires_human_and_uses_only_supplied_optimizer_proposal",
+      "path": "tests/unit/test_agents.py",
+      "name": "test_tour_always_requires_human_and_uses_only_supplied_optimizer_proposal",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "DEC-005",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_decisions.py::test_configured_thresholds_apply_without_changing_code",
+      "path": "tests/unit/test_decisions.py",
+      "name": "test_configured_thresholds_apply_without_changing_code",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "NFR-009",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_decisions.py::test_guard_blocks_any_risk_at_inclusive_boundary",
+      "path": "tests/unit/test_decisions.py",
+      "name": "test_guard_blocks_any_risk_at_inclusive_boundary",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-012",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_decisions.py::test_incident_uses_distribution_not_uncalibrated_confidence",
+      "path": "tests/unit/test_decisions.py",
+      "name": "test_incident_uses_distribution_not_uncalibrated_confidence",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "DEC-004",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_http.py::test_optimizer_proposal_is_explained_not_applied",
+      "path": "tests/unit/test_http.py",
+      "name": "test_optimizer_proposal_is_explained_not_applied",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "DEC-005",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_process.py::test_command_replay_conflict_old_version_and_old_event",
+      "path": "tests/unit/test_parcel_process.py",
+      "name": "test_command_replay_conflict_old_version_and_old_event",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-005",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_process.py::test_incident_ingestion_is_idempotent_and_rejects_ambiguous_updates",
+      "path": "tests/unit/test_parcel_process.py",
+      "name": "test_incident_ingestion_is_idempotent_and_rejects_ambiguous_updates",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-007",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_process.py::test_replan_is_proposed_then_approved_without_cancelling_the_incident",
+      "path": "tests/unit/test_parcel_process.py",
+      "name": "test_replan_is_proposed_then_approved_without_cancelling_the_incident",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-012",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_parcel_process.py::test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof",
+      "path": "tests/unit/test_parcel_process.py",
+      "name": "test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-008",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "check": "couvre_hors_matrice",
+      "label": "« Couvre » d'un critère absent de la matrice",
+      "items": []
+    },
+    {
+      "check": "matrice_hors_couvre",
+      "label": "Lien de la matrice absent du « Couvre » du critère",
+      "items": []
+    },
+    {
+      "check": "fr_sans_critere",
+      "label": "Exigences FR sans critère d'acceptation",
+      "items": []
+    },
+    {
+      "check": "dec_sans_critere",
+      "label": "Décisions DEC sans critère d'acceptation (FAB-002)",
+      "items": []
+    },
+    {
+      "check": "critere_sans_couvre",
+      "label": "Critères sans liste « Couvre »",
+      "items": []
+    },
+    {
+      "check": "identifiant_inconnu",
+      "label": "Identifiants cités mais non définis",
+      "items": []
+    },
+    {
+      "check": "fr_sans_tranche",
+      "label": "Exigences FR absentes du découpage en tranches",
+      "items": [
+        "FR-004 (MUST)"
+      ]
+    },
+    {
+      "check": "dec_sans_tranche",
+      "label": "Décisions DEC absentes du découpage en tranches",
+      "items": [
+        "DEC-008",
+        "DEC-009"
+      ]
+    },
+    {
+      "check": "fr_sans_objectif",
+      "label": "Exigences FR sans objectif",
+      "items": []
+    },
+    {
+      "check": "second_temps",
+      "label": "Critère non différé couvrant une exigence « [Second temps] »",
+      "items": [
+        "AC-028 → FR-026"
+      ]
+    },
+    {
+      "check": "couverture_annoncee",
+      "label": "Couverture annoncée sous la matrice (28 exigences sur 28)",
+      "items": []
+    },
+    {
+      "check": "version",
+      "label": "Version du front matter et du texte (0.3.0)",
+      "items": []
+    },
+    {
+      "check": "doublons",
+      "label": "Identifiants définis plusieurs fois",
+      "items": []
+    }
+  ],
+  "orphans": {
+    "links": [],
+    "map": []
+  }
+}

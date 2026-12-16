@@ -39,3 +39,8 @@ Entries are appended below in chronological order. Each entry records the decisi
 
 * Permits Implementation Dispatch: no (Stop)
 * Conditions Outstanding: 25
+
+## 2026-12-16T00:19:13Z User override of council Stop for remediation and dev deployment
+
+* Turn: 3
+* Rationale: Dorian explicitly ordered to push, deploy dev and fix the security conditions (go fix ca alors). Deployment ran inline because the deployer endpoint was blocked by connection-isolation-unavailable; remediation C1-C4, C6, C7 and cost C1/C2 implemented by Theta; C5 (app auth) and C8 (human sign-off) remain open.

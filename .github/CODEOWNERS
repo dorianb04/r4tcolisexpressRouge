@@ -1,0 +1,6 @@
+# Propriétaires du code : leur revue est exigée par la règle de la branche main
+# (infra/bootstrap/github.tf, require_code_owner_review). La chaîne CI/CD et ses
+# exceptions de sécurité ne changent pas sans l'administrateur du dépôt.
+/.github/          @dorianb04
+/infra/bootstrap/  @dorianb04
+/.checkov.yaml     @dorianb04

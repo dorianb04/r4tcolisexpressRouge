@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>R4T · La prochaine remise, maîtrisée</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+<header><a class="brand" href="/">R4T <span>COLIS EXPRESS</span></a><span id="space"></span>
+  <button id="logout" class="secondary" hidden>Déconnexion</button></header>
+<aside id="demo-toolbar" class="demo-toolbar" hidden aria-label="Profils du démonstrateur">
+  <span class="demo-pill">Démo locale</span>
+  <label for="profile-switch">Profil</label>
+  <select id="profile-switch"><option value="" disabled selected>Choisir un profil</option></select>
+</aside>
+<main>
+  <section id="login">
+    <p class="eyebrow">LE COLIS, LES FAITS, LA PROCHAINE ACTION</p>
+    <h1>Le bon geste,<br>au bon moment.</h1>
+    <p>Suivez vos colis, validez les étapes et gardez une trace de chaque remise.</p>
+    <button id="entra">Se connecter avec Microsoft</button>
+    <fieldset id="profiles" hidden><legend>Choisissez un profil fictif pour commencer</legend></fieldset>
+    <details id="manual-login" hidden><summary>Connexion par identifiant et mot de passe</summary>
+    <form id="password-login">
+      <p>Comptes du démonstrateur · fournisseur temporaire distinct de Microsoft Entra.</p>
+      <label>Identifiant <input id="username" name="username" autocomplete="username" maxlength="64" required></label>
+      <label>Mot de passe <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+      <button type="submit">Se connecter au démonstrateur</button>
+      <p>Les droits sont toujours vérifiés par le serveur.</p>
+    </form>
+    </details>
+  </section>
+  <p id="message" role="status" aria-live="polite"></p>
+  <section id="workspace" hidden>
+    <div class="heading workspace-heading"><div><p class="eyebrow" id="identity"></p><h1 id="workspace-title">Mes colis</h1></div>
+      <button id="refresh" class="secondary">Actualiser</button></div>
+    <div class="metrics" id="metrics"></div>
+    <div class="columns"><section id="parcel-list"><h2>Colis de mon périmètre</h2><p class="muted">Ouvrez un colis pour voir la prochaine action.</p><div id="parcels"></div></section>
+      <section id="detail" tabindex="-1"><h2>Dossier du colis</h2><p>Sélectionnez un colis pour consulter les faits et les actions autorisées.</p></section></div>
+    <section id="fleet" hidden><div class="heading"><h2>Tour de contrôle</h2>
+      <span class="badge">Télémétrie simulée · cadence 30 s</span></div>
+      <div id="network"></div>
+      <div id="map" aria-label="Carte opérationnelle Azure Maps"></div>
+      <p id="map-status"></p><div id="routes"></div></section>
+    <nav id="mobile-nav" aria-label="Navigation principale">
+      <button type="button" data-view="parcels" aria-current="page">Mes colis</button>
+      <button type="button" data-view="detail">Dossier</button>
+      <button type="button" data-view="fleet" id="fleet-tab" hidden>Tournées</button>
+    </nav>
+  </section>
+</main>
+<footer>Simulation annoncée. Aucune notification envoyée à une personne réelle. Les estimations ne modifient pas l'engagement initial.</footer>
+</body>
+</html>

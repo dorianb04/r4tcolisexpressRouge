@@ -1,0 +1,267 @@
+import logging
+import os
+from contextlib import asynccontextmanager
+from datetime import date, timedelta
+from uuid import UUID, uuid4
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+
+from .auth import Auth, Principal
+from .fixtures import demo_next_presentation as demo_next_presentation
+from .fixtures import simulation_lot
+from .models import POLICY_VERSION, ROBOTS, VEHICLES, Approval, DailyBudgetRequest
+from .models import Identifier, LoadRequest, PasswordLogin, PlanRequest
+from .planner import compare_plan
+from .store import Conflict, Store
+
+logger = logging.getLogger("r4t.simulation")
+
+
+def create_app(store: Store | None = None) -> FastAPI:
+    if not logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    auth = Auth()
+    orders_source = os.environ.get("R4T_SIMULATION_ORDERS_SOURCE", "generated")
+    if orders_source not in {"generated", "fabric"}:
+        raise RuntimeError("Source de commandes de simulation inconnue.")
+    lot_id = os.environ.get("R4T_SIMULATION_LOT_ID", "PARIS-20261217-V1")
+    maps_client_id = os.environ.get("AZURE_MAPS_CLIENT_ID", "")
+    if store is None:
+        url = os.environ.get("R4T_SIMULATION_DB_URL", "")
+        if not url:
+            raise RuntimeError("R4T_SIMULATION_DB_URL requis ; aucun stockage implicite.")
+        local_store = auth.mode == "local" or (
+            auth.mode == "password" and os.environ.get("R4T_ENVIRONMENT") == "local")
+        if not local_store and not url.startswith("mssql+pyodbc://"):
+            raise RuntimeError("SQL persistant avec identite managee requis en Azure.")
+        store = Store(url, initialize=local_store,
+                      client_id=os.environ.get("AZURE_CLIENT_ID"))
+
+    def source_lot():
+        try:
+            data = store.read_lot(lot_id)
+            if not isinstance(data, dict) or data.get("simulation") is not True:
+                raise ValueError("Synthetic lot required")
+            fields = ("service_date", "parcels", "next_presentation_date",
+                      "planning_source", "route_stops")
+            checked = PlanRequest(
+                robot_id=ROBOTS[0]["id"], vehicle_id=VEHICLES[0]["id"], mode="sensitive",
+                **{key: data[key] for key in fields})
+        except (ValueError, KeyError) as exc:
+            logger.error("simulation_source_invalid error_type=%s", type(exc).__name__)
+            raise HTTPException(503, "Lot fictif Fabric absent ou invalide ; "
+                                "aucun repli invente.") from exc
+        return {**data, **checked.model_dump(mode="json", include=set(fields))}
+
+    @asynccontextmanager
+    async def lifespan(app):
+        store.check()
+        if orders_source == "fabric":
+            try:
+                source_lot()
+            except HTTPException as exc:
+                raise RuntimeError("Lot de simulation Fabric requis et valide "
+                                   "avant demarrage.") from exc
+        yield
+
+    api = FastAPI(title="R4T Transport Simulation", docs_url=None,
+                  redoc_url=None, openapi_url=None, lifespan=lifespan)
+
+    @api.exception_handler(RequestValidationError)
+    async def validation_failure(request, exc):
+        if request.url.path.startswith("/api/identity/"):
+            return JSONResponse({"detail": "Format de connexion invalide."}, status_code=422)
+        return await request_validation_exception_handler(request, exc)
+
+    @api.middleware("http")
+    async def request_controls(request: Request, call_next):
+        # Read at most 128 KiB, including chunked requests. No body or token logs.
+        size = 0
+        chunks = []
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > 131_072:
+                return JSONResponse({"detail": "Requete trop volumineuse."}, status_code=413)
+            chunks.append(chunk)
+        request._body = b"".join(chunks)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
+    @api.exception_handler(SQLAlchemyError)
+    async def database_failure(request, exc):
+        # SQL exceptions may contain a connection string or request payload.
+        logger.error("simulation_store_unavailable error_type=%s", type(exc).__name__)
+        return JSONResponse({"detail": "Stockage indisponible ; action non confirmee."}, status_code=503)
+
+    @api.exception_handler(Conflict)
+    async def conflict(request, exc):
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    @api.get("/healthz")
+    def health():
+        return {"status": "alive"}
+
+    @api.get("/readyz")
+    def ready():
+        store.check()
+        if orders_source == "fabric":
+            source_lot()
+        return {"status": "ready"}
+
+    @api.get("/api/config")
+    def config():
+        return {"auth_mode": auth.mode, "tenant_id": auth.tenant,
+                "client_id": auth.client, "scope": auth.scope,
+                "policy_version": POLICY_VERSION, "simulation": True,
+                "orders_source": orders_source, "maps_client_id": maps_client_id,
+                "local_profile_switcher": auth.local_profile_switcher}
+
+    if auth.local_profile_switcher:
+        @api.post("/api/identity/workshop")
+        def workshop_login(request: Request, authorization: str | None = Header(default=None)):
+            if (request.client is None
+                    or request.client.host not in {"127.0.0.1", "::1", "testclient"}
+                    or request.url.hostname not in {"127.0.0.1", "localhost", "::1"}):
+                raise HTTPException(403, "Selection de profil reservee a cet ordinateur.")
+            origin = request.headers.get("origin")
+            if origin and origin != str(request.base_url).rstrip("/"):
+                raise HTTPException(403, "Origine de demonstration refusee.")
+            return auth.workshop_login(authorization)
+
+    @api.post("/api/identity/login")
+    def password_login(body: PasswordLogin):
+        return auth.password_login(body.username, body.password.get_secret_value())
+
+    @api.post("/api/identity/logout")
+    def password_logout(authorization: str | None = Header(default=None)):
+        if auth.mode != "password":
+            raise HTTPException(404, "Service indisponible dans ce mode.")
+        auth.password_logout(authorization)
+        return {"status": "signed_out"}
+
+    @api.get("/api/catalog")
+    def catalog(user: Principal = Depends(auth.principal)):
+        return {"robots": ROBOTS, "vehicles": VEHICLES, "can_approve": user.can_approve}
+
+    @api.get("/api/orders/demo")
+    def demo(user: Principal = Depends(auth.principal), distinct: bool = False):
+        if orders_source == "generated":
+            return simulation_lot(date.today() + timedelta(days=1), distinct)
+        data = source_lot()
+        if distinct:
+            batch = uuid4().hex
+            data["parcels"] = [
+                {**p, "id": f"COLIS-{batch}-{i:03}"}
+                for i, p in enumerate(data["parcels"], 1)
+            ]
+        return {**data, "data_source": "fabric-simulation", "lot_id": lot_id}
+
+    @api.get("/api/maps-token")
+    def maps_token(user: Principal = Depends(auth.principal)):
+        from azure.core.exceptions import AzureError
+        from mobility.maps import azure_headers
+
+        if not maps_client_id:
+            raise HTTPException(503, "Acces Azure Maps non configure.")
+        try:
+            token = azure_headers(maps_client_id)["Authorization"][7:]
+        except AzureError as exc:
+            logger.error("simulation_maps_identity_unavailable error_type=%s", type(exc).__name__)
+            raise HTTPException(503, "Identite Azure Maps indisponible.") from exc
+        return {"token": token, "client_id": maps_client_id}
+
+    @api.post("/api/plans/{identifier}/route")
+    def calculate_route(identifier: UUID, user: Principal = Depends(auth.principal)):
+        from types import SimpleNamespace
+
+        from azure.core.exceptions import AzureError
+        from mobility.maps import route
+
+        data = store.get(str(identifier), user.owner)
+        if data is None:
+            raise HTTPException(404, "Plan introuvable.")
+        stops = {s["stop"]: s for s in data["request"].get("route_stops") or []}
+        order = sorted({p["stop"] for p in data["result"]["placements"]})
+        if not order or 0 not in stops or any(stop not in stops for stop in order):
+            raise HTTPException(409, "Coordonnees manquantes : importer un nouveau lot geolocalise.")
+        visits = [stops[i] for i in [0, *order, 0]]
+        if len(visits) > 25:
+            raise HTTPException(422, "Ce connecteur Azure Maps accepte au plus 25 points.")
+        settings = SimpleNamespace(maps_mode="azure", maps_client_id=maps_client_id)
+        try:
+            geometry, duration, source = route(
+                settings, [(s["longitude"], s["latitude"]) for s in visits])
+        except AzureError as exc:
+            logger.error("simulation_maps_identity_unavailable error_type=%s", type(exc).__name__)
+            raise HTTPException(503, "Identite Azure Maps indisponible.") from exc
+        return {"geometry": geometry, "duration_seconds": duration, "source": source,
+                "stops": visits, "order_optimized": False, "simulation": True}
+
+    @api.get("/api/budgets/{depot_id}/{service_date}")
+    def read_budget(depot_id: Identifier, service_date: date,
+                    user: Principal = Depends(auth.principal)):
+        return {"budget": store.daily_budget(depot_id, service_date)}
+
+    @api.post("/api/budgets", status_code=201)
+    def open_budget(body: DailyBudgetRequest, user: Principal = Depends(auth.principal)):
+        if not user.can_approve:
+            raise HTTPException(403, "Role Simulation.Supervisor requis.")
+        budget = store.open_budget(user.owner, body)
+        logger.info("simulation_daily_budget_opened depot_id=%s service_date=%s",
+                    body.depot_id, body.service_date)
+        return budget
+
+    @api.post("/api/plans", status_code=201)
+    def propose(body: PlanRequest, user: Principal = Depends(auth.principal)):
+        try:
+            result = compare_plan(body)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        data = store.create(user.owner, body.model_dump(mode="json"), result)
+        logger.info("simulation_plan_created plan_id=%s", data["id"])
+        return data
+
+    @api.get("/api/plans/{identifier}")
+    def read(identifier: UUID, user: Principal = Depends(auth.principal)):
+        data = store.get(str(identifier), user.owner)
+        if data is None:
+            raise HTTPException(404, "Plan introuvable.")
+        return data
+
+    def change(identifier, version, user, action, parcel_id=None):
+        data = store.mutate(str(identifier), user.owner, version, action, parcel_id)
+        if data is None:
+            raise HTTPException(404, "Plan introuvable.")
+        logger.info("simulation_transition action=%s plan_id=%s version=%s",
+                    action, identifier, data["version"])
+        return data
+
+    @api.post("/api/plans/{identifier}/approve")
+    def approve(identifier: UUID, body: Approval, user: Principal = Depends(auth.principal)):
+        if not user.can_approve:
+            raise HTTPException(403, "Role Simulation.Supervisor requis.")
+        return change(identifier, body.version, user, "approve")
+
+    @api.post("/api/plans/{identifier}/load")
+    def load(identifier: UUID, body: LoadRequest, user: Principal = Depends(auth.principal)):
+        return change(identifier, body.version, user, "load", body.parcel_id)
+
+    @api.post("/api/plans/{identifier}/cancel")
+    def cancel(identifier: UUID, body: Approval, user: Principal = Depends(auth.principal)):
+        if not user.can_approve:
+            raise HTTPException(403, "Role Simulation.Supervisor requis.")
+        return change(identifier, body.version, user, "cancel")
+
+    return api

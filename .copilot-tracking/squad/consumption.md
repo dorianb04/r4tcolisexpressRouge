@@ -2,15 +2,17 @@
 description: "Squad consumption ledger: members, models, estimated tokens, cost, and AI credits"
 ---
 
-# Squad Consumption Ledger (Run: b27535d7-council-01)
+# Squad Consumption Ledger (Run: b27535d7-docs-02)
 
 ## Attribution
 
 | Role | Member | Agent | Model | Model Source | Priced As | Tier |
 | ---- | ------ | ----- | ----- | ------------ | --------- | ---- |
 | architect | Zeta | System Architecture Reviewer | claude-opus-5.5 | session-inherited | Claude Opus 5.5 | default |
+| iac-author | Theta | Squad IaC Author | claude-opus-5.5 | session-inherited | Claude Opus 5.5 | default |
 | security | Mu | Security Planner | claude-opus-5.5 | session-inherited | Claude Opus 5.5 | default |
 | cost-manager | Psi | Squad Cost Manager | claude-haiku-5.5 | agent-pinned | Claude Haiku 5.5 | default |
+| technical-writer | Delta-2 | Squad Technical Writer | claude-haiku-5.5 | agent-pinned | Claude Haiku 5.5 | fast |
 | orchestration |  | Squad Scribe | claude-opus-5.5 | session-inherited | Claude Opus 5.5 | mixed |
 
 ## Usage & Cost
@@ -18,23 +20,29 @@ description: "Squad consumption ledger: members, models, estimated tokens, cost,
 | Role | Turns | In Tokens | Cached | Cache Wr | Out Tokens | Est. Cost (USD) | Est. Credits | Basis |
 | ---- | ----- | --------- | ------ | -------- | ---------- | ---------------- | ------------ | ----- |
 | architect | 26 | 520,000 | 2,080,000 | 150,000 | 39,000 | 4.0260 | 402.60 | estimated |
+| iac-author | 80 | 4,752,000 | 19,008,000 | 534,000 | 160,000 | 28.6796 | 2,867.96 | estimated |
 | security | 40 | 1,024,000 | 4,096,000 | 206,000 | 60,000 | 7.1452 | 714.52 | estimated |
 | cost-manager | 45 | 1,242,000 | 4,968,000 | 226,000 | 67,500 | 1.1794 | 117.94 | estimated |
-| orchestration | 8 | 31,200 | 124,800 | 48,000 | 6,400 | 0.5178 | 51.78 | estimated |
-| **Total** | **119** | **2,817,200** | **11,268,800** | **630,000** | **172,900** | **12.8684** | **1,286.84** | |
+| technical-writer | 175 | 11,790,000 | 47,160,000 | 1,158,000 | 350,000 | 9.8518 | 985.18 | estimated |
+| orchestration | 20 | 78,000 | 312,000 | 120,000 | 16,000 | 1.2944 | 129.44 | estimated |
+| **Total** | **386** | **19,406,000** | **77,624,000** | **2,394,000** | **692,500** | **52.1764** | **5,217.64** | |
 
 ### Derivation
 
 ```text
 Security Planner.md — 1 block(s) — identities: c8d772ae
 Squad Cost Manager.md — 1 block(s) — identities: 47ecba7a
-Squad Scribe.md — 2 block(s) — identities: 730391c4,9684de19
+Squad IaC Author.md — 1 block(s) — identities: 9afc74b9
+Squad Scribe.md — 5 block(s) — identities: 730391c4,9684de19,04b58743,789dd243,14c482b1
+Squad Technical Writer.md — 2 block(s) — identities: e9da5c24,c92ccb1c
 System Architecture Reviewer.md — 1 block(s) — identities: 880c0331
 architect      turns 26           520000 × 4.00 + 2080000 × 0.20 + 150000 × 5.00 + 39000 × 20.00 = 4026000 / 1e6 = 4.0260
+iac-author     turns 80           4752000 × 4.00 + 19008000 × 0.20 + 534000 × 5.00 + 160000 × 20.00 = 28679600 / 1e6 = 28.6796
 security       turns 40           1024000 × 4.00 + 4096000 × 0.20 + 206000 × 5.00 + 60000 × 20.00 = 7145200 / 1e6 = 7.1452
 cost-manager   turns 45           1242000 × 0.50 + 4968000 × 0.05 + 226000 × 0.62 + 67500 × 2.50 = 1179400 / 1e6 = 1.1794
-orchestration  turns 4+4=8        31200 × 4.00 + 124800 × 0.20 + 48000 × 5.00 + 6400 × 20.00 = 517760 / 1e6 = 0.5178
-                                                                                        total = 12.8684
+technical-writer turns 110+65=175   11790000 × 0.50 + 47160000 × 0.05 + 1158000 × 0.62 + 350000 × 2.50 = 9851750 / 1e6 = 9.8518
+orchestration  turns 4+4+4+4+4=20 78000 × 4.00 + 312000 × 0.20 + 120000 × 5.00 + 16000 × 20.00 = 1294400 / 1e6 = 1.2944
+                                                                                        total = 52.1764
 ```
 
 > This is the initialization and fallback shape. Exact mode replaces `Turns` with
@@ -51,19 +59,19 @@ orchestration  turns 4+4=8        31200 × 4.00 + 124800 × 0.20 + 48000 × 5.00
 
 | Measure | Value | Label |
 | ------- | ----- | ----- |
-| Deliverables produced | 3 | derived |
+| Deliverables produced | 5 | derived |
 | Accepted by an independent review | 0 | derived |
 | Rejected | 0 | derived |
-| Unreviewed | 3 | derived |
-| Dispatches (excluding Scribe) | 3 | derived |
-| Rework dispatches | 0 | derived |
+| Unreviewed | 5 | derived |
+| Dispatches (excluding Scribe) | 6 | derived |
+| Rework dispatches | 1 | derived |
 | First-pass yield | n/a | derived |
 | Est. credits per accepted deliverable | n/a | estimated |
-| Rework share of est. credits | 0.0% | estimated |
-| Orchestration share of est. credits | 4.0% | estimated |
+| Rework share of est. credits | 5.5% | estimated |
+| Orchestration share of est. credits | 2.5% | estimated |
 
 Value is counted only for deliverables an independent review-class verdict accepted; a produced but unaccepted deliverable adds cost and no value. A review that names deliverables covers only those it names. Rework counts a repeat of the same agent and deliverable path only: a fix by a different agent, to a different file, or with no deliverable path is not counted, so the rework figures are a floor. Compare runs only for like work, using medians of several runs. Source: FinOps Foundation unit-economics KPIs (cost per unit of value, error and retry waste).
 
 ## Cost Comparison (illustrative)
 
-This run consumed an estimated **$12.8684 (~1286.84 AI credits)** across 3 specialized agent(s) (squad figure only; native per-role attribution unavailable; manual baseline and saving unavailable).
+This run consumed an estimated **$52.1764 (~5217.64 AI credits)** across 5 specialized agent(s) (squad figure only; native per-role attribution unavailable; manual baseline and saving unavailable).

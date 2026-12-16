@@ -1,0 +1,54 @@
+<policies>
+  <inbound>
+    <base />
+    <set-header name="X-R4T-User-Authorization" exists-action="delete" />
+    <validate-jwt header-name="Authorization" require-scheme="Bearer" require-expiration-time="true" require-signed-tokens="true" failed-validation-httpcode="401" failed-validation-error-message="Invalid access token." output-token-variable-name="caller-jwt">
+      <openid-config url="https://login.microsoftonline.com/${tenant_id}/v2.0/.well-known/openid-configuration" />
+      <audiences>
+        <audience>${audience}</audience>
+      </audiences>
+      <issuers>
+        <issuer>https://login.microsoftonline.com/${tenant_id}/v2.0</issuer>
+      </issuers>
+      <required-claims>
+        <claim name="tid" match="all"><value>${tenant_id}</value></claim>
+        <claim name="ver" match="all"><value>2.0</value></claim>
+        <claim name="scp" match="any" separator=" "><value>access_as_user</value></claim>
+        <claim name="roles" match="any">
+          <value>R4T.Support</value>
+          <value>R4T.Tour</value>
+        </claim>
+      </required-claims>
+    </validate-jwt>
+    <choose>
+      <when condition='@(string.IsNullOrEmpty(((Jwt)context.Variables["caller-jwt"]).Claims.GetValueOrDefault("oid", "")))'>
+        <return-response>
+          <set-status code="401" reason="Unauthorized" />
+        </return-response>
+      </when>
+    </choose>
+    <rate-limit-by-key calls="${global_call_limit}" renewal-period="60" counter-key='@("r4t-ai:global")' />
+    <rate-limit-by-key calls="${per_user_call_limit}" renewal-period="60" counter-key='@("r4t-ai:" + ((Jwt)context.Variables["caller-jwt"]).Claims.GetValueOrDefault("oid", ""))' />
+    <validate-content unspecified-content-type-action="prevent" max-size="131072" size-exceeded-action="prevent">
+      <content type="application/json" validate-as="json" action="ignore" />
+    </validate-content>
+    <set-header name="X-R4T-User-Authorization" exists-action="override">
+      <value>@(context.Request.Headers.GetValueOrDefault("Authorization", ""))</value>
+    </set-header>
+    <authentication-managed-identity resource="api://${audience}" ignore-error="false" />
+  </inbound>
+  <backend>
+    <forward-request timeout="240" fail-on-error-status-code="false" />
+  </backend>
+  <outbound>
+    <base />
+    <set-header name="X-R4T-User-Authorization" exists-action="delete" />
+    <set-header name="X-Content-Type-Options" exists-action="override">
+      <value>nosniff</value>
+    </set-header>
+  </outbound>
+  <on-error>
+    <base />
+    <set-header name="X-R4T-User-Authorization" exists-action="delete" />
+  </on-error>
+</policies>
