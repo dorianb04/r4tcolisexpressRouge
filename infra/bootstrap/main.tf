@@ -112,7 +112,11 @@ resource "azurerm_resource_group" "cicd" {
 
   name     = format("rg-cicd-%s-%s-%s-%s", var.region, var.domain, var.workload, local.suffix)
   location = var.location
-  tags     = local.tags
+  # Même exemption que le groupe de la charge de travail : sans elle, la stratégie de
+  # gouvernance du tenant force le compte d'état en accès privé, et les runners GitHub
+  # hébergés ne peuvent plus lire l'état. L'accès reste Entra ID seulement (clés
+  # partagées désactivées) et le compte est verrouillé contre la suppression.
+  tags = merge(local.tags, { SecurityControl = "Ignore" })
 }
 
 data "azurerm_resource_group" "cicd" {
