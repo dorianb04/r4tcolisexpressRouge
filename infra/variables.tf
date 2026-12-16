@@ -271,6 +271,10 @@ variable "app_max_replicas" {
   default     = 3
 }
 
+# Interface déjà transmise par la CI/CD pour le simulateur de chargement
+# (docs/simulateur-chargement.md) ; son application Container Apps n'est pas encore
+# câblée dans infra/, d'où l'exception TFLint ciblée.
+# tflint-ignore: terraform_unused_declarations
 variable "simulation_api_client_id" {
   description = "Entra application ID of the simulation API (v2 tokens, delegated Simulation.Access scope, Simulation.Supervisor role); empty refuses application startup"
   type        = string
@@ -282,6 +286,7 @@ variable "simulation_api_client_id" {
   }
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "simulation_spa_client_id" {
   description = "Entra public SPA application ID with the terrain HTTPS origin as redirect URI; no client secret"
   type        = string
