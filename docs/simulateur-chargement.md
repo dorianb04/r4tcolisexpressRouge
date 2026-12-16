@@ -173,7 +173,30 @@ L'aperçu local utilise SQLite et des hypothèses fictives, **pas un adaptateur 
 
 Les colonnes actuelles de `Camions` (`Id`, `C03`, `C02`, `EntrepotRattachementId`) ne fournissent pas volume, charge utile ni limites robot. Les dimensions `C08`–`C10` et le poids `C11` de `Colis` existent, sans champs constatés de fragilité, empilage, charge supportée, rotation ou échéance contractuelle.
 
-La vue tarifaire existante retourne petit colis France 5 €, gros colis France le poids positif `C11` exprimé en euros, et international 20 €. Cela diffère des exemples tarifaires illustratifs de la spécification. Les recettes et taux du présent lot sont donc **fictifs**, ni tarifs live ni pénalités réellement applicables. Un contrat de données validé reste requis avant branchement ; aucune table métier ou règle source n'est modifiée.
+La vue tarifaire existante retourne petit colis France 5 €, gros colis France le poids positif `C11` exprimé en euros, et international 20 €. Cela diffère des exemples tarifaires illustratifs de la spécification. Les recettes et taux du présent lot sont donc **fictifs**, ni tarifs live ni pénalités réellement applicables. Un contrat de données validé reste requis avant branchement ; le simulateur ne modifie aucune table métier ou règle source.
+
+### Destinations du démonstrateur : France
+
+Tous les colis du démonstrateur sont destinés à la France. Cette convention porte sur les données de livraison, pas sur la région Azure d'hébergement, et ne supprime pas les cas internationaux du moteur contractuel.
+
+L'audit du jeu Fabric existant a identifié 4 202 destinations françaises et 100 destinations étrangères **explicitement fictives**, identifiants `3201` à `3300`. La correction dédiée est `infra/fabric/migrations/003_destinations_france.sql`. Elle remplace ensemble rue, code postal, ville et pays par des destinations françaises fictives. Elle ne modifie ni identifiants, destinataires, dimensions, statuts, historiques ni remboursements. Les noms de rues restent volontairement fictifs : ce ne sont pas des adresses géocodées ou utilisables pour une livraison réelle.
+
+La correction vérifie aussi l'absence de tournée liée : elle refuse de laisser une étape de livraison incohérente. Un colis étranger non reconnu comme l'une des fixtures auditées bloque la transaction, plutôt que d'être francisé aveuglément. Aucun compte, service ou schéma supplémentaire n'est créé.
+
+Le barème de `v_TarificationColis` dépend du pays : les estimations de coût total et annuel des 50 expéditeurs concernés dans `TypologieClients` sont donc recalculées dans la même transaction, selon la formule existante, avec mise à jour de leur date de calcul. Comptages, période d'observation, statut source et classification client sont conservés ; un franchissement du seuil grand compte bloque la correction pour revue humaine. Ce sont des estimations de démonstration, pas des factures ou paiements.
+
+Depuis la racine du dépôt, sur la base de développement Fabric existante, avec l'identité de maintenance autorisée :
+
+```powershell
+sqlcmd -S $server -d 'R4TColisExpress-45abf7f0-e176-4309-be92-2fb2b7bd6ddb' --authentication-method ActiveDirectoryAzCli -b -v CommitChanges=0 -i 'infra\fabric\migrations\003_destinations_france.sql'
+sqlcmd -S $server -d 'R4TColisExpress-45abf7f0-e176-4309-be92-2fb2b7bd6ddb' --authentication-method ActiveDirectoryAzCli -b -v CommitChanges=1 -i 'infra\fabric\migrations\003_destinations_france.sql'
+```
+
+Le premier appel calcule puis **annule** la transaction. Le second persiste la correction. Conserver la sortie du second appel : elle contient les adresses et estimations avant modification. Une réexécution après succès doit annoncer zéro correction et zéro estimation recalculée. La base cible est vérifiée dans le script.
+
+Résultat constaté sur le jeu audité après application et relecture : **4 302 colis destinés à la France**, 22 camions et 1 053 typologies conservés. Les 100 adresses et 50 estimations concernées ont été corrigées ; le barème total estimé de ces 100 colis passe de 2 000,00 € à 988,53 €. La seconde exécution ne modifie aucune ligne. Aucun montant de remboursement ni aucune facture n'est modifié.
+
+Les données locales déjà initialisées utilisent un parcours à **Tours** ; `r4t_parcel` ne stocke actuellement pas d'adresse postale, et l'import depuis `Colis` ne recopie donc aucune adresse étrangère. Il n'y a pas de migration SQLite à appliquer ni de base d'authentification à dupliquer. Les huit points du chargement sont déjà à **Paris** : ni le lot Fabric immuable `PARIS-20261217-V1`, ni les plans enregistrés ou leurs coordonnées ne sont réécrits. Toute future importation d'adresses doit reprendre la destination française corrigée de `Colis.C15` à `C18`, sans inventer des coordonnées à partir d'une simple ville.
 
 ## Limites à ne pas masquer
 

@@ -10,6 +10,8 @@
 
 ![Architecture de la tour de contrôle des décisions](images/architecture.png)
 
+**Périmètre métier : les colis du démonstrateur sont destinés à la France**, dans toutes les vues de l'application. Rue, code postal, ville et pays doivent rester cohérents, ainsi que les coordonnées lorsqu'elles existent. Ce périmètre est indépendant des régions Azure et ne supprime pas les cas internationaux des tests contractuels. L'[alignement des données déjà initialisées](simulateur-chargement.md#destinations-du-démonstrateur--france) corrige les seules destinations étrangères fictives du jeu Fabric, sans réécrire les plans ou inventer de géocodage.
+
 ## Choix techniques
 
 Décidés par l'équipe le 15/12/2026 (journal, D-018), puis mis à jour le 16/12 d'après le code et le déploiement.
