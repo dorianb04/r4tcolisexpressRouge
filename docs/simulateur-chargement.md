@@ -23,7 +23,7 @@ La connexion au robot est une sélection de profil, **pas une connexion réseau 
 
 **Intégration du 16 décembre :** le module de chargement reste indépendant du démonstrateur colis et de l'API IA présents sur `main`. Les Dockerfiles par défaut `src/api/Dockerfile` et `src/terrain/Dockerfile` conservent leurs hôtes existants. Les images autonomes de cet atelier se construisent avec `Dockerfile.loading` dans ces deux répertoires ; elles ne sont pas activées par la CD générale. Les commandes locales ci-dessous continuent de fonctionner.
 
-Le compte Azure Maps, l'APIM partagée et l'environnement Container Apps existent déjà. Avant activation cloud de l'atelier : décider de son hébergement sans remplacer `ca-api` (réservé à l'IA), déclarer son exposition APIM/Entra dans Terraform et raccorder l'état canonique de l'infrastructure. Ne pas appliquer une racine dont l'état ne contient qu'une partie des ressources existantes. Une proposition de chargement simulée ne valide jamais le mouvement physique des colis des API Operations.
+Le compte Azure Maps, l'APIM partagée et l'environnement Container Apps existent déjà. Avant activation cloud de l'atelier : décider de son hébergement sans remplacer `ca-api` (réservé à l'IA), déclarer son exposition APIM et raccorder l'état canonique de l'infrastructure. Pour la démo, la connexion utilisateur réutilise le service Identity login/mot de passe développé pour les applications colis ; aucune nouvelle base de comptes ni fournisseur concurrent. Ne pas appliquer une racine dont l'état ne contient qu'une partie des ressources existantes. Une proposition de chargement simulée ne valide jamais le mouvement physique des colis des API Operations.
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,8 @@ flowchart LR
     W -->|Jeton Entra transmis sans stockage serveur| A[api : FastAPI]
     A --> R[Règles et placement déterministes]
     A -->|Identité managée, TLS| D[(SQL Fabric : tables de simulation)]
-    U --> E[Microsoft Entra : connexion et consentement]
+    A --> I[Identity partagé : comptes temporaires de démo]
+    U -. option Entra .-> E[Microsoft Entra : connexion et consentement]
 ```
 
 - `src/terrain` : React, TypeScript, Vite, MSAL ; pas de secret dans le navigateur.
@@ -39,7 +40,7 @@ flowchart LR
 - `src/api/app/packing.py` : géométrie 3D, orientations, supports, charges cumulées et séquences de chargement et déchargement.
 - `src/api/app/sla.py` : exposition pédagogique conditionnelle aux remboursements de transport, sans décision d'indemnisation.
 - `src/api/app/store.py` : stockage transactionnel, versions, affectation unique des colis et cumul budgétaire dépôt/journée.
-- `src/api/app/auth.py` : validation des jetons Entra et du rôle superviseur.
+- `src/api/app/auth.py` : introspection des sessions du service partagé en mode `password`, ou validation Entra optionnelle ; rôle superviseur vérifié côté serveur.
 - `src/api/schema.sql` : quatre tables de simulation et deux vues de lecture dans SQL Fabric.
 - `src/api/app/fixtures.py` : générateur partagé de commandes et coordonnées explicitement fictives.
 - `tools/seed_loading_simulation.py` : préparation transactionnelle et rejouable du lot SQL, sans exécution implicite.
@@ -142,7 +143,7 @@ Le script exécute schéma et insertion dans une transaction puis relit les comp
 
 Pour lire ce lot en service : `R4T_SIMULATION_ORDERS_SOURCE=fabric`, `R4T_SIMULATION_LOT_ID=PARIS-20261217-V1` et `R4T_SIMULATION_DB_URL` vers cette même base SQL, avec l'identité managée autorisée. Un lot absent ou invalide bloque le démarrage ou l'import ; aucun repli sur le générateur. L'option « Nouveau lot distinct » clone les identifiants en mémoire, sans modifier la source SQL. Le mode local reste explicitement `generated` sur SQLite : **la prévisualisation locale n'est pas annoncée comme une lecture live de Fabric**.
 
-L'activation cloud de l'atelier et l'accès effectif à la carte restent bloqués par la reconstitution de l'état Terraform et la finalisation Entra ; aucun Container App ou service Azure supplémentaire n'a été créé pour contourner ces prérequis.
+L'activation cloud reste bloquée par la reconstitution de l'état Terraform et la composition de l'atelier à valider. La connexion utilisateur Entra n'est plus un prérequis pour cette démo : elle est remplacée par le service Identity partagé lorsqu'il est disponible et raccordé. L'accès technique à Fabric/Maps reste assuré séparément par identité managée. Aucun Container App ou service Azure supplémentaire n'a été créé pour contourner ces prérequis.
 
 ### Exposition conditionnelle SLA, pas indemnité due
 
@@ -227,7 +228,21 @@ Ouvrir `http://127.0.0.1:5173`. Le proxy Vite transmet `/api` à l'API locale. L
 
 Le code est prêt à être intégré au pipeline existant ; cela ne signifie pas que cette version a été déployée ou testée dans Azure.
 
-### 1. Identités et consentements Entra
+### 1. Connexion temporaire partagée pour la démo
+
+Le mode explicite `R4T_AUTH_MODE=password` est réservé à `R4T_ENVIRONMENT=dev` ou `local`. Il utilise **le seul service Identity des applications colis**, ses comptes et ses tables `r4t_login_account`, `r4t_login_credential` et `r4t_login_session`. L'atelier ne crée ni table d'identifiants ni copie de mot de passe ; aucun second runner ou stockage de comptes n'est nécessaire.
+
+Configurer `R4T_SIMULATION_IDENTITY_URL=https://<APIM-existante>/identity`. Une URL HTTP n'est admise qu'en environnement `local`, sur `127.0.0.1` ou `localhost` ; réutiliser l'URL de l'instance partagée déjà lancée. L'absence de service doit rester une erreur explicite, pas déclencher sa création automatique.
+
+Le formulaire appelle un relais fixe `/api/identity/login` vers `POST /identity/login`. Le jeton opaque `r4t_demo_…`, limité à **15 minutes**, reste uniquement en mémoire du navigateur : pas de localStorage, sessionStorage, URL ou décodage JWT. Chaque appel métier fait une introspection serveur `GET /identity/whoami` via APIM ; l'identité stable de la session constitue le propriétaire du plan. Profils admis : `Workshop`, `Driver`, `Tour` ; **seul `Tour`** permet d'ouvrir l'enveloppe et d'approuver. Les contrôles de propriété, de version et de ressources restent appliqués. Un rôle ne donne pas accès aux plans d'un autre utilisateur.
+
+`POST /api/identity/logout` relaie la révocation au service partagé et efface la session du navigateur. Une déconnexion en erreur reste signalée comme non confirmée côté serveur. Une expiration ou révocation interdit les appels suivants ; une indisponibilité, réponse invalide ou refus Identity ne donne jamais un accès superviseur local. Les mots de passe et jetons ne sont pas journalisés. Le secret privé de passerelle n'est jamais transmis au navigateur.
+
+Ce mode ne remplace ni les identités techniques Fabric/Maps, ni les frontières Entra de `/ai` et OBO Fabric. Le mode anonyme `local` demeure interdit dans Container Apps. Les plans créés sous `local-simulator` ne sont pas automatiquement transférés à un compte temporaire.
+
+**État du raccordement :** l'adaptateur et le formulaire sont vérifiés contre le contrat partagé ; les tests simulent ses réponses sans créer de comptes. L'activation sur une instance partagée et le parcours réel login/chargement restent à effectuer quand cette instance est annoncée disponible.
+
+### Option Entra, non requise pour la démo
 
 Faire créer ou réutiliser, par un administrateur autorisé :
 
@@ -243,7 +258,7 @@ Configurer les variables GitHub d'environnement `dev` :
 | `SIMULATION_API_CLIENT_ID` | ID de l'inscription API ; audience des jetons v2. |
 | `SIMULATION_SPA_CLIENT_ID` | ID de l'inscription SPA. |
 
-La future composition Terraform de l'atelier doit injecter tenant explicite, audience, portée et URL SQL sans mot de passe, sans remplacer la configuration de l'API IA ou des API colis. Elle n'est pas encore activée. Si les paramètres requis sont absents en mode Entra, **l'API refuse de démarrer**, plutôt que d'ouvrir un accès anonyme.
+Si le mode `entra` est choisi ultérieurement, la composition Terraform doit injecter tenant explicite, audience, portée et URL SQL sans mot de passe, sans remplacer la configuration de l'API IA ou des API colis. Elle n'est pas encore activée. Si les paramètres requis sont absents en mode Entra, **l'API refuse de démarrer**, plutôt que d'ouvrir un accès anonyme.
 
 ### 2. Schéma SQL et moindre privilège
 
@@ -279,16 +294,16 @@ docker build -f src\terrain\Dockerfile.loading -t r4t-loading-terrain:local src
 
 Les images s'exécutent avec des utilisateurs non-root. `terrain` écoute sur 8080 et relaie les appels vers `R4T_API_URL`, fournie par Terraform ; le navigateur n'appelle pas arbitrairement une URL d'API configurable par l'utilisateur.
 
-La CI ajoute la compilation et les parcours Playwright ordinateur/mobile aux tests Python existants. La CD générale conserve ses hôtes et son circuit Terraform/OIDC/registre/Container Apps ; elle n'active pas ces Dockerfiles autonomes. Le déploiement de l'atelier attend sa composition approuvée, l'état canonique et les prérequis Entra. Aucun `terraform apply` ou changement de la base n'est déclenché par un lancement local.
+La CI ajoute la compilation et les parcours Playwright ordinateur/mobile aux tests Python existants. La CD générale conserve ses hôtes et son circuit Terraform/OIDC/registre/Container Apps ; elle n'active pas ces Dockerfiles autonomes. Le déploiement de l'atelier attend sa composition approuvée, l'état canonique, les droits techniques SQL/Maps et le service Identity partagé disponible. Aucun `terraform apply` ou changement de la base n'est déclenché par un lancement local.
 
-Après déploiement : vérifier `/healthz`, `/readyz`, le refus d'accès sans jeton, la connexion Entra depuis l'origine HTTPS finale et la persistance après changement de réplique. Le stockage MSSQL et la connexion Entra réels doivent être validés en dev : les tests locaux ne les remplacent pas.
+Après déploiement : vérifier `/healthz`, `/readyz`, le refus d'accès sans session, la connexion partagée depuis l'origine HTTPS finale, l'expiration/révocation, les rôles et la persistance après changement de réplique. Le stockage MSSQL et le service Identity réels doivent être validés ensemble en dev : les tests locaux de contrat ne les remplacent pas. La connexion Entra n'est à vérifier que si cette option est activée.
 
 ## CAF / WAF : mesures et limites
 
 | Axe | Mesures de cette version | Limites / suite |
 |---|---|---|
 | CAF : gouvernance | Réemploi des noms, tags, identités et composants Terraform existants ; paramètres Entra explicites ; aucun nouveau service payant imposé. | Inscriptions Entra, validation métier et responsabilités d'exploitation à confirmer. |
-| WAF : sécurité | API fermée par défaut ; signature RS256, issuer, audience, tenant, expiration et portée vérifiés ; rôle pour approbation ; contrôle de propriété ; pas de CORS permissif ni de cookies métier ; jetons en mémoire ; HTTPS en Azure ; CSP et en-têtes de protection. | MFA/Conditional Access relève du tenant ; pas de WAF réseau ou de protection DDoS applicative dédiée ajoutée. |
+| WAF : sécurité | API fermée par défaut ; sessions temporaires introspectées auprès du seul Identity partagé, révocation et rôles serveur ; signature/issuer/audience/tenant/portée vérifiés si Entra est choisi ; contrôle de propriété ; pas de CORS permissif ni de cookies métier ; jetons en mémoire ; HTTPS en Azure ; CSP et en-têtes de protection. | Comptes temporaires limités à dev/local ; MFA/Conditional Access concerne l'option Entra ; pas de WAF réseau ou de protection DDoS applicative dédiée ajoutée. |
 | WAF : fiabilité | Persistance SQL partagée en Azure, transactions, contrôle de concurrence, rejet des actions répétées, journal avec chaque transition et sauvegarde des entrées/version de politique. | Le journal n'est pas un coffre de preuve inviolable ; rétention, sauvegardes et restauration à valider avant production. |
 | WAF : performances | Maximum 100 colis et 128 Kio par requête ; calcul déterministe borné ; délais HTTP ; MSAL chargé séparément ; aucune dépendance IA pour décider. | Pas de garantie de temps d'optimisation globale ; passer à un job borné si le volume augmente. |
 | WAF : coûts | Réutilisation de Container Apps et Fabric ; pas d'IA invoquée ni de télémétrie robot temps réel supplémentaire. | Les seuils du simulateur ne sont pas des budgets Azure ; conserver les alertes et limites de répliques de l'infrastructure. |

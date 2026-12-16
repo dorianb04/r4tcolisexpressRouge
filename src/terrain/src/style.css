@@ -57,6 +57,8 @@
 .workshop .metric>strong{font-size:22px;overflow-wrap:anywhere}
 .metric>small{display:block;color:#66765c;margin-top:6px;line-height:1.5}
 .planning-note{margin-top:8px}
+.topbar{flex-wrap:wrap;gap:8px}.session-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.login-card form{display:grid;gap:10px;max-width:360px;margin:16px auto;text-align:left}
 .route-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
 .route-heading h3{margin:0}.route-heading p{font-size:12px;color:#66765c}
 .route-canvas{height:450px;min-height:300px;width:100%;margin-top:16px;border-radius:12px;overflow:hidden}

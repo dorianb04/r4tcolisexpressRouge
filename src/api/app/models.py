@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
 Identifier = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
 Positive = Annotated[int, Field(gt=0, le=100_000)]
@@ -87,6 +87,11 @@ class LoadRequest(Model):
 
 class Approval(Model):
     version: Annotated[int, Field(ge=0)]
+
+
+class PasswordLogin(Model):
+    username: Annotated[str, Field(min_length=1, max_length=64)]
+    password: Annotated[SecretStr, Field(min_length=1, max_length=256)]
 
 
 # Centimetres, kilograms and integer cents are explicit throughout the simulation.
