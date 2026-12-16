@@ -37,3 +37,6 @@ node_modules/
 *.db-wal
 *.db-shm
 .local/
+
+# Clé Azure Maps locale de la démo (jamais commitée)
+**/maps.config.local.js

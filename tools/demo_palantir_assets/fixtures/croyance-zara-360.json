@@ -1,0 +1,211 @@
+[
+  {
+    "schema": "r4t.belief.v1",
+    "parcel_id": "360",
+    "as_of": "2026-12-14T11:50:00+01:00",
+    "simulated": true,
+    "fixture": true,
+    "locations": [
+      {
+        "place_kind": "warehouse",
+        "place_id": "Entrepôt Tours",
+        "p": 0.96
+      },
+      {
+        "place_kind": "vehicle",
+        "place_id": "VAN-TRS-02",
+        "p": 0.02
+      },
+      {
+        "place_kind": "unknown",
+        "place_id": "inconnu",
+        "p": 0.02
+      }
+    ],
+    "holder_confirmed": {
+      "kind": "warehouse",
+      "id": "Entrepôt Tours",
+      "since": "2026-12-14T11:47:00+01:00"
+    },
+    "open_transfer": null,
+    "silence_h": 0.1,
+    "anomaly_p": 0.01,
+    "entropy_bits": 0.282,
+    "p_on_time": 0.97,
+    "questions": [],
+    "evidence": [
+      {
+        "kind": "scan",
+        "at": "2026-12-14T11:47:00+01:00",
+        "source": "enregistrement Zara (Tours)"
+      }
+    ]
+  },
+  {
+    "schema": "r4t.belief.v1",
+    "parcel_id": "360",
+    "as_of": "2026-12-14T16:10:00+01:00",
+    "simulated": true,
+    "fixture": true,
+    "locations": [
+      {
+        "place_kind": "vehicle",
+        "place_id": "VAN-TRS-02",
+        "p": 0.94
+      },
+      {
+        "place_kind": "warehouse",
+        "place_id": "Entrepôt Tours",
+        "p": 0.04
+      },
+      {
+        "place_kind": "unknown",
+        "place_id": "inconnu",
+        "p": 0.02
+      }
+    ],
+    "holder_confirmed": {
+      "kind": "vehicle",
+      "id": "VAN-TRS-02",
+      "since": "2026-12-14T15:30:00+01:00"
+    },
+    "open_transfer": null,
+    "silence_h": 0.3,
+    "anomaly_p": 0.02,
+    "entropy_bits": 0.383,
+    "p_on_time": 0.96,
+    "questions": [],
+    "evidence": [
+      {
+        "kind": "gps",
+        "at": "2026-12-14T16:10:00+01:00",
+        "source": "position simulée"
+      }
+    ]
+  },
+  {
+    "schema": "r4t.belief.v1",
+    "parcel_id": "360",
+    "as_of": "2026-12-14T19:44:00+01:00",
+    "simulated": true,
+    "fixture": true,
+    "locations": [
+      {
+        "place_kind": "warehouse",
+        "place_id": "Quai Issy-les-Moulineaux",
+        "p": 0.58
+      },
+      {
+        "place_kind": "vehicle",
+        "place_id": "VAN-TRS-02",
+        "p": 0.39
+      },
+      {
+        "place_kind": "unknown",
+        "place_id": "inconnu",
+        "p": 0.03
+      }
+    ],
+    "holder_confirmed": {
+      "kind": "vehicle",
+      "id": "VAN-TRS-02",
+      "since": "2026-12-14T15:30:00+01:00"
+    },
+    "open_transfer": {
+      "from": "VAN-TRS-02",
+      "to": "Entrepôt Issy-les-Moulineaux",
+      "released_at": "2026-12-14T19:43:00+01:00"
+    },
+    "silence_h": 0.05,
+    "anomaly_p": 0.03,
+    "entropy_bits": 1.137,
+    "p_on_time": 0.95,
+    "questions": [],
+    "evidence": [
+      {
+        "kind": "release",
+        "at": "2026-12-14T19:43:00+01:00",
+        "source": "VAN-TRS-02"
+      }
+    ]
+  },
+  {
+    "schema": "r4t.belief.v1",
+    "parcel_id": "360",
+    "as_of": "2026-12-14T19:48:00+01:00",
+    "simulated": true,
+    "fixture": true,
+    "locations": [
+      {
+        "place_kind": "warehouse",
+        "place_id": "Entrepôt Issy-les-Moulineaux",
+        "p": 0.97
+      },
+      {
+        "place_kind": "vehicle",
+        "place_id": "VAN-TRS-02",
+        "p": 0.01
+      },
+      {
+        "place_kind": "unknown",
+        "place_id": "inconnu",
+        "p": 0.02
+      }
+    ],
+    "holder_confirmed": {
+      "kind": "warehouse",
+      "id": "Entrepôt Issy-les-Moulineaux",
+      "since": "2026-12-14T19:47:00+01:00"
+    },
+    "open_transfer": null,
+    "silence_h": 0.02,
+    "anomaly_p": 0.02,
+    "entropy_bits": 0.222,
+    "p_on_time": 0.95,
+    "questions": [],
+    "evidence": [
+      {
+        "kind": "receipt",
+        "at": "2026-12-14T19:47:00+01:00",
+        "source": "quai d'Issy"
+      }
+    ]
+  },
+  {
+    "schema": "r4t.belief.v1",
+    "parcel_id": "360",
+    "as_of": "2026-12-17T10:32:00+01:00",
+    "simulated": true,
+    "fixture": true,
+    "locations": [
+      {
+        "place_kind": "person",
+        "place_id": "Destinataire (Le Plessis-Robinson)",
+        "p": 0.97
+      },
+      {
+        "place_kind": "vehicle",
+        "place_id": "VAN-ISY-01",
+        "p": 0.03
+      }
+    ],
+    "holder_confirmed": {
+      "kind": "person",
+      "id": "recipient",
+      "since": "2026-12-17T10:30:00+01:00"
+    },
+    "open_transfer": null,
+    "silence_h": 0.0,
+    "anomaly_p": 0.01,
+    "entropy_bits": 0.194,
+    "p_on_time": 0.99,
+    "questions": [],
+    "evidence": [
+      {
+        "kind": "signature",
+        "at": "2026-12-17T10:30:00+01:00",
+        "source": "remise négociée, créneau 10 h – 11 h"
+      }
+    ]
+  }
+]
