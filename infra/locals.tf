@@ -116,6 +116,8 @@ locals {
       R4T_API_TENANT_ID        = var.tenant_id
       R4T_API_AUDIENCE         = var.parcel_auth_audience
       R4T_PORTAL_CLIENT_ID     = var.parcel_portal_client_id
+      AZURE_MAPS_CLIENT_ID     = azurerm_maps_account.this.x_ms_client_id
+      R4T_DEMO_GALLERY         = tostring(var.environment == "dev")
     } : {})
   }
 

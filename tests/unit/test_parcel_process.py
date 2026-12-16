@@ -156,6 +156,185 @@ def test_inspection_can_attach_an_optional_private_photo_without_reusing_another
     assert demo.get(f"/operations/parcels/DEMO-001/proofs/{proof}", "client").status_code == 403
 
 
+def test_progress_is_shared_and_never_turns_a_return_into_a_delivery(demo):
+    for actor in ["client", "expediteur", "atelier", "superviseur", "support"]:
+        steps = demo.detail(actor=actor)["progress"]["steps"]
+        assert len(steps) == 5
+        assert [step["label"] for step in steps] == [
+            "Expédition", "Prise en charge", "Préparation", "Acheminement", "Livraison",
+        ]
+        assert steps[1]["state"] == "current" and not steps[4]["confirmed"]
+    demo.load()
+    assert demo.detail(actor="chauffeur")["progress"]["steps"][3]["state"] == "current"
+    assert demo.recall().status_code == 200
+    assert demo.post("/operations/parcels/DEMO-001/return-instruction", {
+        "destination": "DEMO-TOURS", "reason": "Rappel confirmé",
+    }).status_code == 200
+    steps = demo.detail(actor="client")["progress"]["steps"]
+    assert steps[4]["state"] == "interrupted" and not steps[4]["confirmed"]
+    assert steps[5]["state"] == "current" and not steps[5]["confirmed"]
+
+
+def test_delay_inquiry_is_scoped_durable_idempotent_and_not_a_payment(demo):
+    path = "/operations/parcels/DEMO-001/delay-claim"
+    assert demo.post(path, actor="atelier").status_code == 403
+    assert demo.post("/operations/parcels/DEMO-002/delay-claim", actor="client").status_code == 404
+    assert demo.post(path, actor="client").status_code == 409
+    demo.load()
+    with sessions_for(demo.engine)() as session:
+        parcel = session.get(Parcel, "DEMO-001")
+        parcel.reference_eta, parcel.contract_due = now(), now() + timedelta(days=1)
+        session.add(Position(
+            id=str(uuid.uuid4()), tour=parcel.tour, truck=parcel.truck, sequence=1,
+            latitude=47.4, longitude=0.7, occurred_at=now(),
+            eta=parcel.reference_eta + timedelta(minutes=22),
+        ))
+        session.commit()
+    assert demo.detail(actor="client")["delay_claim"]["available"]
+    result = demo.post(path, actor="client")
+    assert result.status_code == 200 and result.json()["status"] == "À instruire"
+    assert demo.post(path, actor="client").json() == {**result.json(), "duplicate": True}
+    detail = demo.detail(actor="client")
+    assert not detail["delay_claim"]["available"]
+    assert detail["delay_claim"]["request"]["id"] == result.json()["id"]
+    assert all("actor" not in event and "data" not in event for event in detail["events"])
+    with sessions_for(demo.engine)() as session:
+        assert session.get(Parcel, "DEMO-001").stage == "Acheminement"
+        assert len(session.scalars(select(ExceptionCase).where(
+            ExceptionCase.kind == "Indemnisation",
+        )).all()) == 1
+
+
+def test_stale_gps_does_not_open_an_inquiry_but_actual_late_delivery_does(demo):
+    demo.load()
+    with sessions_for(demo.engine)() as session:
+        parcel = session.get(Parcel, "DEMO-001")
+        parcel.reference_eta, parcel.contract_due = now(), now() + timedelta(days=1)
+        session.add(Position(
+            id=str(uuid.uuid4()), tour=parcel.tour, truck=parcel.truck, sequence=1,
+            latitude=47.4, longitude=0.7, occurred_at=now() - timedelta(minutes=3),
+            eta=now() + timedelta(hours=2),
+        ))
+        session.commit()
+    assert not demo.detail(actor="client")["delay_claim"]["available"]
+    assert demo.post("/operations/parcels/DEMO-001/delay-claim", actor="client").status_code == 409
+    with sessions_for(demo.engine)() as session:
+        session.get(Parcel, "DEMO-001").contract_due = now() - timedelta(minutes=1)
+        session.commit()
+    assert demo.command("deliver", actor="chauffeur", proof_id=demo.proof()).status_code == 200
+    assert demo.detail(actor="client")["delay_claim"]["basis"] == (
+        "Livraison après l'échéance contractuelle"
+    )
+
+
+@pytest.mark.parametrize("observation,condition", [
+    ("none_visible", "Conforme"), ("crushed", "Anomalie"), ("torn", "Anomalie"),
+    ("uncertain", None), ("unusable", None),
+])
+def test_real_vision_contract_is_bound_to_private_photo_and_human_confirmation(
+    demo, observation, condition,
+):
+    from r4t_ai.damage_pilot import Observation
+
+    demo.client.app.state.vision = SimpleNamespace(
+        assess=MagicMock(return_value=Observation(observation)), deployment="llm",
+    )
+    assert demo.command("receive").status_code == 200
+    proof = demo.proof(purpose="inspect", actor="atelier")
+    path = f"/operations/parcels/DEMO-001/proofs/{proof}/assessment"
+    assert demo.post(path, actor="client").status_code == 403
+    demo.client.app.state.vision.assess.assert_not_called()
+    response = demo.post(path, actor="atelier")
+    assert response.status_code == 200, response.text
+    assessment = response.json()
+    assert assessment["condition"] == condition and assessment["advisory_only"]
+    assert demo.detail()["condition"] == "Non contrôlé"
+    assert demo.post(path, actor="atelier").json() == assessment
+    demo.client.app.state.vision.assess.assert_called_once()
+    image = demo.client.app.state.vision.assess.call_args.args[0]
+    assert image.startswith(b"\xff\xd8\xff")
+    assert all("Suggestion IA" not in e["title"] for e in demo.detail(actor="client")["events"])
+    wrong = "Anomalie" if condition == "Conforme" else "Conforme"
+    assert demo.command(
+        "inspect", condition=wrong, proof_id=proof, assessment_id=assessment["id"], note="Contrôle",
+    ).status_code == 422
+    if condition:
+        assert demo.command(
+            "inspect", condition=condition, proof_id=proof,
+            assessment_id=assessment["id"], note=assessment["comment"],
+        ).status_code == 200
+        assert demo.detail()["blocked"] == (condition == "Anomalie")
+        assert demo.post(path, actor="atelier").status_code == 422
+
+
+def test_vision_outage_is_explicit_and_never_validates_the_parcel(demo):
+    from r4t_ai.damage_pilot import VisionUnavailable
+
+    demo.client.app.state.vision = SimpleNamespace(
+        assess=MagicMock(side_effect=VisionUnavailable("Unavailable")), deployment="llm",
+    )
+    assert demo.command("receive").status_code == 200
+    proof = demo.proof(purpose="inspect", actor="atelier")
+    result = demo.post(f"/operations/parcels/DEMO-001/proofs/{proof}/assessment", actor="atelier")
+    assert result.status_code == 503
+    assert demo.detail()["condition"] == "Non contrôlé"
+    assert not any(e["title"].startswith("Suggestion IA") for e in demo.detail()["events"])
+
+
+def test_customer_gps_is_only_the_active_parcel_trace_after_loading(demo, monkeypatch):
+    monkeypatch.setattr("mobility.main.authorize_map", lambda settings: {"client_id": "test"})
+    assert demo.get("/mobility/maps-token", "client").status_code == 403
+    assert demo.get("/mobility/parcels/DEMO-001/maps-token", "client").status_code == 409
+    assert demo.get("/mobility/parcels/DEMO-002/maps-token", "client").status_code == 404
+    demo.load()
+    with sessions_for(demo.engine)() as session:
+        for sequence, stamp in enumerate([now() - timedelta(minutes=1), now()], 1):
+            session.add(Position(
+                id=str(uuid.uuid4()), tour="DEMO-TOUR", truck="DEMO-T12", sequence=sequence,
+                latitude=47 + sequence / 10, longitude=0.7, occurred_at=stamp, eta=now(),
+            ))
+        session.commit()
+    transport = demo.detail(actor="client")["transport"]
+    assert transport["fresh"] and transport["position"] == [0.7, 47.2]
+    assert transport["trace"] == [[0.7, 47.2]]
+    assert "truck" not in transport and "tour" not in transport
+    assert demo.get("/mobility/parcels/DEMO-001/maps-token", "client").status_code == 200
+    with sessions_for(demo.engine)() as session:
+        for point in session.scalars(select(Position)):
+            point.occurred_at -= timedelta(minutes=3)
+        session.commit()
+    transport = demo.detail(actor="client")["transport"]
+    assert not transport["fresh"] and transport["position"] is None
+    assert demo.command("deliver", actor="chauffeur", proof_id=demo.proof()).status_code == 200
+    assert demo.detail(actor="client")["transport"] is None
+    assert demo.get("/mobility/parcels/DEMO-001/maps-token", "client").status_code == 409
+
+
+def test_control_tower_distinguishes_handover_route_progress_and_actual_deliveries(demo):
+    from parcel_core.database import Route
+
+    assert demo.get("/tracking/network", "client").status_code == 403
+    assert demo.command("receive").status_code == 200
+    assert demo.command("inspect").status_code == 200
+    assert demo.command("release", destination="DEMO-T12", tour="DEMO-TOUR").status_code == 200
+    graph = demo.get("/tracking/network").json()
+    assert graph["links"][0]["awaiting"] == 1
+    assert next(n for n in graph["nodes"] if n["label"] == "DEMO-T12")["parcels"] == 0
+    assert demo.command("load", actor="chauffeur", truck="DEMO-T12", tour="DEMO-TOUR").status_code == 200
+    with sessions_for(demo.engine)() as session:
+        route = session.get(Route, "DEMO-TOUR")
+        route.progress_seconds, route.completed_at = route.duration_seconds, now()
+        session.commit()
+    truck = demo.get("/mobility/fleet").json()[0]
+    assert truck["progress_percent"] == 100
+    assert truck["counts"]["remaining"] == 1 and truck["counts"]["delivered"] == 0
+    graph = demo.get("/tracking/network").json()
+    assert graph["links"][0]["received"] == 1 and graph["links"][0]["awaiting"] == 0
+    assert demo.recall().status_code == 200
+    counts = demo.get("/mobility/fleet").json()[0]["counts"]
+    assert counts["remaining"] == 0 and counts["blocked"] == 1 and counts["onboard"] == 1
+
+
 def test_departure_is_not_receipt_and_only_receiver_can_accept_next_workshop(demo):
     with sessions_for(demo.engine)() as session:
         session.add(Access(subject="receiver", kind="warehouse", resource="SECOND"))

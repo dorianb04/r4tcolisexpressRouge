@@ -125,7 +125,20 @@ def create_app(store: Store | None = None) -> FastAPI:
         return {"auth_mode": auth.mode, "tenant_id": auth.tenant,
                 "client_id": auth.client, "scope": auth.scope,
                 "policy_version": POLICY_VERSION, "simulation": True,
-                "orders_source": orders_source, "maps_client_id": maps_client_id}
+                "orders_source": orders_source, "maps_client_id": maps_client_id,
+                "local_profile_switcher": auth.local_profile_switcher}
+
+    if auth.local_profile_switcher:
+        @api.post("/api/identity/workshop")
+        def workshop_login(request: Request, authorization: str | None = Header(default=None)):
+            if (request.client is None
+                    or request.client.host not in {"127.0.0.1", "::1", "testclient"}
+                    or request.url.hostname not in {"127.0.0.1", "localhost", "::1"}):
+                raise HTTPException(403, "Selection de profil reservee a cet ordinateur.")
+            origin = request.headers.get("origin")
+            if origin and origin != str(request.base_url).rstrip("/"):
+                raise HTTPException(403, "Origine de demonstration refusee.")
+            return auth.workshop_login(authorization)
 
     @api.post("/api/identity/login")
     def password_login(body: PasswordLogin):

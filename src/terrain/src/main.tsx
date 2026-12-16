@@ -5,7 +5,7 @@ import {
   Package, Play, RotateCcw, ShieldCheck, Truck, Wifi, AlertTriangle,
 } from "lucide-react";
 import {
-  initialize, request, signIn, signedIn, passwordSignIn, passwordSignOut,
+  initialize, request, signIn, signedIn, passwordSignIn, passwordSignOut, workshopSignIn,
   type Config, type Parcel, type Robot,
   type SimulationPlan, type Vehicle, type DailyBudget, type SlaSummary, type RouteStop,
 } from "./api";
@@ -217,7 +217,15 @@ function App() {
       {!config ? <div className="empty"><LoaderCircle className="spin" /> Connexion au service…</div>
         : !signedIn()
           ? <div className="login-card"><h2>Votre atelier est protégé</h2>
-            {config.auth_mode === "password" ? <><p>Utilisez le compte temporaire partagé de la démonstration. Connexion limitée à 15 minutes.</p>
+            {config.auth_mode === "password" ? <>{config.local_profile_switcher
+              ? <><p>Choisissez le profil Atelier pour préparer le chargement du camion. Session partagée limitée à 15 minutes.</p>
+                <button className="primary" disabled={busy} onClick={() => action(async () => {
+                  clearWorkshop();
+                  await workshopSignIn();
+                  await loadWorkshop();
+                })}><Truck size={20} />{busy ? "Connexion…" : "Entrer dans l’atelier"}</button></>
+              : <p>Utilisez le compte temporaire partagé de la démonstration. Connexion limitée à 15 minutes.</p>}
+              <details open={!config.local_profile_switcher}><summary>Utiliser un autre compte</summary>
               <form onSubmit={event => {
                 event.preventDefault();
                 const form = event.currentTarget;
@@ -234,7 +242,7 @@ function App() {
                 <label htmlFor="login-username">Identifiant</label><input id="login-username" name="username" autoComplete="username" maxLength={64} required disabled={busy} />
                 <label htmlFor="login-password">Mot de passe</label><input id="login-password" name="password" type="password" autoComplete="current-password" maxLength={256} required disabled={busy} />
                 <button className="primary" disabled={busy} type="submit">{busy ? "Connexion…" : "Se connecter"}</button>
-              </form></>
+              </form></details></>
               : <><p>Connectez-vous avec votre compte d’équipe.</p><button className="primary" onClick={() => action(signIn)}>Se connecter avec Microsoft</button></>}
           </div>
           : <>

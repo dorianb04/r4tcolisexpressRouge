@@ -40,7 +40,7 @@ jobs:
 
       - name: Validate
         run: |
-          for dir in infra infra/bootstrap infra/parcel-access; do
+          for dir in infra infra/bootstrap infra/parcel-access infra/ai-access; do
             terraform -chdir="${dir}" init -backend=false -input=false -no-color
             terraform -chdir="${dir}" validate -no-color
           done
@@ -62,6 +62,7 @@ jobs:
           terraform -chdir=infra test -no-color
           terraform -chdir=infra/bootstrap test -no-color
           terraform -chdir=infra/parcel-access test -no-color
+          terraform -chdir=infra/ai-access test -no-color
 
   iac-security:
     name: iac-security
@@ -271,6 +272,7 @@ jobs:
           fabric-registry-publishable-key: ${{ vars.FABRIC_REGISTRY_PUBLISHABLE_KEY }}
           parcel-enabled: ${{ vars.PARCEL_ENABLED }}
           parcel-password-auth: ${{ vars.PARCEL_PASSWORD_AUTH }}
+          parcel-password-mirroring-excluded: ${{ vars.PARCEL_PASSWORD_MIRRORING_EXCLUDED }}
           parcel-auth-audience: ${{ vars.PARCEL_AUTH_AUDIENCE }}
           parcel-portal-client-id: ${{ vars.PARCEL_PORTAL_CLIENT_ID }}
           parcel-delay-minutes: ${{ vars.PARCEL_DELAY_MINUTES }}

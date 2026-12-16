@@ -174,7 +174,13 @@ Les clés locales sont désactivées sur Foundry et AI Search. Le rôle d'exécu
 
 **Audiences Entra ID vérifiées sur cet environnement :** `https://ai.azure.com` pour Agent Service et l'API Decision (`/providers/microsoft/v1/systemone`), `https://cognitiveservices.azure.com` pour les appels OpenAI (LLM, embeddings), `https://search.azure.com` pour AI Search. Le jeton Cognitive Services renvoie un refus 403 sur Decision malgré le rôle Foundry User ; utiliser l'audience Foundry pour cette route.
 
-**Les ressources de cette section, à l'exception de la connexion `ai-search`, figurent dans l'état Terraform local du 16/12 : ne pas relancer les commandes `terraform import` qui figuraient ici.** Les quatre affectations de rôle du projet et d'AI Search ont été recréées à l'identique par Terraform le 16/12, dans cet état local : leur portée était écrite en minuscules (`resourcegroups`), ce qui forçait leur remplacement. Leurs anciens identifiants n'existent plus. Si l'état distant est retenu comme référence, tout import doit viser les identifiants actuels, à relire dans Azure, et non ceux qui figuraient ici. Le choix de l'état de référence pour dev reste ouvert, deux états se chevauchant : voir la section 5 et [`exploitation.md`](exploitation.md).
+**Historique du 16/12 : ne pas relancer les anciennes commandes d'import.**
+Les quatre affectations de rôle du projet et d'AI Search ont été recréées à
+l'identique par Terraform dans l'état local initial : leur portée était écrite
+en minuscules (`resourcegroups`), ce qui forçait leur remplacement. Leurs anciens
+identifiants n'existent plus. La reprise décrite en section 5 a depuis adopté les
+ressources existantes dans le backend canonique ; l'ancien état local n'est plus
+une source à migrer par-dessus celui-ci.
 
 Restent hors Terraform : les accès directs du compte de développement et la connexion `ai-search` du projet. Le groupe de l'équipe reçoit ses rôles dans `infra/rbac.tf` lorsque `TEAM_GROUP_OBJECT_ID` est renseigné. AI Search Basic a un coût fixe tant qu'il existe.
 
@@ -185,18 +191,87 @@ L'environnement dev a été déployé et adopté le 16/12 à 1 h par l'administr
 - **Importés, rien recréé :** capacité F4, espace de travail et base SQL `R4TColisExpress`, Foundry, son projet et ses trois modèles (`llm` gpt-6-luna en DataZoneStandard, `decision` Microsoft-Decision-1.1 capacité 10, `embeddings`), AI Search. Les rôles du projet et de Search, créés avec une portée en minuscules, ont été recréés à l'identique.
 - **Créés :** Key Vault, stockage des preuves, registre, Log Analytics, Application Insights, Azure Maps, identités managées et rôles, environnement Container Apps, 4 applications et 2 tâches (image provisoire), Eventhouse `r4t-temps-reel`, base KQL `r4t-positions`, Eventstream `r4t-positions`, carte `r4t-tour-de-controle`.
 - **Non gérés par Terraform, intacts :** machine virtuelle, réseau et Bastion de la jumpbox ; éléments `r4t-parameter-registry` de l'espace de travail.
-- **État Terraform local** : `.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian (ignoré par git). À migrer dans le conteneur `tfstate-dev` du bootstrap avant le premier déploiement par la CD (clé `dev.tfstate`, contrat du backend inchangé) :
+- **État Terraform local initial** : `.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian (ignoré par git). Ne pas le migrer par-dessus le backend désormais utilisé ; suivre la reprise ci-dessous.
 
-  ```bash
-  # 1. Backend local temporaire, pointé sur l'état du 16/12 (ne pas committer ce fichier)
-  printf 'terraform {\n  backend "local" {\n    path = "../.copilot-tracking/deploy/dev/terraform.tfstate"\n  }\n}\n' > infra/backend_override.tf
-  terraform -chdir=infra init -reconfigure
-  # 2. Retour au backend azurerm et copie de l'état (répondre « yes »)
-  rm infra/backend_override.tf
-  terraform -chdir=infra init -migrate-state $(terraform -chdir=infra/bootstrap output -json backend_config | jq -r .dev)
-  ```
+**Reprise effectuée :** la copie historique étant indisponible, les ressources
+existantes configurées ont été importées dans le backend privé
+`tfstate/dev.tfstate`, sans écraser APIM ni recréer le socle. Cet état contient
+désormais **57 instances de ressources gérées**, après les cinq créations de
+la release IA. Ne jamais le remplacer par l'ancien état local avec `state push`
+ou une migration aveugle. Les apply globaux restent suspendus en attendant la
+revue des écarts résiduels et de la configuration du bootstrap/CD.
 
-  Puis un `plan` local avec les mêmes `TF_VAR_*` que l'adoption : le premier plan de la CD ajoute l'identité de déploiement aux administrateurs de la capacité et de l'espace de travail, et crée le budget si `BUDGET_CONTACT_EMAILS` est renseigné ; aucune suppression ni aucun remplacement n'est attendu.
+L'image Python de l'API et les cinq routes `/ai` APIM ont été déployées par un
+plan ciblé examiné, sans redéployer les webs ni les jobs. Les définitions KQL
+exportées avant/après sont identiques ; Eventstream n'a pas été republié.
+`/healthz` répond 200, les appels anonymes sont refusés 401 et `/readyz` reste
+503 tant que les autorisations métier et prérequis Entra/Fabric ne sont pas
+validés. Détails et digest : [intégration IA](integration-api-ia.md).
+
+Pour un opérateur administrateur du workspace mais pas de la capacité,
+`fabric_skip_capacity_state_validation=true` remplace la recherche native
+Fabric par une garde ARM AzAPI exigeant une capacité `Active`. Cette garde est
+une dépendance du workspace ; un état suspendu ou inconnu bloque les lectures
+au lieu de risquer de retirer des éléments de l'état. L'opérateur doit disposer
+du droit de lecture ARM ; aucune permission n'est accordée par cette option.
+La validation native reste le défaut.
+
+Le premier import du workspace avec Fabric 1.15.1 ne connaît pas encore ce
+flag : son premier `Read` peut donc nécessiter un administrateur de capacité.
+Si un ajout temporaire est explicitement approuvé, préserver les administrateurs
+existants, importer, persister le flag gardé par un plan ciblé examiné, puis
+retirer le droit temporaire par Terraform. Vérifier les membres ARM et un nouveau
+plan ciblé sans ce droit. Cette séquence a été effectuée : le droit temporaire
+a été retiré et le plan capacité/workspace ne propose aucun changement.
+Cela ne valide pas un apply global ni le parcours métier IA de bout en bout.
+
+### 5.1. Release métier préparée, non déployée
+
+Le 16 décembre, la branche métier a intégré la reprise IA et la composition
+optionnelle de l'atelier de chargement. Les parcours locaux couvrent le suivi
+complet, le contrôle photo avec le modèle Azure existant et confirmation humaine,
+les demandes d'indemnisation, le graphe des remises et le parcours GPS simulé.
+Les compteurs de tournée distinguent les colis à charger, à livrer, bloqués,
+en retour et livrés ; la fin du tracé ne vaut jamais preuve de livraison.
+
+Douze images ont été construites dans l'ACR existant, sans remplacer le digest
+de `r4t-api`. **Elles ne constituent pas une release déployable validée :**
+le migrateur a ensuite reçu un verrou anti-réplication des données
+d'authentification ; sa reconstruction a été bloquée avant soumission par un
+refus ARM `AuthorizationFailed` (403) sur le registre et son groupe de ressources.
+Ne pas déployer l'ancienne image `r4t-migrator:journey-ee1abfc`, qui précède ce
+verrou. Les comptes SQL temporaires n'ont pas été initialisés.
+
+**Aucun `terraform apply`, aucune création de table ou de compte dans Fabric
+n'a été exécuté pour cette release.** Le contrôle SQL en lecture seule a confirmé
+l'absence de tables `r4t_*` et la présence des quatre tables `TransportSimulation*`.
+La CD reste `disabled_manually` ; aucun diagnostic ne justifie de la réactiver.
+Les anciens plans binaires préparatoires sont à régénérer, jamais à réappliquer.
+
+Prérequis de reprise :
+
+1. Rétablir l'accès ARM/ACR autorisé, sans changer de compte pour contourner un
+   refus. Reconstruire le migrateur depuis le code protégé, puis épingler tous
+   les composants par digest en conservant la clé `api` de la release IA.
+2. Relire le backend canonique et un nouveau plan. Maintenir hors périmètre les
+   modifications Eventstream/carte et les changements IA non justifiés ; aucun
+   remplacement ou effacement du socle existant n'est accepté implicitement.
+3. Préparer uniquement le schéma d'authentification vide, faire exclure les trois
+   tables `r4t_login_*` de la réplication Fabric/OneLake et vérifier cette
+   exclusion **avant** d'attester `parcel_password_mirroring_excluded=true`.
+   La [procédure métier](architecture-technique-colis.md#alternative-temporaire--comptes-sql-du-démonstrateur)
+   précise ce verrou ; Terraform ne prétend pas effectuer la configuration de
+   réplication manuelle.
+4. Exécuter `migrate`, puis `seed` explicitement et rétablir `migrate`. Le job
+   applique également les droits SQL limités de l'atelier si celui-ci est activé.
+   Vérifier ensuite les connexions réelles, les périmètres, la readiness, le
+   contrôle photo, les tuiles Azure Maps et les positions GPS avant d'annoncer
+   le cloud opérationnel.
+
+Le portail local reste distinct : `python tools\run_parcel_demo.py --port 8096`.
+Ses raccourcis de profil ne sont jamais activés dans Azure. Une démonstration
+locale, même réussie, n'est pas une validation des identités managées ou du
+parcours cloud.
 
 ### 6. Secrets de l'API d'imprévus (le jour J)
 

@@ -28,14 +28,14 @@ Le compte Azure Maps, l'APIM partagée et l'environnement Container Apps existen
 ```mermaid
 flowchart LR
     U[Mobile ou ordinateur] --> W[terrain : React / nginx]
-    W -->|Jeton Entra transmis sans stockage serveur| A[api : FastAPI]
+    W -->|Session temporaire ou jeton Entra| A[api : FastAPI]
     A --> R[Règles et placement déterministes]
     A -->|Identité managée, TLS| D[(SQL Fabric : tables de simulation)]
     A --> I[Identity partagé : comptes temporaires de démo]
     U -. option Entra .-> E[Microsoft Entra : connexion et consentement]
 ```
 
-- `src/terrain` : React, TypeScript, Vite, MSAL ; pas de secret dans le navigateur.
+- `src/terrain` : React, TypeScript, Vite, MSAL ; aucun secret embarqué, sessions en mémoire uniquement.
 - `src/api/app/planner.py` : règles saisonnières et heuristique de placement bornée à 100 colis.
 - `src/api/app/packing.py` : géométrie 3D, orientations, supports, charges cumulées et séquences de chargement et déchargement.
 - `src/api/app/sla.py` : exposition pédagogique conditionnelle aux remboursements de transport, sans décision d'indemnisation.
@@ -240,7 +240,11 @@ Le formulaire appelle un relais fixe `/api/identity/login` vers `POST /identity/
 
 Ce mode ne remplace ni les identités techniques Fabric/Maps, ni les frontières Entra de `/ai` et OBO Fabric. Le mode anonyme `local` demeure interdit dans Container Apps. Les plans créés sous `local-simulator` ne sont pas automatiquement transférés à un compte temporaire.
 
-**État du raccordement :** l'adaptateur et le formulaire sont vérifiés contre le contrat partagé ; les tests simulent ses réponses sans créer de comptes. L'activation sur une instance partagée et le parcours réel login/chargement restent à effectuer quand cette instance est annoncée disponible.
+Pour la démonstration **locale uniquement**, activer `R4T_SIMULATION_LOCAL_PROFILE_SWITCHER=1` avec l'URL HTTP loopback de l'instance partagée existante. Le bouton **« Entrer dans l’atelier »** appelle `/api/identity/workshop`, qui relaie exclusivement `POST /demo/session/atelier` au runner partagé. Ce dernier ouvre une véritable session du compte Atelier existant ; aucun mot de passe n'est copié ou envoyé par le navigateur. Les requêtes d'une autre origine, d'un hôte non loopback ou d'un client distant sont refusées. Sans activation explicite, et en Azure même si la variable est positionnée, cette route n'existe pas. Le formulaire classique reste disponible sous « Utiliser un autre compte ».
+
+Le profil Atelier conserve les droits `Workshop`, sans approbation superviseur. Une session antérieure explicitement fournie au relais est transmise au sélecteur partagé pour révocation ; le bouton de déconnexion utilise toujours `/identity/logout`. Le sélecteur ne crée ni compte ni autorité locale de remplacement.
+
+**État du raccordement :** le choix du profil Atelier et l'accès réel au catalogue ont été vérifiés avec l'instance locale partagée. Les tests de contrat ne créent pas de comptes supplémentaires. Le parcours complet de chargement multi-profils et le déploiement Azure restent à valider séparément ; l'accès local ne prouve pas une activation Azure.
 
 ### Option Entra, non requise pour la démo
 
@@ -264,7 +268,12 @@ Si le mode `entra` est choisi ultérieurement, la composition Terraform doit inj
 
 Un administrateur de la base applique `src/api/schema.sql` dans la base SQL Fabric existante. Le script ne modifie aucune table métier.
 
-Créer l'utilisateur SQL associé à l'identité managée de l'API (`id-api-…`) si nécessaire, avec le schéma par défaut `dbo`, puis lui accorder uniquement :
+Le migrateur partagé peut créer l'utilisateur `r4t-loading`, associé au **client ID**
+de l'identité managée dédiée de l'atelier, et appliquer ces droits de façon
+rejouable. Terraform transmet cet identifiant dans `R4T_SQL_CLIENT_IDS` uniquement
+si `loading_enabled=true` ; aucun rôle workspace n'est ajouté pour l'atelier.
+Une identité SQL déjà présente avec un autre SID provoque un refus explicite.
+La préparation manuelle équivalente, sous un administrateur autorisé, accorde uniquement :
 
 ```sql
 GRANT SELECT, INSERT, UPDATE
@@ -277,7 +286,9 @@ GRANT SELECT
     ON OBJECT::dbo.TransportSimulationLots TO [nom-de-l-identite-api];
 ```
 
-Remplacer le nom par l'identité réellement créée par Terraform ; ce n'est pas le nom de l'inscription SPA. Ne pas attribuer `db_owner` à l'application pour faire disparaître un problème d'accès.
+Remplacer le nom par l'utilisateur SQL réellement associé à l'identité créée
+par Terraform ; ce n'est pas le nom de l'inscription SPA. Ne pas attribuer
+`db_owner` à l'application pour faire disparaître un problème d'accès.
 
 `python -m app.init_store` peut créer les tables sous une identité de déploiement autorisée, mais ne prépare ni vues SQL ni lot : utiliser le script T-SQL pour ceux-ci. Ce n'est pas exécuté automatiquement par l'API en Azure. La préparation SQL administrative doit précéder son démarrage.
 
@@ -289,12 +300,36 @@ Les Dockerfiles suivent la convention existante : contexte de construction `src`
 
 ```powershell
 docker build -f src\api\Dockerfile.loading -t r4t-loading-api:local src
-docker build -f src\terrain\Dockerfile.loading -t r4t-loading-terrain:local src
+docker build -f src\terrain\Dockerfile.loading -t r4t-loading-web:local src
 ```
 
 Les images s'exécutent avec des utilisateurs non-root. `terrain` écoute sur 8080 et relaie les appels vers `R4T_API_URL`, fournie par Terraform ; le navigateur n'appelle pas arbitrairement une URL d'API configurable par l'utilisateur.
 
-La CI ajoute la compilation et les parcours Playwright ordinateur/mobile aux tests Python existants. La CD générale conserve ses hôtes et son circuit Terraform/OIDC/registre/Container Apps ; elle n'active pas ces Dockerfiles autonomes. Le déploiement de l'atelier attend sa composition approuvée, l'état canonique, les droits techniques SQL/Maps et le service Identity partagé disponible. Aucun `terraform apply` ou changement de la base n'est déclenché par un lancement local.
+**Composition dédiée, inactive par défaut :** `infra/loading.tf` n'ajoute rien tant
+que `loading_enabled=false`. Son activation prévoit **deux Container Apps
+supplémentaires**, à signaler avant création : `ca-loading-api-…`, interne à
+l'environnement existant, et `ca-loading-web-…`, seul point d'entrée public HTTPS.
+Aucun remplacement de `ca-api` IA, du portail colis `terrain`, de Fabric, d'APIM,
+de Maps ou de l'ACR. Une identité managée dédiée à l'API reçoit uniquement
+`AcrPull` sur le registre et `Azure Maps Data Reader` sur le compte existant ;
+le frontend réutilise l'identité web existante. Les permissions SQL limitées
+ci-dessus restent une étape explicite du migrateur, pas un rôle workspace large.
+
+Paramètres de la release, sans nouvel identifiant ou mot de passe :
+
+| Paramètre | Valeur |
+|---|---|
+| `loading_enabled` | `true` uniquement en dev, après revue des ressources supplémentaires. |
+| `parcel_enabled`, `parcel_password_auth`, `apim_enabled` | `true` ; réutilisation obligatoire d'Identity et de la passerelle partagés. |
+| `component_images["loading-api"]` | Image du registre existant `…/r4t-loading-api@sha256:<64 caractères>`, construite avec `src\api\Dockerfile.loading`. |
+| `component_images["loading-web"]` | Image du registre existant `…/r4t-loading-web@sha256:<64 caractères>`, construite avec `src\terrain\Dockerfile.loading`. |
+| `loading_lot_id` | Lot déjà présent ; défaut `PARIS-20261217-V1`. |
+
+Terraform injecte l'URL HTTPS `/identity` d'APIM, le client ID Maps et l'URL SQL sans mot de passe construite depuis la base Fabric existante. La source est strictement `fabric` et le raccourci de profil local est désactivé. L'URL du backend transmise à nginx utilise son FQDN interne réel, pas une adresse publique inventée. Les sondes vérifient `/healthz` et, pour l'API, `/readyz` avec accès effectif au stockage.
+
+L'opérateur Terraform unique prépare l'identité dédiée, fait accorder son accès à la base et les permissions SQL ci-dessus par l'administrateur autorisé, puis active les images et vérifie la readiness. Les tables et le lot doivent déjà exister. Aucune migration métier ou création de comptes n'est incluse. Le quota APIM des tentatives de login doit être distingué de celui des introspections `/identity/whoami` : chaque action du chargeur vérifie sa session, donc un plafond global de dix appels par minute bloquerait le parcours normal.
+
+La CI ajoute la compilation et les parcours Playwright ordinateur/mobile aux tests Python existants. La CD générale conserve ses hôtes et son circuit Terraform/OIDC/registre/Container Apps ; elle n'active pas ces Dockerfiles autonomes. Ce patch est une préparation reproductible, **pas une preuve de déploiement**. Le déploiement de l'atelier attend l'opérateur root, la revue du plan canonique, les droits techniques SQL/Maps et le service Identity partagé disponible dans Azure. Aucun `terraform apply` ou changement de la base n'est déclenché par un lancement local.
 
 Après déploiement : vérifier `/healthz`, `/readyz`, le refus d'accès sans session, la connexion partagée depuis l'origine HTTPS finale, l'expiration/révocation, les rôles et la persistance après changement de réplique. Le stockage MSSQL et le service Identity réels doivent être validés ensemble en dev : les tests locaux de contrat ne les remplacent pas. La connexion Entra n'est à vérifier que si cette option est activée.
 
