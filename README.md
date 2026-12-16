@@ -10,6 +10,14 @@ owner per action), the operating procedures and a map of the team's documentatio
 For the team's AI/Search module, agent boundaries and Nora's RACI handoff, see
 [`docs/ia-nora.md`](./docs/ia-nora.md).
 
+## Loading simulation
+
+The responsive transport simulator is documented in
+[`docs/simulateur-chargement.md`](docs/simulateur-chargement.md), including local
+startup, Entra/SQL prerequisites, security controls and explicit simulation limits.
+The proposed business policies are in
+[`docs/regles-transport-saisonnier.md`](docs/regles-transport-saisonnier.md).
+
 ## Step 1: Deploy the environment
 
 - [Option 1: Deploy with Terraform](#option-1-deploy-with-terraform)

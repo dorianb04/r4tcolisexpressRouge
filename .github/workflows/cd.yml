@@ -42,9 +42,42 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/terraform-init
+        # Liste explicite : paramètres non sensibles par variables, valeurs
+        # personnelles ou propres au tenant par secrets (masqués). Jamais toJSON(vars).
         with:
-          github-vars: ${{ toJSON(vars) }}
+          azure-client-id: ${{ vars.AZURE_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          azure-subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          tfstate-resource-group: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+          tfstate-storage-account: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+          tfstate-container: ${{ vars.TFSTATE_CONTAINER }}
           state-key: dev.tfstate
+          resource-group-name: ${{ vars.RESOURCE_GROUP_NAME }}
+          name-suffix: ${{ vars.NAME_SUFFIX }}
+          fabric-capacity-name: ${{ vars.FABRIC_CAPACITY_NAME }}
+          import-existing-fabric-capacity: ${{ vars.IMPORT_EXISTING_FABRIC_CAPACITY }}
+          existing-fabric-capacity-id: ${{ vars.EXISTING_FABRIC_CAPACITY_ID }}
+          existing-fabric-workspace-id: ${{ vars.EXISTING_FABRIC_WORKSPACE_ID }}
+          existing-fabric-sql-database-id: ${{ vars.EXISTING_FABRIC_SQL_DATABASE_ID }}
+          api-auth-audience: ${{ vars.API_AUTH_AUDIENCE }}
+          simulation-api-client-id: ${{ vars.SIMULATION_API_CLIENT_ID }}
+          simulation-spa-client-id: ${{ vars.SIMULATION_SPA_CLIENT_ID }}
+          apim-enabled: ${{ vars.APIM_ENABLED }}
+          fabric-registry-backend-url: ${{ vars.FABRIC_REGISTRY_BACKEND_URL }}
+          fabric-registry-publishable-key: ${{ vars.FABRIC_REGISTRY_PUBLISHABLE_KEY }}
+          parcel-enabled: ${{ vars.PARCEL_ENABLED }}
+          parcel-password-auth: ${{ vars.PARCEL_PASSWORD_AUTH }}
+          parcel-auth-audience: ${{ vars.PARCEL_AUTH_AUDIENCE }}
+          parcel-portal-client-id: ${{ vars.PARCEL_PORTAL_CLIENT_ID }}
+          parcel-delay-minutes: ${{ vars.PARCEL_DELAY_MINUTES }}
+          parcel-eventhub-namespace: ${{ vars.PARCEL_EVENTHUB_NAMESPACE }}
+          parcel-eventhub-name: ${{ vars.PARCEL_EVENTHUB_NAME }}
+          fabric-capacity-admins: ${{ secrets.FABRIC_CAPACITY_ADMINS }}
+          fabric-workspace-admins: ${{ secrets.FABRIC_WORKSPACE_ADMINS }}
+          team-group-object-id: ${{ secrets.TEAM_GROUP_OBJECT_ID }}
+          budget-contact-emails: ${{ secrets.BUDGET_CONTACT_EMAILS }}
+          apim-publisher-email: ${{ secrets.APIM_PUBLISHER_EMAIL }}
+          events-api-url: ${{ secrets.EVENTS_API_URL }}
 
       - name: Plan
         run: terraform -chdir=infra plan -no-color -var-file=environments/dev.tfvars -out=tfplan > /dev/null
@@ -115,11 +148,12 @@ jobs:
         # Applications par persona et tâches : src/<component>/Dockerfile.
         component: [api, suivi, tour, terrain, operations, tracking, mobility, identity, collector, simulator, migrator]
     env:
+      # `|| '{}'` : pas d'erreur de modèle quand le job infra échoue sans sortie.
       COMPONENT: ${{ matrix.component }}
-      RG: ${{ fromJSON(needs.infra.outputs.outputs).resource_group }}
-      REGISTRY: ${{ fromJSON(needs.infra.outputs.outputs).registry }}
-      APP_NAME: ${{ fromJSON(needs.infra.outputs.outputs).apps[matrix.component] }}
-      JOB_NAME: ${{ fromJSON(needs.infra.outputs.outputs).jobs[matrix.component] }}
+      RG: ${{ fromJSON(needs.infra.outputs.outputs || '{}').resource_group }}
+      REGISTRY: ${{ fromJSON(needs.infra.outputs.outputs || '{}').registry }}
+      APP_NAME: ${{ fromJSON(needs.infra.outputs.outputs || '{}').apps[matrix.component] }}
+      JOB_NAME: ${{ fromJSON(needs.infra.outputs.outputs || '{}').jobs[matrix.component] }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -173,9 +207,42 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/terraform-init
+        # Liste explicite : paramètres non sensibles par variables, valeurs
+        # personnelles ou propres au tenant par secrets (masqués). Jamais toJSON(vars).
         with:
-          github-vars: ${{ toJSON(vars) }}
+          azure-client-id: ${{ vars.AZURE_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          azure-subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          tfstate-resource-group: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+          tfstate-storage-account: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+          tfstate-container: ${{ vars.TFSTATE_CONTAINER }}
           state-key: dev.tfstate
+          resource-group-name: ${{ vars.RESOURCE_GROUP_NAME }}
+          name-suffix: ${{ vars.NAME_SUFFIX }}
+          fabric-capacity-name: ${{ vars.FABRIC_CAPACITY_NAME }}
+          import-existing-fabric-capacity: ${{ vars.IMPORT_EXISTING_FABRIC_CAPACITY }}
+          existing-fabric-capacity-id: ${{ vars.EXISTING_FABRIC_CAPACITY_ID }}
+          existing-fabric-workspace-id: ${{ vars.EXISTING_FABRIC_WORKSPACE_ID }}
+          existing-fabric-sql-database-id: ${{ vars.EXISTING_FABRIC_SQL_DATABASE_ID }}
+          api-auth-audience: ${{ vars.API_AUTH_AUDIENCE }}
+          simulation-api-client-id: ${{ vars.SIMULATION_API_CLIENT_ID }}
+          simulation-spa-client-id: ${{ vars.SIMULATION_SPA_CLIENT_ID }}
+          apim-enabled: ${{ vars.APIM_ENABLED }}
+          fabric-registry-backend-url: ${{ vars.FABRIC_REGISTRY_BACKEND_URL }}
+          fabric-registry-publishable-key: ${{ vars.FABRIC_REGISTRY_PUBLISHABLE_KEY }}
+          parcel-enabled: ${{ vars.PARCEL_ENABLED }}
+          parcel-password-auth: ${{ vars.PARCEL_PASSWORD_AUTH }}
+          parcel-auth-audience: ${{ vars.PARCEL_AUTH_AUDIENCE }}
+          parcel-portal-client-id: ${{ vars.PARCEL_PORTAL_CLIENT_ID }}
+          parcel-delay-minutes: ${{ vars.PARCEL_DELAY_MINUTES }}
+          parcel-eventhub-namespace: ${{ vars.PARCEL_EVENTHUB_NAMESPACE }}
+          parcel-eventhub-name: ${{ vars.PARCEL_EVENTHUB_NAME }}
+          fabric-capacity-admins: ${{ secrets.FABRIC_CAPACITY_ADMINS }}
+          fabric-workspace-admins: ${{ secrets.FABRIC_WORKSPACE_ADMINS }}
+          team-group-object-id: ${{ secrets.TEAM_GROUP_OBJECT_ID }}
+          budget-contact-emails: ${{ secrets.BUDGET_CONTACT_EMAILS }}
+          apim-publisher-email: ${{ secrets.APIM_PUBLISHER_EMAIL }}
+          events-api-url: ${{ secrets.EVENTS_API_URL }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: release-image-*
@@ -196,8 +263,8 @@ jobs:
       - name: Execute the explicit additive SQL migration
         if: vars.PARCEL_ENABLED == 'true'
         env:
-          RG: ${{ fromJSON(needs.infra.outputs.outputs).resource_group }}
-          JOB: ${{ fromJSON(needs.infra.outputs.outputs).jobs.migrator }}
+          RG: ${{ fromJSON(needs.infra.outputs.outputs || '{}').resource_group }}
+          JOB: ${{ fromJSON(needs.infra.outputs.outputs || '{}').jobs.migrator }}
         run: |
           execution=$(az containerapp job start --resource-group "${RG}" --name "${JOB}" --query name -o tsv)
           for attempt in $(seq 1 70); do
@@ -222,9 +289,9 @@ jobs:
       contents: read
       id-token: write
     env:
-      R4T_URLS: ${{ toJSON(fromJSON(needs.infra.outputs.outputs).urls) }}
-      SQL_SERVER_FQDN: ${{ fromJSON(needs.infra.outputs.outputs).sql_server }}
-      SQL_DATABASE_NAME: ${{ fromJSON(needs.infra.outputs.outputs).sql_database }}
+      R4T_URLS: ${{ toJSON(fromJSON(needs.infra.outputs.outputs || '{}').urls) }}
+      SQL_SERVER_FQDN: ${{ fromJSON(needs.infra.outputs.outputs || '{}').sql_server }}
+      SQL_DATABASE_NAME: ${{ fromJSON(needs.infra.outputs.outputs || '{}').sql_database }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

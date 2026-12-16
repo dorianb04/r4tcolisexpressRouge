@@ -1,6 +1,7 @@
 # Intégration continue : chaque pull request vers main est vérifiée avant fusion.
 # Les jobs terraform-static, iac-security et app-tests sont exigés par la règle
-# de la branche main (infra/bootstrap/github.tf).
+# main-required-checks (infra/bootstrap/github.tf), émis par GitHub Actions.
+# plan-dev est informatif : identité de plan en lecture seule, non exigé.
 
 name: CI
 
@@ -59,6 +60,7 @@ jobs:
       - name: Unit tests (mocked providers)
         run: |
           terraform -chdir=infra test -no-color
+          terraform -chdir=infra/bootstrap test -no-color
           terraform -chdir=infra/parcel-access test -no-color
 
   iac-security:
@@ -71,12 +73,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Checkov
-        uses: bridgecrewio/checkov-action@99bb2caf247dfd9f03cf984373bc6043d4e32ebf # v12.1347.0
+        # v12.3151.0 = Checkov 3.4.15. L'ancienne empreinte (v12.1347.0, 2022)
+        # lançait Checkov 2.0.930, qui ne connaît pas azurerm 4+ : 21 contrôles
+        # seulement et des faux positifs (CKV_AZURE_3, CKV_AZURE_43, CKV2_AZURE_8/18).
+        uses: bridgecrewio/checkov-action@172e92467db810283fc976574dcdd08a704bc432 # v12.3151.0
         with:
           directory: infra
           framework: terraform
           config_file: .checkov.yaml
-          output_format: sarif
+          output_format: cli,sarif
+          output_file_path: console,results.sarif
 
       - name: Validate scanner SARIF
         if: ${{ !cancelled() && hashFiles('results.sarif') != '' }}
@@ -138,10 +144,34 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: |
+            src/terrain/package-lock.json
             apps/parameter-registry/package-lock.json
             apps/parameter-registry/rayfin/functions/package-lock.json
             src/api/fabric-client/package-lock.json
 
+      - name: Mobile frontend and browser tests
+        if: steps.detect.outputs.present == 'true'
+        env:
+          R4T_ENVIRONMENT: local
+          R4T_AUTH_MODE: local
+          R4T_SIMULATION_DB_URL: sqlite:////tmp/r4t-simulation-ci.db
+          PYTHONPATH: src/api
+        run: |
+          cd src/terrain
+          npm ci --ignore-scripts
+          npm run build
+          npx playwright install --with-deps chromium
+          cd ../..
+          python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 > /tmp/r4t-api.log 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid"' EXIT
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:8000/readyz && break
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8000/readyz
+          cd src/terrain
+          npm run test:e2e
       - name: Check parcel portal JavaScript
         run: node --check src/portal/static/app.js
 
@@ -186,8 +216,14 @@ jobs:
   plan-dev:
     name: plan-dev
     needs: terraform-static
-    # Les forks ne reçoivent ni jeton OIDC ni variables : pas de plan pour eux.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.AZURE_CLIENT_ID != ''
+    # Identité de plan en lecture seule (AZURE_PLAN_CLIENT_ID) : le code d'une pull
+    # request ne peut rien modifier dans Azure. Les forks et Dependabot ne reçoivent ni
+    # jeton OIDC ni secrets : pas de plan pour eux. Contrôle non exigé (informatif).
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' &&
+      vars.AZURE_PLAN_CLIENT_ID != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -197,9 +233,42 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/terraform-init
+        # Liste explicite : paramètres non sensibles par variables, valeurs
+        # personnelles ou propres au tenant par secrets (masqués). Jamais toJSON(vars).
         with:
-          github-vars: ${{ toJSON(vars) }}
+          azure-client-id: ${{ vars.AZURE_PLAN_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          azure-subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          tfstate-resource-group: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+          tfstate-storage-account: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+          tfstate-container: ${{ vars.TFSTATE_CONTAINER }}
           state-key: dev.tfstate
+          resource-group-name: ${{ vars.RESOURCE_GROUP_NAME }}
+          name-suffix: ${{ vars.NAME_SUFFIX }}
+          fabric-capacity-name: ${{ vars.FABRIC_CAPACITY_NAME }}
+          import-existing-fabric-capacity: ${{ vars.IMPORT_EXISTING_FABRIC_CAPACITY }}
+          existing-fabric-capacity-id: ${{ vars.EXISTING_FABRIC_CAPACITY_ID }}
+          existing-fabric-workspace-id: ${{ vars.EXISTING_FABRIC_WORKSPACE_ID }}
+          existing-fabric-sql-database-id: ${{ vars.EXISTING_FABRIC_SQL_DATABASE_ID }}
+          api-auth-audience: ${{ vars.API_AUTH_AUDIENCE }}
+          simulation-api-client-id: ${{ vars.SIMULATION_API_CLIENT_ID }}
+          simulation-spa-client-id: ${{ vars.SIMULATION_SPA_CLIENT_ID }}
+          apim-enabled: ${{ vars.APIM_ENABLED }}
+          fabric-registry-backend-url: ${{ vars.FABRIC_REGISTRY_BACKEND_URL }}
+          fabric-registry-publishable-key: ${{ vars.FABRIC_REGISTRY_PUBLISHABLE_KEY }}
+          parcel-enabled: ${{ vars.PARCEL_ENABLED }}
+          parcel-password-auth: ${{ vars.PARCEL_PASSWORD_AUTH }}
+          parcel-auth-audience: ${{ vars.PARCEL_AUTH_AUDIENCE }}
+          parcel-portal-client-id: ${{ vars.PARCEL_PORTAL_CLIENT_ID }}
+          parcel-delay-minutes: ${{ vars.PARCEL_DELAY_MINUTES }}
+          parcel-eventhub-namespace: ${{ vars.PARCEL_EVENTHUB_NAMESPACE }}
+          parcel-eventhub-name: ${{ vars.PARCEL_EVENTHUB_NAME }}
+          fabric-capacity-admins: ${{ secrets.FABRIC_CAPACITY_ADMINS }}
+          fabric-workspace-admins: ${{ secrets.FABRIC_WORKSPACE_ADMINS }}
+          team-group-object-id: ${{ secrets.TEAM_GROUP_OBJECT_ID }}
+          budget-contact-emails: ${{ secrets.BUDGET_CONTACT_EMAILS }}
+          apim-publisher-email: ${{ secrets.APIM_PUBLISHER_EMAIL }}
+          events-api-url: ${{ secrets.EVENTS_API_URL }}
 
       - name: Plan
         # Le détail du plan n'est jamais affiché : le dépôt est public.

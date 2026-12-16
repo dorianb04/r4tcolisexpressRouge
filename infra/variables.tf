@@ -271,6 +271,28 @@ variable "app_max_replicas" {
   default     = 3
 }
 
+variable "simulation_api_client_id" {
+  description = "Entra application ID of the simulation API (v2 tokens, delegated Simulation.Access scope, Simulation.Supervisor role); empty refuses application startup"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.simulation_api_client_id == "" || can(regex("^[0-9a-fA-F-]{36}$", var.simulation_api_client_id))
+    error_message = "The API client ID must be an Entra application UUID."
+  }
+}
+
+variable "simulation_spa_client_id" {
+  description = "Entra public SPA application ID with the terrain HTTPS origin as redirect URI; no client secret"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.simulation_spa_client_id == "" || can(regex("^[0-9a-fA-F-]{36}$", var.simulation_spa_client_id))
+    error_message = "The SPA client ID must be an Entra application UUID."
+  }
+}
+
 variable "placeholder_app_image" {
   description = "Image used until the pipeline deploys the first application image (must listen on app_port)"
   type        = string
@@ -379,13 +401,13 @@ variable "container_apps_location" {
 # --- Coûts ----------------------------------------------------------------------
 
 variable "budget_amount" {
-  description = "Monthly budget of the resource group, in the billing currency"
+  description = "Monthly budget of the resource group, in the billing currency (sized for a 24-hour event: alerts at 50 % actual, 80 % forecasted, 100 % actual)"
   type        = number
-  default     = 300
+  default     = 100
 }
 
 variable "budget_contact_emails" {
-  description = "Recipients of budget alerts; leave empty to skip the budget"
+  description = "Recipients of budget alerts (GitHub secret BUDGET_CONTACT_EMAILS, personal data); leave empty to skip the budget"
   type        = list(string)
   default     = []
 }

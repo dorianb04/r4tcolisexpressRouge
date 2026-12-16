@@ -411,6 +411,7 @@ run "security_baseline_without_keys" {
     condition     = length(azurerm_user_assigned_identity.workload) == 4
     error_message = "Each technical role (api, web, collector, simulator) has its own managed identity."
   }
+
 }
 
 run "specification_requirements" {

@@ -1,16 +1,113 @@
 name: Terraform init (remote state)
 description: >
-  Installe Terraform, traduit les variables GitHub en variables d'environnement
-  Terraform (OIDC, TF_VAR_*) pour les étapes suivantes du job, puis initialise infra/
-  sur l'état distant Azure.
+  Installe Terraform, traduit une liste explicite de paramètres en variables
+  d'environnement Terraform (OIDC, TF_VAR_*) pour les étapes suivantes du job, puis
+  initialise infra/ sur l'état distant Azure. Dépôt public : seuls des paramètres
+  non sensibles arrivent par des variables GitHub ; les valeurs personnelles ou
+  propres au tenant arrivent par des secrets (masqués) et ne sont jamais affichées.
 
 inputs:
-  github-vars:
-    description: Variables GitHub visibles du job, en JSON (toJSON(vars))
+  azure-client-id:
+    description: Identité OIDC (vars.AZURE_PLAN_CLIENT_ID en pull request, vars.AZURE_CLIENT_ID dans l'environnement)
+    required: true
+  azure-tenant-id:
+    description: vars.AZURE_TENANT_ID
+    required: true
+  azure-subscription-id:
+    description: vars.AZURE_SUBSCRIPTION_ID
+    required: true
+  tfstate-resource-group:
+    description: vars.TFSTATE_RESOURCE_GROUP
+    required: true
+  tfstate-storage-account:
+    description: vars.TFSTATE_STORAGE_ACCOUNT
+    required: true
+  tfstate-container:
+    description: vars.TFSTATE_CONTAINER (un conteneur par environnement)
     required: true
   state-key:
     description: Clé de l'état (un fichier par environnement)
     required: true
+  # Paramètres non sensibles (variables GitHub).
+  resource-group-name:
+    description: vars.RESOURCE_GROUP_NAME
+    default: ""
+  name-suffix:
+    description: vars.NAME_SUFFIX
+    default: ""
+  fabric-capacity-name:
+    description: vars.FABRIC_CAPACITY_NAME
+    default: ""
+  import-existing-fabric-capacity:
+    description: vars.IMPORT_EXISTING_FABRIC_CAPACITY
+    default: ""
+  existing-fabric-capacity-id:
+    description: vars.EXISTING_FABRIC_CAPACITY_ID
+    default: ""
+  existing-fabric-workspace-id:
+    description: vars.EXISTING_FABRIC_WORKSPACE_ID
+    default: ""
+  existing-fabric-sql-database-id:
+    description: vars.EXISTING_FABRIC_SQL_DATABASE_ID
+    default: ""
+  api-auth-audience:
+    description: vars.API_AUTH_AUDIENCE
+    default: ""
+  simulation-api-client-id:
+    description: vars.SIMULATION_API_CLIENT_ID
+    default: ""
+  simulation-spa-client-id:
+    description: vars.SIMULATION_SPA_CLIENT_ID
+    default: ""
+  apim-enabled:
+    description: vars.APIM_ENABLED
+    default: ""
+  fabric-registry-backend-url:
+    description: vars.FABRIC_REGISTRY_BACKEND_URL
+    default: ""
+  fabric-registry-publishable-key:
+    description: vars.FABRIC_REGISTRY_PUBLISHABLE_KEY (clé publique par conception)
+    default: ""
+  parcel-enabled:
+    description: vars.PARCEL_ENABLED
+    default: ""
+  parcel-password-auth:
+    description: vars.PARCEL_PASSWORD_AUTH (comptes fictifs, dev uniquement)
+    default: ""
+  parcel-auth-audience:
+    description: vars.PARCEL_AUTH_AUDIENCE
+    default: ""
+  parcel-portal-client-id:
+    description: vars.PARCEL_PORTAL_CLIENT_ID
+    default: ""
+  parcel-delay-minutes:
+    description: vars.PARCEL_DELAY_MINUTES
+    default: ""
+  parcel-eventhub-namespace:
+    description: vars.PARCEL_EVENTHUB_NAMESPACE
+    default: ""
+  parcel-eventhub-name:
+    description: vars.PARCEL_EVENTHUB_NAME
+    default: ""
+  # Valeurs sensibles : à passer uniquement depuis des secrets GitHub.
+  fabric-capacity-admins:
+    description: secrets.FABRIC_CAPACITY_ADMINS (JSON, UPN et identifiants)
+    required: true
+  fabric-workspace-admins:
+    description: secrets.FABRIC_WORKSPACE_ADMINS (JSON)
+    default: ""
+  team-group-object-id:
+    description: secrets.TEAM_GROUP_OBJECT_ID
+    default: ""
+  budget-contact-emails:
+    description: secrets.BUDGET_CONTACT_EMAILS (JSON, adresses)
+    default: ""
+  apim-publisher-email:
+    description: secrets.APIM_PUBLISHER_EMAIL
+    default: ""
+  events-api-url:
+    description: secrets.EVENTS_API_URL
+    default: ""
 
 runs:
   using: composite
@@ -18,54 +115,102 @@ runs:
     - name: Export Azure and Terraform variables
       shell: bash
       env:
-        GH_VARS: ${{ inputs.github-vars }}
+        AZURE_CLIENT_ID: ${{ inputs.azure-client-id }}
+        AZURE_TENANT_ID: ${{ inputs.azure-tenant-id }}
+        AZURE_SUBSCRIPTION_ID: ${{ inputs.azure-subscription-id }}
+        TFSTATE_RESOURCE_GROUP: ${{ inputs.tfstate-resource-group }}
+        TFSTATE_STORAGE_ACCOUNT: ${{ inputs.tfstate-storage-account }}
+        TFSTATE_CONTAINER: ${{ inputs.tfstate-container }}
+        IN_RESOURCE_GROUP_NAME: ${{ inputs.resource-group-name }}
+        IN_NAME_SUFFIX: ${{ inputs.name-suffix }}
+        IN_IMPORT_EXISTING_FABRIC_CAPACITY: ${{ inputs.import-existing-fabric-capacity }}
+        IN_EXISTING_FABRIC_CAPACITY_ID: ${{ inputs.existing-fabric-capacity-id }}
+        IN_EXISTING_FABRIC_WORKSPACE_ID: ${{ inputs.existing-fabric-workspace-id }}
+        IN_EXISTING_FABRIC_SQL_DATABASE_ID: ${{ inputs.existing-fabric-sql-database-id }}
+        IN_API_AUTH_AUDIENCE: ${{ inputs.api-auth-audience }}
+        IN_SIMULATION_API_CLIENT_ID: ${{ inputs.simulation-api-client-id }}
+        IN_SIMULATION_SPA_CLIENT_ID: ${{ inputs.simulation-spa-client-id }}
+        IN_APIM_ENABLED: ${{ inputs.apim-enabled }}
+        IN_FABRIC_REGISTRY_BACKEND_URL: ${{ inputs.fabric-registry-backend-url }}
+        IN_FABRIC_REGISTRY_PUBLISHABLE_KEY: ${{ inputs.fabric-registry-publishable-key }}
+        IN_PARCEL_ENABLED: ${{ inputs.parcel-enabled }}
+        IN_PARCEL_PASSWORD_AUTH: ${{ inputs.parcel-password-auth }}
+        IN_PARCEL_AUTH_AUDIENCE: ${{ inputs.parcel-auth-audience }}
+        IN_PARCEL_PORTAL_CLIENT_ID: ${{ inputs.parcel-portal-client-id }}
+        IN_PARCEL_DELAY_MINUTES: ${{ inputs.parcel-delay-minutes }}
+        IN_PARCEL_EVENTHUB_NAMESPACE: ${{ inputs.parcel-eventhub-namespace }}
+        IN_PARCEL_EVENTHUB_NAME: ${{ inputs.parcel-eventhub-name }}
+        SECRET_FABRIC_CAPACITY_ADMINS: ${{ inputs.fabric-capacity-admins }}
+        SECRET_FABRIC_WORKSPACE_ADMINS: ${{ inputs.fabric-workspace-admins }}
+        SECRET_TEAM_GROUP_OBJECT_ID: ${{ inputs.team-group-object-id }}
+        SECRET_BUDGET_CONTACT_EMAILS: ${{ inputs.budget-contact-emails }}
+        SECRET_APIM_PUBLISHER_EMAIL: ${{ inputs.apim-publisher-email }}
+        SECRET_EVENTS_API_URL: ${{ inputs.events-api-url }}
       run: |
-        get() { jq -r --arg k "$1" '.[$k] // empty' <<< "${GH_VARS}"; }
-        export_if_set() { [ -n "$2" ] && echo "$1=$2" >> "${GITHUB_ENV}" || true; }
-        for required in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID TFSTATE_RESOURCE_GROUP TFSTATE_STORAGE_ACCOUNT TFSTATE_CONTAINER FABRIC_CAPACITY_ADMINS; do
-          if [ -z "$(get "${required}")" ]; then
-            echo "::error::Variable GitHub manquante : ${required}. Exécuter infra/bootstrap (docs/deploiement.md)."
-            exit 1
+        # Masque aussi chaque élément des secrets JSON (UPN, adresses, identifiants),
+        # au cas où un outil n'en afficherait qu'une partie.
+        mask() { [ -n "$1" ] && echo "::add-mask::$1" || true; }
+        mask_json() {
+          mask "$1"
+          [ -n "$1" ] || return 0
+          jq -r '.[]? | if type == "object" then .id // empty else . end | strings' <<< "$1" 2>/dev/null \
+            | while IFS= read -r value; do mask "${value}"; done || true
+        }
+        for name in SECRET_FABRIC_CAPACITY_ADMINS SECRET_FABRIC_WORKSPACE_ADMINS SECRET_BUDGET_CONTACT_EMAILS; do
+          mask_json "${!name}"
+        done
+        for name in SECRET_TEAM_GROUP_OBJECT_ID SECRET_APIM_PUBLISHER_EMAIL SECRET_EVENTS_API_URL; do
+          mask "${!name}"
+        done
+
+        missing=0
+        for required in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID TFSTATE_RESOURCE_GROUP TFSTATE_STORAGE_ACCOUNT TFSTATE_CONTAINER SECRET_FABRIC_CAPACITY_ADMINS; do
+          if [ -z "${!required}" ]; then
+            echo "::error::Paramètre manquant : ${required#SECRET_}. Exécuter infra/bootstrap (docs/deploiement.md)."
+            missing=1
           fi
         done
+        [ "${missing}" -eq 0 ] || exit 1
+
+        export_if_set() { [ -n "$2" ] && echo "$1=$2" >> "${GITHUB_ENV}" || true; }
         {
           echo "ARM_USE_OIDC=true"
-          echo "ARM_CLIENT_ID=$(get AZURE_CLIENT_ID)"
-          echo "ARM_TENANT_ID=$(get AZURE_TENANT_ID)"
-          echo "ARM_SUBSCRIPTION_ID=$(get AZURE_SUBSCRIPTION_ID)"
-          echo "FABRIC_CLIENT_ID=$(get AZURE_CLIENT_ID)"
+          echo "ARM_CLIENT_ID=${AZURE_CLIENT_ID}"
+          echo "ARM_TENANT_ID=${AZURE_TENANT_ID}"
+          echo "ARM_SUBSCRIPTION_ID=${AZURE_SUBSCRIPTION_ID}"
+          echo "FABRIC_CLIENT_ID=${AZURE_CLIENT_ID}"
           echo "TF_VAR_use_oidc=true"
-          echo "TF_VAR_tenant_id=$(get AZURE_TENANT_ID)"
-          echo "TF_VAR_subscription_id=$(get AZURE_SUBSCRIPTION_ID)"
-          echo "TF_VAR_fabric_capacity_admins=$(get FABRIC_CAPACITY_ADMINS)"
+          echo "TF_VAR_tenant_id=${AZURE_TENANT_ID}"
+          echo "TF_VAR_subscription_id=${AZURE_SUBSCRIPTION_ID}"
+          echo "TF_VAR_fabric_capacity_admins=${SECRET_FABRIC_CAPACITY_ADMINS}"
+          echo "TFSTATE_RG=${TFSTATE_RESOURCE_GROUP}"
+          echo "TFSTATE_ACCOUNT=${TFSTATE_STORAGE_ACCOUNT}"
+          echo "TFSTATE_CONTAINER=${TFSTATE_CONTAINER}"
         } >> "${GITHUB_ENV}"
-        export_if_set TF_VAR_resource_group_name             "$(get RESOURCE_GROUP_NAME)"
-        export_if_set TF_VAR_name_suffix                     "$(get NAME_SUFFIX)"
-        export_if_set TF_VAR_import_existing_fabric_capacity "$(get IMPORT_EXISTING_FABRIC_CAPACITY)"
-        export_if_set TF_VAR_existing_fabric_capacity_id     "$(get EXISTING_FABRIC_CAPACITY_ID)"
-        export_if_set TF_VAR_existing_fabric_workspace_id    "$(get EXISTING_FABRIC_WORKSPACE_ID)"
-        export_if_set TF_VAR_existing_fabric_sql_database_id "$(get EXISTING_FABRIC_SQL_DATABASE_ID)"
-        export_if_set TF_VAR_fabric_workspace_admins         "$(get FABRIC_WORKSPACE_ADMINS)"
-        export_if_set TF_VAR_team_group_object_id            "$(get TEAM_GROUP_OBJECT_ID)"
-        export_if_set TF_VAR_events_api_url                  "$(get EVENTS_API_URL)"
-        export_if_set TF_VAR_budget_contact_emails           "$(get BUDGET_CONTACT_EMAILS)"
-        export_if_set TF_VAR_api_auth_audience               "$(get API_AUTH_AUDIENCE)"
-        export_if_set TF_VAR_apim_enabled                    "$(get APIM_ENABLED)"
-        export_if_set TF_VAR_apim_publisher_email            "$(get APIM_PUBLISHER_EMAIL)"
-        export_if_set TF_VAR_fabric_registry_backend_url     "$(get FABRIC_REGISTRY_BACKEND_URL)"
-        export_if_set TF_VAR_fabric_registry_publishable_key "$(get FABRIC_REGISTRY_PUBLISHABLE_KEY)"
-        export_if_set TF_VAR_parcel_enabled                  "$(get PARCEL_ENABLED)"
-        export_if_set TF_VAR_parcel_password_auth            "$(get PARCEL_PASSWORD_AUTH)"
-        export_if_set TF_VAR_parcel_auth_audience            "$(get PARCEL_AUTH_AUDIENCE)"
-        export_if_set TF_VAR_parcel_portal_client_id          "$(get PARCEL_PORTAL_CLIENT_ID)"
-        export_if_set TF_VAR_parcel_delay_minutes            "$(get PARCEL_DELAY_MINUTES)"
-        export_if_set TF_VAR_parcel_eventhub_namespace       "$(get PARCEL_EVENTHUB_NAMESPACE)"
-        export_if_set TF_VAR_parcel_eventhub_name            "$(get PARCEL_EVENTHUB_NAME)"
-        {
-          echo "TFSTATE_RG=$(get TFSTATE_RESOURCE_GROUP)"
-          echo "TFSTATE_ACCOUNT=$(get TFSTATE_STORAGE_ACCOUNT)"
-          echo "TFSTATE_CONTAINER=$(get TFSTATE_CONTAINER)"
-        } >> "${GITHUB_ENV}"
+        export_if_set TF_VAR_resource_group_name             "${IN_RESOURCE_GROUP_NAME}"
+        export_if_set TF_VAR_name_suffix                     "${IN_NAME_SUFFIX}"
+        export_if_set TF_VAR_import_existing_fabric_capacity "${IN_IMPORT_EXISTING_FABRIC_CAPACITY}"
+        export_if_set TF_VAR_existing_fabric_capacity_id     "${IN_EXISTING_FABRIC_CAPACITY_ID}"
+        export_if_set TF_VAR_existing_fabric_workspace_id    "${IN_EXISTING_FABRIC_WORKSPACE_ID}"
+        export_if_set TF_VAR_existing_fabric_sql_database_id "${IN_EXISTING_FABRIC_SQL_DATABASE_ID}"
+        export_if_set TF_VAR_api_auth_audience               "${IN_API_AUTH_AUDIENCE}"
+        export_if_set TF_VAR_simulation_api_client_id        "${IN_SIMULATION_API_CLIENT_ID}"
+        export_if_set TF_VAR_simulation_spa_client_id        "${IN_SIMULATION_SPA_CLIENT_ID}"
+        export_if_set TF_VAR_apim_enabled                    "${IN_APIM_ENABLED}"
+        export_if_set TF_VAR_fabric_registry_backend_url     "${IN_FABRIC_REGISTRY_BACKEND_URL}"
+        export_if_set TF_VAR_fabric_registry_publishable_key "${IN_FABRIC_REGISTRY_PUBLISHABLE_KEY}"
+        export_if_set TF_VAR_parcel_enabled                  "${IN_PARCEL_ENABLED}"
+        export_if_set TF_VAR_parcel_password_auth            "${IN_PARCEL_PASSWORD_AUTH}"
+        export_if_set TF_VAR_parcel_auth_audience            "${IN_PARCEL_AUTH_AUDIENCE}"
+        export_if_set TF_VAR_parcel_portal_client_id         "${IN_PARCEL_PORTAL_CLIENT_ID}"
+        export_if_set TF_VAR_parcel_delay_minutes            "${IN_PARCEL_DELAY_MINUTES}"
+        export_if_set TF_VAR_parcel_eventhub_namespace       "${IN_PARCEL_EVENTHUB_NAMESPACE}"
+        export_if_set TF_VAR_parcel_eventhub_name            "${IN_PARCEL_EVENTHUB_NAME}"
+        export_if_set TF_VAR_fabric_workspace_admins         "${SECRET_FABRIC_WORKSPACE_ADMINS}"
+        export_if_set TF_VAR_team_group_object_id            "${SECRET_TEAM_GROUP_OBJECT_ID}"
+        export_if_set TF_VAR_budget_contact_emails           "${SECRET_BUDGET_CONTACT_EMAILS}"
+        export_if_set TF_VAR_apim_publisher_email            "${SECRET_APIM_PUBLISHER_EMAIL}"
+        export_if_set TF_VAR_events_api_url                  "${SECRET_EVENTS_API_URL}"
 
     - name: Setup Terraform
       uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
@@ -76,20 +221,26 @@ runs:
     - name: Azure login
       uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
       with:
-        client-id: ${{ env.ARM_CLIENT_ID }}
-        tenant-id: ${{ env.ARM_TENANT_ID }}
-        subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
+        client-id: ${{ inputs.azure-client-id }}
+        tenant-id: ${{ inputs.azure-tenant-id }}
+        subscription-id: ${{ inputs.azure-subscription-id }}
 
     - name: Check that the Fabric capacity is active
       # Fabric est inaccessible quand la capacité est suspendue : on s'arrête net
       # plutôt que de laisser Terraform conclure à la disparition des éléments.
       shell: bash
       env:
-        RG: ${{ fromJSON(inputs.github-vars).RESOURCE_GROUP_NAME }}
+        RG: ${{ inputs.resource-group-name }}
+        CAPACITY: ${{ inputs.fabric-capacity-name }}
       run: |
         [ -z "${RG}" ] && exit 0
-        state=$(az resource list --resource-group "${RG}" --resource-type Microsoft.Fabric/capacities --query "[0].id" --output tsv \
-          | xargs -r -I{} az resource show --ids {} --query properties.state --output tsv)
+        if [ -n "${CAPACITY}" ]; then
+          state=$(az resource show --resource-group "${RG}" --name "${CAPACITY}" --resource-type Microsoft.Fabric/capacities \
+            --query properties.state --output tsv 2>/dev/null || true)
+        else
+          state=$(az resource list --resource-group "${RG}" --resource-type Microsoft.Fabric/capacities --query "[0].id" --output tsv \
+            | xargs -r -I{} az resource show --ids {} --query properties.state --output tsv)
+        fi
         if [ -n "${state}" ] && [ "${state}" != "Active" ]; then
           echo "::error::Capacité Fabric dans l'état ${state} : la reprendre avec le workflow « Fabric capacity » (resume)."
           exit 1

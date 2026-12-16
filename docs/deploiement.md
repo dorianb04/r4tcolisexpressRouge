@@ -1,6 +1,6 @@
 # Déploiement — infrastructure as code et CI/CD
 
-> Version 0.1 du 15/12/2026. Responsable : Dorian (voir `docs/raci.md`, activités 2.2 à 2.5 et 4.3).
+> Version 0.2 du 16/12/2026. Responsable : Dorian (voir `docs/raci.md`, activités 2.2 à 2.5 et 4.3).
 
 L'infrastructure cible est décrite en Terraform et déployée par GitHub Actions. Le bootstrap IA anticipé décrit ci-dessous constitue une exception temporaire : ses ressources doivent être importées dans l'état Terraform avant le premier déploiement global.
 
@@ -15,11 +15,11 @@ flowchart LR
     D["Dérive (chaque matin)"]
   end
   subgraph AZ["Souscription du hackathon (Sweden Central)"]
-    ST["État Terraform<br/>(stockage, Entra ID)"]
+    ST["rg-cicd-* : état Terraform<br/>(un conteneur par environnement)<br/>et identités CI/CD, verrouillés"]
     RG["rg-dev-swc-r4t-clxp-0f36<br/>Container Apps, Foundry, Key Vault…"]
     F["Fabric F4<br/>SQL, Eventhouse, Eventstream, Map"]
   end
-  CI -- "OIDC, lecture" --> ST
+  CI -- "OIDC, identité de plan (lecture seule)" --> ST
   CD -- "OIDC, identité de déploiement" --> RG
   CD --> F
   D -- "OIDC" --> RG
@@ -32,17 +32,25 @@ flowchart LR
 | `drift.yml` | Chaque jour à 5 h UTC | Compare l'infrastructure réelle au code ; ouvre un ticket `drift` si elles divergent |
 | `capacity.yml` | Manuel | Suspend ou reprend la capacité Fabric F4 (coûts) |
 
-**Règles de la branche `main`** (posées par `infra/bootstrap`) : pull request obligatoire, une approbation, jobs `terraform-static`, `iac-security` et `app-tests` au vert, conversations résolues. Les administrateurs peuvent fusionner sans approbation, mais toujours par une pull request.
+**Règles de la branche `main`** (posées par `infra/bootstrap`, avant toute variable ou tout secret) :
+
+- règle `main` : pull request obligatoire, une approbation, revue des propriétaires du code (`.github/CODEOWNERS` : `.github/`, `infra/bootstrap/`, `.checkov.yaml`), conversations résolues, ni suppression ni réécriture. Les administrateurs peuvent fusionner sans approbation, mais toujours par une pull request ;
+- règle `main-required-checks` : jobs `terraform-static`, `iac-security` et `app-tests` au vert, émis par l'application GitHub Actions (un statut posé à la main ne suffit pas), **sans aucune exemption**, administrateurs compris.
 
 ## Sécurité de la chaîne
 
-- **Aucun secret Azure dans GitHub** : les workflows s'authentifient par OIDC (fédération d'identité) avec une identité managée par environnement.
-- **Deux sujets fédérés** : `pull_request` (plan seulement) et `environment:dev`, que seule la branche `main` peut utiliser.
-- **Moindre privilège** : l'identité de déploiement est *Contributor* sur le groupe de ressources de son environnement. Elle peut attribuer des rôles à ses identités managées, mais jamais *Owner*, *User Access Administrator* ni *RBAC Administrator* (condition ABAC).
-- **État Terraform** dans un compte de stockage sans clé partagée, avec versions et suppression réversible ; verrouillage natif par bail.
-- **Actions épinglées par empreinte SHA**, permissions minimales par job.
+- **Aucun secret Azure dans GitHub** : les workflows s'authentifient par OIDC (fédération d'identité).
+- **Deux identités par environnement**, dans un groupe `rg-cicd-*` dédié où elles n'ont aucun rôle :
+  - *identité de plan* (`id-github-plan-<env>-…`), seule liée au sujet `pull_request` : *Reader* sur le groupe de l'environnement et *Storage Blob Data Reader* sur son conteneur d'état. Le code d'une pull request ne peut donc rien modifier. Publiée au niveau du dépôt (`AZURE_PLAN_CLIENT_ID`) ;
+  - *identité de déploiement* (`id-github-<env>-…`), seule liée au sujet `environment:<env>`, que seule la branche `main` peut utiliser. `AZURE_CLIENT_ID` n'existe **que** dans l'environnement GitHub, jamais au niveau du dépôt.
+- **Moindre privilège** : l'identité de déploiement est *Contributor* sur le groupe de ressources de son environnement. Elle ne peut attribuer (ou retirer) que les rôles de données que `infra/` utilise (liste blanche ABAC dans `infra/bootstrap/main.tf`), et seulement à des principaux de service ou à des groupes. Un nouveau rôle dans `infra/` doit y être ajouté.
+- **Plan des pull requests en lecture seule** (non vérifié) : certaines lectures du plan de données (Key Vault, stockage, Fabric) peuvent échouer avec *Reader*, et l'identité de plan n'a pas encore de rôle dans l'espace de travail Fabric. `plan-dev` n'est pas un contrôle exigé : s'il échoue, la fusion n'est pas bloquée, et le plan complet s'exécute dans la CD.
+- **État Terraform** dans un compte de stockage sans clé partagée, avec versions et suppression réversible ; un conteneur par environnement (`tfstate-<env>`) ; verrouillage natif par bail.
+- **Verrous posés par l'opérateur** : *CanNotDelete* sur le compte d'état, *ReadOnly* sur les identités CI/CD (aucune identité CI/CD ne peut les lever). Pour modifier une identité (identifiant fédéré, étiquette), retirer d'abord son verrou.
+- **Dépôt public : variables ou secrets.** Une variable GitHub s'affiche en clair dans les journaux. Les paramètres non sensibles sont des variables, passés un par un à l'action `terraform-init` (jamais `toJSON(vars)`). Les valeurs personnelles ou propres au tenant sont des **secrets** (masqués, jamais affichés) : `FABRIC_CAPACITY_ADMINS`, `FABRIC_WORKSPACE_ADMINS`, `TEAM_GROUP_OBJECT_ID`, `BUDGET_CONTACT_EMAILS`, `APIM_PUBLISHER_EMAIL`, `EVENTS_API_URL`, `EVENTS_API_KEY`. Ils existent dans l'environnement `dev` et, pour le plan des pull requests, au niveau du dépôt (sauf `EVENTS_API_KEY`).
+- **Actions épinglées par empreinte SHA**, permissions minimales par job, mises à jour hebdomadaires par Dependabot (`.github/dependabot.yml` : actions, Terraform, pip, Docker).
 - **Dépôt public** : le détail des plans n'est jamais affiché, seul un résumé (adresses et actions, sans valeurs).
-- **Seul secret GitHub** : `EVENTS_API_KEY`, la clé de l'API d'imprévus, communiquée le jour J. Le pipeline la range dans Key Vault ; elle ne passe jamais par l'état Terraform.
+- **`EVENTS_API_KEY`**, la clé de l'API d'imprévus communiquée le jour J, est rangée dans Key Vault par le pipeline ; elle ne passe jamais par l'état Terraform.
 
 ## Architecture déployée
 
@@ -58,7 +66,7 @@ flowchart LR
 | Preuves de passage | Stockage blob `preuves` | Entra ID uniquement, versions |
 | Secrets | Key Vault (RBAC) | Clé de l'API d'imprévus |
 | Supervision | Log Analytics, Application Insights | Audit de Key Vault et de Foundry |
-| Coûts | Budget mensuel (si des contacts sont fournis), suspension de la capacité | Optimisation des coûts (WAF) |
+| Coûts | Budget mensuel de 100 (alertes à 50 % réel, 80 % prévu, 100 % réel ; destinataires : secret `BUDGET_CONTACT_EMAILS`), suspension de la capacité | Optimisation des coûts (WAF) |
 
 ## Mise en place (une seule fois)
 
@@ -73,7 +81,7 @@ flowchart LR
   export GITHUB_TOKEN="$(gh auth token)"   # droits d'administration sur le dépôt
   ```
 
-- **Fournisseurs de ressources** : `Microsoft.App`, `Microsoft.CognitiveServices`, `Microsoft.ContainerRegistry`, `Microsoft.Insights`, `Microsoft.KeyVault`, `Microsoft.Maps` et `Microsoft.Search` ne sont pas enregistrés dans la souscription. Un administrateur de la souscription les enregistre (`register_resource_providers = true` dans le bootstrap), ou :
+- **Fournisseurs de ressources** : `Microsoft.App`, `Microsoft.CognitiveServices`, `Microsoft.ContainerRegistry`, `Microsoft.Insights`, `Microsoft.KeyVault`, `Microsoft.Maps` et `Microsoft.Search` ne sont pas enregistrés dans la souscription. L'opérateur du bootstrap, propriétaire de la souscription, les enregistre (`register_resource_providers = true`, valeur de l'exemple), ou :
 
   ```bash
   for p in Microsoft.App Microsoft.CognitiveServices Microsoft.ContainerRegistry Microsoft.Insights Microsoft.KeyVault Microsoft.Maps Microsoft.Search; do
@@ -85,19 +93,46 @@ flowchart LR
 
 ### 2. Bootstrap : état, identités, GitHub
 
+Exécuté une fois par le propriétaire de la souscription, également administrateur du dépôt.
+
 ```bash
-cp infra/bootstrap/terraform.tfvars.example infra/bootstrap/terraform.tfvars   # à compléter
+cp infra/bootstrap/terraform.tfvars.example infra/bootstrap/terraform.tfvars   # remplacer chaque <...>
 terraform -chdir=infra/bootstrap init
+terraform -chdir=infra/bootstrap test    # fournisseurs simulés
 terraform -chdir=infra/bootstrap apply
 ```
 
-Le bootstrap crée le compte de stockage de l'état, l'identité de déploiement de dev et ses rôles, l'environnement GitHub `dev`, les variables lues par les workflows et la règle de la branche `main`. Son propre état reste local (ignoré par git).
+Le bootstrap crée, dans cet ordre utile :
+
+1. un groupe `rg-cicd-swc-r4t-clxp-<suffixe>` dédié (`cicd_resource_group_name = ""`), le compte de stockage de l'état et un conteneur par environnement (`tfstate-dev`) ;
+2. l'identité de plan et l'identité de déploiement de dev, leurs identifiants fédérés et leurs rôles (liste blanche ABAC pour l'attribution de rôles) ;
+3. les verrous *CanNotDelete* (compte d'état) et *ReadOnly* (identités) ;
+4. l'environnement GitHub `dev` (branche `main` seule) et les deux règles de `main`, **avant** toute variable ou tout secret ;
+5. les variables (non sensibles) et les secrets (valeurs personnelles ou propres au tenant), au niveau du dépôt pour le plan des pull requests, et dans l'environnement `dev` pour le déploiement.
+
+Son propre état reste local (ignoré par git) : il contient les valeurs des secrets GitHub. Ne pas le migrer dans un conteneur lisible par les identités CI/CD.
+
+Vérifier ensuite, sans rien afficher de sensible :
+
+```bash
+gh api repos/dorianb04/r4tcolisexpressRouge/rulesets --jq '.[].name'          # main, main-required-checks
+gh variable list                     # AZURE_PLAN_CLIENT_ID présent, AZURE_CLIENT_ID absent
+gh variable list --env dev           # AZURE_CLIENT_ID présent
+gh secret list --env dev             # FABRIC_CAPACITY_ADMINS, BUDGET_CONTACT_EMAILS…
+```
+
+Activer aussi les alertes et les correctifs de sécurité Dependabot (réglages du dépôt) :
+
+```bash
+gh api -X PUT repos/dorianb04/r4tcolisexpressRouge/vulnerability-alerts
+gh api -X PUT repos/dorianb04/r4tcolisexpressRouge/automated-security-fixes
+```
 
 ### 3. Adoption de l'environnement existant (une seule fois, depuis un poste)
 
 L'environnement `rg-dev-swc-r4t-clxp-0f36` a été créé par le Terraform d'origine, et ses données sont déjà chargées dans la base SQL Fabric. On l'**importe** au lieu de le recréer : blocs `import` de `infra/imports.tf`, pilotés par les variables posées au bootstrap.
 
-La première exécution se fait depuis un poste, par une personne à la fois **administratrice de la capacité Fabric** et **administratrice de l'espace de travail** (aujourd'hui `admin@diax15157562.onmicrosoft.com`). C'est elle qui ajoute l'identité de déploiement à ces deux rôles ; ensuite, tout passe par la CI.
+La première exécution se fait depuis un poste, par une personne à la fois **administratrice de la capacité Fabric** et **administratrice de l'espace de travail** (aujourd'hui l'administrateur de la capacité). C'est elle qui ajoute l'identité de déploiement à ces deux rôles ; ensuite, tout passe par la CI.
 
 ```bash
 terraform -chdir=infra init $(terraform -chdir=infra/bootstrap output -json backend_config | jq -r .dev)
@@ -109,8 +144,8 @@ export TF_VAR_import_existing_fabric_capacity=true
 export TF_VAR_existing_fabric_capacity_id=e91ce644-fb40-4aba-94be-2c4e2846668a
 export TF_VAR_existing_fabric_workspace_id=17750ac0-667d-4758-af2d-a8c7f9d34528
 export TF_VAR_existing_fabric_sql_database_id=45abf7f0-e176-4309-be92-2fb2b7bd6ddb
-export TF_VAR_fabric_capacity_admins="$(gh variable get FABRIC_CAPACITY_ADMINS --env dev)"
-export TF_VAR_fabric_workspace_admins="$(gh variable get FABRIC_WORKSPACE_ADMINS --env dev)"
+export TF_VAR_fabric_capacity_admins="$(terraform -chdir=infra/bootstrap output -json adoption_variables | jq -r .dev.fabric_capacity_admins)"
+export TF_VAR_fabric_workspace_admins="$(terraform -chdir=infra/bootstrap output -json adoption_variables | jq -r .dev.fabric_workspace_admins)"
 terraform -chdir=infra plan -var-file=environments/dev.tfvars -out=adoption.tfplan
 ```
 
@@ -161,18 +196,32 @@ Les accès directs du compte de développement et la connexion `ai-search` reste
 
 ### 5. État au 16/12/2026 : dev déployé depuis un poste
 
-L'environnement dev a été déployé et adopté le 16/12 à 1 h par `admin@diax15157562` (Owner de la souscription, administrateur de la capacité), avant le bootstrap GitHub. Résultat : 51 ressources gérées, second plan sans changement.
+L'environnement dev a été déployé et adopté le 16/12 à 1 h par l'administrateur de la capacité (propriétaire de la souscription), avant le bootstrap GitHub. Résultat : 51 ressources gérées, second plan sans changement.
 
 - **Importés, rien recréé :** capacité F4, espace de travail et base SQL `R4TColisExpress`, Foundry, son projet et ses trois modèles (`llm` gpt-6-luna en DataZoneStandard, `decision` Microsoft-Decision-1.1 capacité 10, `embeddings`), AI Search. Les rôles du projet et de Search, créés avec une portée en minuscules, ont été recréés à l'identique.
 - **Créés :** Key Vault, stockage des preuves, registre, Log Analytics, Application Insights, Azure Maps, identités managées et rôles, environnement Container Apps, 4 applications et 2 tâches (image provisoire), Eventhouse `r4t-temps-reel`, base KQL `r4t-positions`, Eventstream `r4t-positions`, carte `r4t-tour-de-controle`.
 - **Non gérés par Terraform, intacts :** machine virtuelle, réseau et Bastion de la jumpbox ; éléments `r4t-parameter-registry` de l'espace de travail.
-- **État Terraform local** : `.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian (ignoré par git). À migrer dans le compte de stockage du bootstrap (`terraform init -migrate-state`) avant le premier déploiement par la CD.
+- **État Terraform local** : `.copilot-tracking/deploy/dev/terraform.tfstate` sur le poste de Dorian (ignoré par git). À migrer dans le conteneur `tfstate-dev` du bootstrap avant le premier déploiement par la CD (clé `dev.tfstate`, contrat du backend inchangé) :
 
-### 6. Secret de l'API d'imprévus (le jour J)
+  ```bash
+  # 1. Backend local temporaire, pointé sur l'état du 16/12 (ne pas committer ce fichier)
+  printf 'terraform {\n  backend "local" {\n    path = "../.copilot-tracking/deploy/dev/terraform.tfstate"\n  }\n}\n' > infra/backend_override.tf
+  terraform -chdir=infra init -reconfigure
+  # 2. Retour au backend azurerm et copie de l'état (répondre « yes »)
+  rm infra/backend_override.tf
+  terraform -chdir=infra init -migrate-state $(terraform -chdir=infra/bootstrap output -json backend_config | jq -r .dev)
+  ```
+
+  Puis un `plan` local avec les mêmes `TF_VAR_*` que l'adoption : le premier plan de la CD ajoute l'identité de déploiement aux administrateurs de la capacité et de l'espace de travail, et crée le budget si `BUDGET_CONTACT_EMAILS` est renseigné ; aucune suppression ni aucun remplacement n'est attendu.
+
+### 6. Secrets de l'API d'imprévus (le jour J)
+
+Valeurs propres au hackathon : secrets, jamais variables. Pour le plan des pull requests, l'URL est aussi posée au niveau du dépôt (ou via `events_api_url` dans le bootstrap).
 
 ```bash
 gh secret set EVENTS_API_KEY --env dev
-gh variable set EVENTS_API_URL --env dev --body "https://…"
+gh secret set EVENTS_API_URL --env dev
+gh secret set EVENTS_API_URL
 ```
 
 ## Au quotidien
@@ -193,4 +242,4 @@ gh variable set EVENTS_API_URL --env dev --body "https://…"
 | **Excellence opérationnelle** | Tout en code et revu en PR, tests d'infrastructure, plan commenté, déploiement automatique, dérive quotidienne, journaux centralisés, OpenTelemetry vers Application Insights | — |
 | **Efficacité des performances** | Mise à l'échelle HTTP automatique, temps réel natif Fabric (Eventstream, Eventhouse), une application par persona, chacune mise à l'échelle séparément | — |
 | **CAF : nommage et étiquettes** | Abréviations CAF (`rg-`, `ca-`, `caj-`, `kv`, `st`, `cr`, `log-`, `appi-`, `id-`, `ais-`, `srch-`, `map-`), étiquettes communes (environnement, projet, charge de travail, personas) | — |
-| **CAF : gouvernance** | Environnements GitHub protégés, règle de branche, séparation bootstrap et charge de travail, état distant sécurisé | Une seule souscription pour la CI/CD et la charge de travail |
+| **CAF : gouvernance** | Environnements GitHub protégés, règles de branche (revue des propriétaires du code, contrôles sans exemption), séparation bootstrap et charge de travail, groupe CI/CD dédié et verrouillé, état distant sécurisé | Une seule souscription pour la CI/CD et la charge de travail |
