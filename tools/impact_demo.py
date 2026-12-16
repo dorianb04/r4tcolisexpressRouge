@@ -1,10 +1,11 @@
-"""Rejoue (ou appelle en direct) la matrice d'impact sur trois imprévus réalistes et désordonnés.
+"""Rejoue (ou appelle en direct) la matrice d'impact sur quatre imprévus réalistes et désordonnés.
 
 Usage :
     python tools/impact_demo.py            # rejoue docs/demo/impact/*.json ("simulated": true)
     python tools/impact_demo.py --live     # un appel Microsoft-Decision-1.1 par imprévu
     python tools/impact_demo.py --live --record   # enregistre les réponses réelles
     python tools/impact_demo.py --json     # imprime les matrices ImpactMatrix v1 complètes
+    python tools/impact_demo.py --live --record --palantir   # régénère la matrice Palantir réelle
 
 Toutes les données sont fictives (CON-003) : immatriculations de démonstration, aucun nom.
 """
@@ -13,7 +14,11 @@ import argparse
 import json
 import re
 import sys
+import time
+from datetime import UTC, datetime
 from pathlib import Path
+
+import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -190,6 +195,19 @@ class RecordingClient:
         return self.response
 
 
+class TimedSession(requests.Session):
+    """Measures only the HTTP round trip, not the Azure CLI token acquisition."""
+
+    latency_ms = None
+
+    def request(self, *args, **kwargs):
+        start = time.perf_counter()
+        try:
+            return super().request(*args, **kwargs)
+        finally:
+            self.latency_ms = round((time.perf_counter() - start) * 1000)
+
+
 def _summary(case, matrix):
     lines = [f"\n=== {case['id']} : {case['title']}", case["text"]]
     naive = naive_baseline(case["text"], _network(case)[0])
@@ -235,7 +253,8 @@ def run(live=False, record=False, as_json=False, case_ids=None, palantir=False, 
         if live:
             from r4t_ai.transport import AzureTransport
 
-            client = RecordingClient(AzureTransport())
+            session = TimedSession()
+            client = RecordingClient(AzureTransport(session=session))
             service = DecisionService(client, Settings.from_env())
         else:
             fixture = json.loads((FIXTURES / f"{case['id']}.json").read_text(encoding="utf-8"))
@@ -247,17 +266,21 @@ def run(live=False, record=False, as_json=False, case_ids=None, palantir=False, 
             incident_id=case["incident_id"], service=service, simulated=not live,
         )
         matrices.append(matrix)
+        latency = session.latency_ms if live else fixture.get("latency_ms")
         if live and record and client.response is not None and matrix.get("incident"):
             (FIXTURES / f"{case['id']}.json").write_text(json.dumps({
                 "case": case["id"], "origin": "live Microsoft-Decision-1.1 response",
-                "question_version": QUESTION_VERSION, "response": client.response,
+                "recorded_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "latency_ms": latency, "question_version": QUESTION_VERSION,
+                "response": client.response,
             }, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         if palantir and case["id"] == "neige-lyon" and matrix.get("incident"):
             PALANTIR.parent.mkdir(parents=True, exist_ok=True)
             PALANTIR.write_text(json.dumps({"text": case["text"], **matrix},
                                            ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         out(json.dumps(matrix, ensure_ascii=False, indent=1) if as_json
-            else _summary(case, matrix) + f"\n   ({len(questions)} questions en 1 requête)")
+            else _summary(case, matrix) + f"\n   ({len(questions)} questions en 1 requête, "
+            f"aller-retour HTTP {latency if latency is not None else '?'} ms)")
     return matrices
 
 
