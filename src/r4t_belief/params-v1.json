@@ -1,0 +1,339 @@
+{
+ "fitted_on": {
+  "events": 14776,
+  "method": "Kaplan-Meier par état, a priori de perte lissé (HYP-B05, HYP-B06)",
+  "parcels": 4302,
+  "period_utc": [
+   "2026-09-01",
+   "2026-12-14"
+  ],
+  "sha256": "170a2113caebe2846f831c04116511beb50f3f92b0bb16e5c8cf608bbe89a932",
+  "source": "historique de suivi du système existant (lecture seule)"
+ },
+ "schema": "r4t.belief.params.v1",
+ "settings": {
+  "answer_error": 0.05,
+  "ask": {
+   "anomaly_p": 0.11,
+   "entropy_bits": 2.0,
+   "max_questions": 3
+  },
+  "loss_half_life_h": 0.5,
+  "prior_floor": 0.005,
+  "release_share": 0.3,
+  "unknown_spread": 16,
+  "unseen_handover_share": 0.3
+ },
+ "states": {
+  "delivery@unknown": {
+   "censored": 0,
+   "lost": 0,
+   "n": 1000,
+   "prior": 0.005,
+   "quantiles_h": {
+    "p50": 4.0,
+    "p90": 4.0,
+    "p99": 4.0
+   },
+   "survival": [
+    [
+     4.0,
+     0.002
+    ],
+    [
+     5.0,
+     0.0
+    ]
+   ],
+   "tail_half_life_h": 4.0
+  },
+  "delivery@unknown+retry": {
+   "censored": 0,
+   "lost": 0,
+   "n": 600,
+   "prior": 0.005,
+   "quantiles_h": {
+    "p50": 4.0,
+    "p90": 4.0,
+    "p99": 4.0
+   },
+   "survival": [
+    [
+     4.0,
+     0.0
+    ]
+   ],
+   "tail_half_life_h": 4.0
+  },
+  "delivery@vehicle": {
+   "censored": 151,
+   "lost": 0,
+   "n": 1346,
+   "prior": 0.005,
+   "quantiles_h": {
+    "p50": 6.0,
+    "p90": 24.0,
+    "p99": null
+   },
+   "survival": [
+    [
+     0.0,
+     0.981296
+    ],
+    [
+     2.0,
+     0.941908
+    ],
+    [
+     6.0,
+     0.443251
+    ],
+    [
+     12.0,
+     0.266246
+    ],
+    [
+     14.0,
+     0.128927
+    ],
+    [
+     24.0,
+     0.030384
+    ]
+   ],
+   "tail_half_life_h": 6.0
+  },
+  "delivery@vehicle+retry": {
+   "censored": 0,
+   "lost": 0,
+   "n": 180,
+   "prior": 0.005,
+   "quantiles_h": {
+    "p50": 8.0,
+    "p90": 8.0,
+    "p99": 8.0
+   },
+   "survival": [
+    [
+     8.0,
+     0.0
+    ]
+   ],
+   "tail_half_life_h": 8.0
+  },
+  "registered": {
+   "censored": 472,
+   "lost": 43,
+   "n": 3787,
+   "prior": 0.010109,
+   "quantiles_h": {
+    "p50": 6.0,
+    "p90": 24.0,
+    "p99": null
+   },
+   "survival": [
+    [
+     0.0,
+     0.983329
+    ],
+    [
+     0.01,
+     0.983095
+    ],
+    [
+     2.0,
+     0.955858
+    ],
+    [
+     3.0,
+     0.949284
+    ],
+    [
+     4.0,
+     0.878845
+    ],
+    [
+     6.0,
+     0.362154
+    ],
+    [
+     8.0,
+     0.291537
+    ],
+    [
+     10.0,
+     0.220561
+    ],
+    [
+     12.0,
+     0.150575
+    ],
+    [
+     24.0,
+     0.08054
+    ]
+   ],
+   "tail_half_life_h": 6.0
+  },
+  "transit@depot": {
+   "censored": 706,
+   "lost": 240,
+   "n": 1497,
+   "prior": 0.098404,
+   "quantiles_h": {
+    "p50": 16.0,
+    "p90": null,
+    "p99": null
+   },
+   "survival": [
+    [
+     0.0,
+     0.980935
+    ],
+    [
+     2.0,
+     0.939767
+    ],
+    [
+     6.0,
+     0.804342
+    ],
+    [
+     12.0,
+     0.536785
+    ],
+    [
+     16.0,
+     0.399295
+    ],
+    [
+     24.0,
+     0.159718
+    ]
+   ],
+   "tail_half_life_h": 16.0
+  },
+  "transit@depot+retry": {
+   "censored": 60,
+   "lost": 0,
+   "n": 180,
+   "prior": 0.005,
+   "quantiles_h": {
+    "p50": 18.0,
+    "p90": 18.0,
+    "p99": 18.0
+   },
+   "survival": [
+    [
+     18.0,
+     0.0
+    ]
+   ],
+   "tail_half_life_h": 18.0
+  },
+  "transit@unknown": {
+   "censored": 1,
+   "lost": 0,
+   "n": 1000,
+   "prior": 0.005,
+   "quantiles_h": {
+    "p50": 42.0,
+    "p90": 230.0,
+    "p99": 231.0
+   },
+   "survival": [
+    [
+     6.0,
+     0.801199
+    ],
+    [
+     7.0,
+     0.8002
+    ],
+    [
+     38.0,
+     0.511489
+    ],
+    [
+     39.0,
+     0.5005
+    ],
+    [
+     42.0,
+     0.306693
+    ],
+    [
+     43.0,
+     0.300699
+    ],
+    [
+     230.0,
+     0.04995
+    ],
+    [
+     231.0,
+     0.000999
+    ]
+   ],
+   "tail_half_life_h": 42.0
+  },
+  "transit@unknown+retry": {
+   "censored": 0,
+   "lost": 0,
+   "n": 600,
+   "prior": 0.005,
+   "quantiles_h": {
+    "p50": 29.0,
+    "p90": 184.0,
+    "p99": 185.0
+   },
+   "survival": [
+    [
+     8.0,
+     0.833333
+    ],
+    [
+     16.0,
+     0.67
+    ],
+    [
+     17.0,
+     0.666667
+    ],
+    [
+     28.0,
+     0.501667
+    ],
+    [
+     29.0,
+     0.5
+    ],
+    [
+     68.0,
+     0.341667
+    ],
+    [
+     69.0,
+     0.333333
+    ],
+    [
+     112.0,
+     0.176667
+    ],
+    [
+     113.0,
+     0.166667
+    ],
+    [
+     184.0,
+     0.015
+    ],
+    [
+     185.0,
+     0.0
+    ]
+   ],
+   "tail_half_life_h": 29.0
+  }
+ }
+}
