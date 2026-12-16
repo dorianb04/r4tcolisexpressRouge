@@ -4,6 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>R4T · La prochaine remise, maîtrisée</title>
   <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/parcel-code.js"></script>
   <script defer src="/static/app.js"></script>
 </head>
 <body>
@@ -36,6 +37,7 @@
   <section id="workspace" hidden>
     <div class="heading workspace-heading"><div><p class="eyebrow" id="identity"></p><h1 id="workspace-title">Mes colis</h1></div>
       <button id="refresh" class="secondary">Actualiser</button></div>
+    <button type="button" id="scan-open" aria-haspopup="dialog" hidden>Scanner un colis</button>
     <div class="metrics" id="metrics"></div>
     <section id="loading-workshop" hidden aria-labelledby="loading-workshop-title">
       <h2 id="loading-workshop-title">Atelier de chargement et CO₂</h2>
@@ -99,6 +101,19 @@
     </nav>
   </section>
 </main>
+<dialog id="scan-dialog" aria-labelledby="scan-title" aria-describedby="scan-help">
+  <h2 id="scan-title" tabindex="-1">Scanner un colis</h2>
+  <p id="scan-help" class="help">Visez le QR code ou le code-barres de l'étiquette. La caméra s'arrête dès la lecture. Le dossier s'ouvre avec l'action suivante proposée : rien n'est validé sans vous.</p>
+  <video id="scan-video" muted playsinline aria-label="Aperçu de la caméra arrière" hidden></video>
+  <p id="scan-status" role="status" aria-live="polite"></p>
+  <form id="scan-manual">
+    <label for="scan-input">Ou saisir la référence imprimée</label>
+    <input id="scan-input" name="code" maxlength="512" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="scan-formats">
+    <p id="scan-formats" class="help">DEMO-001, identifiant de suivi à 36 caractères ou lien de suivi contenant l'un des deux.</p>
+    <div class="scan-buttons"><button type="submit">Ouvrir le dossier</button>
+      <button type="button" id="scan-close" class="secondary">Fermer</button></div>
+  </form>
+</dialog>
 <footer>Simulation annoncée. Aucune notification envoyée à une personne réelle. Les estimations ne modifient pas l'engagement initial.</footer>
 </body>
 </html>
