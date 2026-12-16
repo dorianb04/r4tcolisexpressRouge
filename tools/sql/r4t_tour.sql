@@ -26,3 +26,5 @@ SELECT name, create_date FROM sys.tables WHERE name LIKE N'r4t[_]tour[_]%';
 -- Policy stamp on each governed action (own new table only).
 IF COL_LENGTH(N'dbo.r4t_tour_answer', N'policy_ref') IS NULL
   ALTER TABLE dbo.r4t_tour_answer ADD policy_ref NVARCHAR(160) NULL;
+IF COL_LENGTH(N'dbo.r4t_tour_answer', N'motif') IS NULL
+  ALTER TABLE dbo.r4t_tour_answer ADD motif NVARCHAR(500) NULL;
