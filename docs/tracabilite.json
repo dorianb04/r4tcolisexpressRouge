@@ -27,18 +27,18 @@
     {
       "key": "fr_automated",
       "label": "Exigences FR reliées à au moins un critère automatisé",
-      "covered": 5,
+      "covered": 12,
       "total": 28,
-      "pct": 17.9,
+      "pct": 42.9,
       "target_pct": 80.0,
       "met": false
     },
     {
       "key": "fr_must_automated",
       "label": "dont exigences MUST reliées à un critère automatisé",
-      "covered": 5,
+      "covered": 9,
       "total": 20,
-      "pct": 25.0,
+      "pct": 45.0,
       "target_pct": null,
       "met": null
     },
@@ -54,9 +54,9 @@
     {
       "key": "golden_automated",
       "label": "Fil d'or (tranche 1) : exigences FR reliées à un critère automatisé",
-      "covered": 1,
+      "covered": 3,
       "total": 7,
-      "pct": 14.3,
+      "pct": 42.9,
       "target_pct": 100.0,
       "met": false
     },
@@ -72,18 +72,18 @@
     {
       "key": "dec_automated",
       "label": "Décisions DEC reliées à au moins un critère automatisé",
-      "covered": 4,
+      "covered": 7,
       "total": 14,
-      "pct": 28.6,
+      "pct": 50.0,
       "target_pct": 80.0,
       "met": false
     },
     {
       "key": "ac_automated",
       "label": "Critères d'acceptation automatisés (au moins un test relié)",
-      "covered": 4,
+      "covered": 18,
       "total": 35,
-      "pct": 11.4,
+      "pct": 51.4,
       "target_pct": null,
       "met": null
     }
@@ -119,6 +119,8 @@
         "DEC-003"
       ],
       "automated_requirements": [
+        "FR-001",
+        "FR-003",
         "FR-005"
       ]
     },
@@ -147,6 +149,7 @@
       ],
       "automated_requirements": [
         "FR-010",
+        "FR-013",
         "FR-016"
       ]
     },
@@ -185,7 +188,8 @@
       ],
       "automated_requirements": [
         "FR-018",
-        "FR-019"
+        "FR-019",
+        "FR-020"
       ]
     },
     {
@@ -204,7 +208,10 @@
       "decisions": [
         "DEC-014"
       ],
-      "automated_requirements": []
+      "automated_requirements": [
+        "FR-002",
+        "FR-023"
+      ]
     }
   ],
   "requirements": [
@@ -230,7 +237,10 @@
         "AC-004",
         "AC-028"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-002",
+        "AC-004"
+      ],
       "direct_tests": []
     },
     {
@@ -253,7 +263,9 @@
       "criteria": [
         "AC-021"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-021"
+      ],
       "direct_tests": []
     },
     {
@@ -282,7 +294,13 @@
         "AC-005",
         "AC-028"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ],
       "direct_tests": []
     },
     {
@@ -301,7 +319,9 @@
       "criteria": [
         "AC-006"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-006"
+      ],
       "direct_tests": []
     },
     {
@@ -537,7 +557,9 @@
       "criteria": [
         "AC-024"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-024"
+      ],
       "direct_tests": []
     },
     {
@@ -711,7 +733,13 @@
         "AC-017",
         "AC-018"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018"
+      ],
       "direct_tests": []
     },
     {
@@ -783,7 +811,9 @@
       "criteria": [
         "AC-027"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-027"
+      ],
       "direct_tests": []
     },
     {
@@ -917,9 +947,17 @@
         "FR-003"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac001_small_parcel_150km_due_wednesday",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-002",
@@ -932,9 +970,17 @@
         "FR-003"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac002_after_1700_on_friday_deemed_monday_and_due_thursday",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-003",
@@ -946,9 +992,17 @@
         "FR-003"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac003_christmas_and_weekend_are_not_working_days",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-004",
@@ -961,9 +1015,17 @@
         "FR-003"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac004_handover_at_exactly_1700_is_dated_the_same_day",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-005",
@@ -975,9 +1037,17 @@
         "FR-003"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac005_big_parcel_due_6_january_2027",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-006",
@@ -989,9 +1059,17 @@
         "FR-004"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac006_parcel_registered_over_24h_without_pickup_is_alerted",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-007",
@@ -1160,9 +1238,17 @@
         "FR-020"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac014_c2c_late_parcel_priced_12_eur_gives_3_eur",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-015",
@@ -1174,9 +1260,17 @@
         "FR-020"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac015_key_account_with_more_than_1000_parcels_gets_100_percent",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-016",
@@ -1188,9 +1282,17 @@
         "FR-020"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac016_business_to_individual_gets_50_percent",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-017",
@@ -1202,9 +1304,17 @@
         "FR-020"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac017_presented_before_deadline_with_absent_recipient_is_met_and_not_due",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-018",
@@ -1216,9 +1326,17 @@
         "FR-020"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac018_claim_31_days_after_delivery_is_out_of_window_for_a_human",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-019",
@@ -1267,9 +1385,17 @@
         "FR-002"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac021_measured_dimensions_prevail_and_requalify_as_big",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-022",
@@ -1309,9 +1435,17 @@
         "FR-013"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac024_forecast_after_deadline_is_at_risk_with_working_day_gap_and_proposal",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-025",
@@ -1351,9 +1485,17 @@
         "FR-023"
       ],
       "mentions": [],
-      "automated": false,
-      "status": null,
-      "tests": []
+      "automated": true,
+      "status": "non exécuté",
+      "tests": [
+        {
+          "test": "tests/acceptance/test_contract_rules.py::test_ac027_monthly_compliance_per_category_against_95_percent_and_indemnities",
+          "sources": [
+            "nom"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "AC-028",
@@ -1505,7 +1647,16 @@
         "AC-027",
         "AC-028"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-021",
+        "AC-024",
+        "AC-027"
+      ],
       "direct_tests": []
     },
     {
@@ -1528,7 +1679,14 @@
         "AC-018",
         "AC-027"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018",
+        "AC-027"
+      ],
       "direct_tests": []
     },
     {
@@ -1670,7 +1828,13 @@
         "AC-017",
         "AC-018"
       ],
-      "automated_criteria": [],
+      "automated_criteria": [
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018"
+      ],
       "direct_tests": []
     },
     {
@@ -2371,6 +2535,230 @@
       "links": [
         {
           "id": "AC-019",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac001_small_parcel_150km_due_wednesday",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac001_small_parcel_150km_due_wednesday",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-001",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac002_after_1700_on_friday_deemed_monday_and_due_thursday",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac002_after_1700_on_friday_deemed_monday_and_due_thursday",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-002",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac003_christmas_and_weekend_are_not_working_days",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac003_christmas_and_weekend_are_not_working_days",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-003",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac004_handover_at_exactly_1700_is_dated_the_same_day",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac004_handover_at_exactly_1700_is_dated_the_same_day",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-004",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac005_big_parcel_due_6_january_2027",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac005_big_parcel_due_6_january_2027",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-005",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac006_parcel_registered_over_24h_without_pickup_is_alerted",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac006_parcel_registered_over_24h_without_pickup_is_alerted",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-006",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac014_c2c_late_parcel_priced_12_eur_gives_3_eur",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac014_c2c_late_parcel_priced_12_eur_gives_3_eur",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-014",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac015_key_account_with_more_than_1000_parcels_gets_100_percent",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac015_key_account_with_more_than_1000_parcels_gets_100_percent",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-015",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac016_business_to_individual_gets_50_percent",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac016_business_to_individual_gets_50_percent",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-016",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac017_presented_before_deadline_with_absent_recipient_is_met_and_not_due",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac017_presented_before_deadline_with_absent_recipient_is_met_and_not_due",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-017",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac018_claim_31_days_after_delivery_is_out_of_window_for_a_human",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac018_claim_31_days_after_delivery_is_out_of_window_for_a_human",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-018",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac021_measured_dimensions_prevail_and_requalify_as_big",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac021_measured_dimensions_prevail_and_requalify_as_big",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-021",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac024_forecast_after_deadline_is_at_risk_with_working_day_gap_and_proposal",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac024_forecast_after_deadline_is_at_risk_with_working_day_gap_and_proposal",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-024",
+          "sources": [
+            "nom"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/acceptance/test_contract_rules.py::test_ac027_monthly_compliance_per_category_against_95_percent_and_indemnities",
+      "path": "tests/acceptance/test_contract_rules.py",
+      "name": "test_ac027_monthly_compliance_per_category_against_95_percent_and_indemnities",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "AC-027",
           "sources": [
             "nom"
           ],
