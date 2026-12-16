@@ -97,7 +97,8 @@ clôture de la remise.
    rejeu (θ = 0,11) ou que l'entropie dépasse 2 bits, une question fermée par lieu observable
    (quai du dépôt, chauffeur du camion, destinataire, expéditeur ou relais via la tour),
    classées par réduction d'entropie attendue (réponse erronée 5 % du temps) × enjeu en euros
-   (`stake_from_exposure(r4t_rules.estimate_exposure(...))`, 1 si inconnu) ; trois au plus.
+   (`account_stake(stake_from_exposure(r4t_rules.estimate_exposure(...)), account)` : pénalité,
+plus la valeur de rétention d'un compte à risque ; 1 si inconnu) ; trois au plus.
    **CON-012** : les questions portent sur le colis (« est-il ici ? »), jamais sur le
    comportement d'une personne ; aucun sujet personnel n'est repris des événements.
 8. **Une réponse est un signal** : « oui, étagère B » devient un `scan` au dépôt et la
@@ -110,40 +111,54 @@ Champs (ne pas renommer) : `schema`, `parcel_id`, `as_of`, `locations[]` (`place
 (`from`, `to`, `released_at` ou `null`), `silence_h`, `anomaly_p`, `entropy_bits`, `p_on_time`
 (`null` sans échéance ou ETA), `questions[]` (`to_role`, `target_id`, `question`,
 `expected_entropy_reduction_bits`, `stake_eur`, `score`), `evidence[]` (`kind`, `at`, `source` :
-huit derniers événements et dernière position).
+huit derniers événements et dernière position). Extension : `account` (bloc du compte
+expéditeur fourni par l'appelant, `account_id`, `name`, `segment`, `annual_revenue_eur`,
+`at_risk`, ou `null`).
 
-Exemple (colis fictif DEMO-LYO-0042, 5 h après une remise déclarée mais non confirmée) :
+Exemple (colis Zara n° 710, 5 h après une remise déclarée mais non confirmée, simulée) :
 
 ```json
-{"schema": "r4t.belief.v1", "parcel_id": "DEMO-LYO-0042", "as_of": "2026-12-16T14:20:00Z",
+{"schema": "r4t.belief.v1", "parcel_id": "710", "as_of": "2026-12-15T14:20:00Z",
  "locations": [{"place_kind": "unknown", "place_id": "", "p": 0.8024},
-               {"place_kind": "depot", "place_id": "Entrepôt Lyon", "p": 0.1383},
+               {"place_kind": "depot", "place_id": "Entrepôt Lyon Saint-Priest", "p": 0.1383},
                {"place_kind": "vehicle", "place_id": "VAN-TRS-07", "p": 0.0593}],
- "holder_confirmed": {"kind": "vehicle", "id": "VAN-TRS-07", "since": "2026-12-16T05:50:00Z"},
+ "holder_confirmed": {"kind": "vehicle", "id": "VAN-TRS-07", "since": "2026-12-15T04:50:00Z"},
  "open_transfer": {"from": {"kind": "vehicle", "id": "VAN-TRS-07"},
-                   "to": {"kind": "depot", "id": "Entrepôt Lyon"},
-                   "released_at": "2026-12-16T09:20:00Z"},
- "silence_h": 5.0, "anomaly_p": 0.8024, "entropy_bits": 4.1009, "p_on_time": null,
- "questions": [{"to_role": "Quai", "target_id": "Entrepôt Lyon",
-   "question": "Le colis DEMO-LYO-0042 est-il physiquement présent sur votre quai (Entrepôt Lyon) ?",
-   "expected_entropy_reduction_bits": 0.3814, "stake_eur": 20.0, "score": 7.6286}, "…"],
- "evidence": [{"kind": "transfer_released", "at": "2026-12-16T09:20:00Z",
-   "source": "remise déclarée par le chauffeur au quai de Lyon (simulé)"}, "…"]}
+                   "to": {"kind": "depot", "id": "Entrepôt Lyon Saint-Priest"},
+                   "released_at": "2026-12-15T09:20:00Z"},
+ "silence_h": 5.0, "anomaly_p": 0.8024, "entropy_bits": 4.1009, "p_on_time": 0.1976,
+ "questions": [{"to_role": "Quai", "target_id": "Entrepôt Lyon Saint-Priest",
+   "question": "Le colis 710 est-il physiquement présent sur votre quai (Entrepôt Lyon Saint-Priest) ?",
+   "expected_entropy_reduction_bits": 0.3814, "stake_eur": 7252.9, "score": 2766.4881}, "…"],
+ "evidence": [{"kind": "transfer_released", "at": "2026-12-15T09:20:00Z",
+   "source": "remise déclarée par le chauffeur au quai de Lyon (simulé)"}, "…"],
+ "account": {"account_id": "10", "name": "Zara", "segment": "grand compte",
+             "annual_revenue_eur": 6737.9, "at_risk": true}}
 ```
 
-## Démonstration (données simulées)
+## Démonstration : le grand compte Zara
 
 Générées par `python tools/demo_croyance.py` (identiques à chaque exécution, vérifiées par les
-tests) :
+tests ; `--check-extraction <evenements.psv>` vérifie que les événements réels recopiés sont
+ceux de l'extraction). Chaque croyance porte le bloc `account` de Zara (compte 10, grand
+compte, 6 737,90 € de chiffre d'affaires annuel, à risque) et l'enjeu des questions vaut
+pénalité contractuelle + valeur de rétention du compte (HYP-B15) : 15 € + 7 237,90 € =
+7 252,90 €.
 
-- `docs/demo/palantir/croyance-lea.json` : dix instantanés le long du fil d'or de Léa
-  (DEMO-LEA-0001, prise en charge à Tours, navette, blizzard, repli sur Bourges, choix du
-  relais, arrivée à Lyon, remise au Relais fictif Lyon 1), avec `p_on_time` contre l'échéance
-  contractuelle du 06/01/2027 et la probabilité d'arriver avant le 24/12 attendu par Léa.
-- `docs/demo/palantir/croyance-sans-nouvelles.json` : DEMO-LYO-0042 se tait après une remise
-  déclarée au quai de Lyon ; l'anomalie passe de 0 à 0,13 (+1 h), 0,33 (+3 h) puis 0,80
-  (+5 h) ; la meilleure question va au quai de Lyon ; la réponse « oui, étagère B » rétablit la
-  certitude (99,8 % au quai de Lyon).
+- `docs/demo/palantir/croyance-zara-360.json` : le colis n° 360 cité dans la menace de
+  résiliation de Zara (Tours → Le Plessis-Robinson, gros colis, date limite 07/01/2027).
+  **Réel** : enregistré le 14/12 à 11:47, pris en charge à l'entrepôt 6 à 19:47, toujours en
+  transit à la fin de l'extraction (23:57, anomalie 0,10). **Simulé** : aucune nouvelle
+  jusqu'au jeudi 17/12 ; l'anomalie franchit le seuil à 6 h de silence (0,12, première
+  question au quai de l'entrepôt 6), puis 0,17 le 15/12 au matin, 0,41 à 24 h, 0,56 quand
+  Zara menace de résilier (16/12 10:12) et 0,77 le 17/12 à 8 h ; `p_on_time` tombe de 1,0 à
+  0,23. La question à poser : « Le colis 360 est-il physiquement présent sur votre quai
+  (entrepôt 6) ? ».
+- `docs/demo/palantir/croyance-sans-nouvelles.json` : un autre colis Zara en transit (n° 710,
+  Tours → Saint-Priest ; réel jusqu'à la prise en charge à l'entrepôt 2). **Simulé** : le
+  chauffeur déclare l'avoir remis au quai de Lyon Saint-Priest, sans réception confirmée ;
+  l'anomalie passe de 0 à 0,13 (+1 h), 0,33 (+3 h) puis 0,80 (+5 h) ; la meilleure question va
+  au quai de Lyon ; la réponse « oui, étagère B » rétablit la certitude (99,8 %).
 
 ## Hypothèses
 
@@ -160,8 +175,10 @@ tests) :
 | HYP-B09 | L'ETA est linéaire entre quantiles et prolongée par la pente voisine | Distribution minimale suffisante pour `p_on_time` |
 | HYP-B10 | La masse `unknown` est répartie sur 16 lieux du réseau pour l'entropie | Ordre de grandeur du réseau de démonstration (dépôts et camions) |
 | HYP-B11 | Le couloir (villes d'enlèvement et de livraison) n'est pas utilisé | Il ne change pas la distribution des silences dans l'historique |
-| HYP-B12 | Démonstration : ETA autour du jour prévu (10 % à 9 h, médiane 14 h, 90 % le lendemain 19 h) et prévision « jour ouvré suivant » de Léa vue comme mouvement prévu à 9 h | Le fil d'or ne donne que des jours prévus |
+| HYP-B12 | Démonstration : ETA autour du jour prévu (10 % à 9 h, médiane 14 h, 90 % le lendemain 19 h), le lendemain de la prise en charge pour le n° 360 | L'historique ne donne pas d'ETA |
 | HYP-B13 | Un mouvement prévu (`planned`) reporte le début du silence à l'heure prévue | Un colis qui attend une tournée planifiée n'est pas « sans nouvelles » |
+| HYP-B15 | Enjeu d'une question = pénalité contractuelle (`estimate_exposure`) + valeur de rétention du compte s'il est à risque : chiffre d'affaires annuel + 500 € de coût d'acquisition d'un client | Perdre un grand compte coûte bien plus que la pénalité d'un colis ; un compte qui n'est pas à risque ne met pas son chiffre d'affaires en jeu sur un colis |
+| HYP-B16 | Démonstration Zara : les identifiants d'entrepôt de l'historique sont repris tels quels (« entrepôt 6 », « entrepôt 2 ») ; les lieux de la suite simulée (navette VAN-TRS-07, quai de Lyon Saint-Priest) sont fictifs ; distance routière approchée (235 et 440 km) pour la date limite | La correspondance identifiant → ville n'est pas stable dans la base (voir notifications) ; pour un gros colis, la distance ne change pas le délai |
 | HYP-B14 | Un colis perdu l'est peu après son dernier événement (demi-vie 30 min), puis reste muet ; la réponse humaine est fausse 5 % du temps ; cédant 30 % / receveur 70 % pendant une remise ouverte | Certitude juste après un événement confirmé ; le cédant a déclaré la remise |
 
 ## Limites
@@ -174,15 +191,15 @@ tests) :
   les révéler avant.
 - Pas encore de saisonnalité (nuit, week-end) ni de dépendance au couloir : un dépôt fermé la
   nuit compte comme du silence, sauf mouvement prévu (`planned`).
-- L'attente entre la prise en charge et une tournée planifiée (Léa à Tours du 14 au 16/12) est
-  du silence tant qu'aucun `planned` ni scan d'inventaire ne la couvre.
+- L'attente d'un colis au dépôt avant une tournée planifiée est du silence tant qu'aucun
+  `planned` ni scan d'inventaire ne la couvre.
 - Les réponses humaines sont traitées comme un `scan` ; une réponse « non » n'est pas encore
   modélisée comme événement (elle doit au moins être journalisée pour la tour).
 
 ## Branchement (étape d'intégration)
 
 1. Dans la fiche colis : `parcel_core_events(parcel, events, positions)` puis
-   `believe(events, now, default_params(), deadline=compute_deadline(...), eta=position_eta(last_position), stake_eur=stake_from_exposure(estimate_exposure(...)))`
+   `believe(events, now, default_params(), deadline=compute_deadline(...), eta=position_eta(last_position), stake_eur=account_stake(stake_from_exposure(estimate_exposure(...)), account), account=account)`
    et `.to_dict()` ; aucune nouvelle route HTTP n'est nécessaire. En Python, `belief.state`
    (état de garde) et `belief.alert` (seuil θ atteint) aident au tri sans sortir du contrat.
 2. Émettre `planned` (avec `expected_at`) quand une tournée est validée ou replanifiée.
@@ -195,7 +212,7 @@ tests) :
 
 ```bash
 python tools/backtest_croyance.py <evenements.psv> --write-params   # rejeu + paramètres
-python tools/demo_croyance.py                                       # instantanés de démo
+python tools/demo_croyance.py --check-extraction <evenements.psv>  # instantanés de démo
 python -m pytest tests/unit/test_belief.py -q
 ```
 

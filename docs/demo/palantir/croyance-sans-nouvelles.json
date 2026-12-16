@@ -1,38 +1,52 @@
 {
   "schema": "r4t.belief.demo.v1",
-  "simulated": true,
-  "notice": "Données fictives de démonstration : aucun colis, lieu ou personne réels.",
-  "parcel_id": "DEMO-LYO-0042",
-  "stake_eur": 20.0,
+  "notice": "Démonstration : événements réels de l'historique (source « historique ») prolongés par une suite simulée (marquée « simulé ») ; les lieux nommés au-delà de l'historique sont fictifs.",
+  "parcel_id": "710",
+  "route": "Tours → Saint-Priest",
+  "account": {
+    "account_id": "10",
+    "name": "Zara",
+    "segment": "grand compte",
+    "annual_revenue_eur": 6737.9,
+    "at_risk": true
+  },
+  "contract_deadline": "2027-01-07",
+  "stake": {
+    "penalty_eur": 15.0,
+    "retention_eur": 7237.9,
+    "stake_eur": 7252.9,
+    "rule": "HYP-B15 : pénalité contractuelle + valeur de rétention du compte à risque (chiffre d'affaires annuel + 500 € de coût d'acquisition)"
+  },
   "question_asked": {
     "to_role": "Quai",
-    "target_id": "Entrepôt Lyon",
-    "question": "Le colis DEMO-LYO-0042 est-il physiquement présent sur votre quai (Entrepôt Lyon) ?",
+    "target_id": "Entrepôt Lyon Saint-Priest",
+    "question": "Le colis 710 est-il physiquement présent sur votre quai (Entrepôt Lyon Saint-Priest) ?",
     "expected_entropy_reduction_bits": 0.3814,
-    "stake_eur": 20.0,
-    "score": 7.6286
+    "stake_eur": 7252.9,
+    "score": 2766.4881
   },
   "answer": {
     "from_role": "Quai",
-    "target_id": "Entrepôt Lyon",
+    "target_id": "Entrepôt Lyon Saint-Priest",
     "text": "oui, étagère B",
     "recorded_as": {
       "kind": "scan",
-      "at": "2026-12-16T14:32:00Z",
+      "at": "2026-12-15T14:32:00Z",
       "source": "réponse du quai de Lyon : « oui, étagère B » (simulé)"
     }
   },
   "snapshots": [
     {
       "label": "Remise déclarée par le chauffeur, réception non confirmée",
+      "simulated": true,
       "belief": {
         "schema": "r4t.belief.v1",
-        "parcel_id": "DEMO-LYO-0042",
-        "as_of": "2026-12-16T09:20:00Z",
+        "parcel_id": "710",
+        "as_of": "2026-12-15T09:20:00Z",
         "locations": [
           {
             "place_kind": "depot",
-            "place_id": "Entrepôt Lyon",
+            "place_id": "Entrepôt Lyon Saint-Priest",
             "p": 0.7
           },
           {
@@ -44,7 +58,7 @@
         "holder_confirmed": {
           "kind": "vehicle",
           "id": "VAN-TRS-07",
-          "since": "2026-12-16T05:50:00Z"
+          "since": "2026-12-15T04:50:00Z"
         },
         "open_transfer": {
           "from": {
@@ -53,54 +67,62 @@
           },
           "to": {
             "kind": "depot",
-            "id": "Entrepôt Lyon"
+            "id": "Entrepôt Lyon Saint-Priest"
           },
-          "released_at": "2026-12-16T09:20:00Z"
+          "released_at": "2026-12-15T09:20:00Z"
         },
         "silence_h": 0.0,
         "anomaly_p": 0.0,
         "entropy_bits": 0.8813,
-        "p_on_time": null,
+        "p_on_time": 1.0,
         "questions": [],
         "evidence": [
           {
             "kind": "registered",
-            "at": "2026-12-16T05:00:00Z",
-            "source": "enregistrement (simulé)"
+            "at": "2026-12-14T13:57:00Z",
+            "source": "historique : Enregistre"
           },
           {
             "kind": "picked_up",
-            "at": "2026-12-16T05:30:00Z",
-            "source": "scan quai de Tours (simulé)"
+            "at": "2026-12-14T21:57:00Z",
+            "source": "historique : EnTransit"
           },
           {
             "kind": "transfer_released",
-            "at": "2026-12-16T05:45:00Z",
-            "source": "sortie du quai de Tours (simulé)"
+            "at": "2026-12-15T04:45:00Z",
+            "source": "sortie de quai vers la navette (simulé)"
           },
           {
             "kind": "loaded",
-            "at": "2026-12-16T05:50:00Z",
+            "at": "2026-12-15T04:50:00Z",
             "source": "chargement confirmé par le chauffeur (simulé)"
           },
           {
             "kind": "transfer_released",
-            "at": "2026-12-16T09:20:00Z",
+            "at": "2026-12-15T09:20:00Z",
             "source": "remise déclarée par le chauffeur au quai de Lyon (simulé)"
           }
-        ]
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
       }
     },
     {
       "label": "+1 h sans nouvelles",
+      "simulated": true,
       "belief": {
         "schema": "r4t.belief.v1",
-        "parcel_id": "DEMO-LYO-0042",
-        "as_of": "2026-12-16T10:20:00Z",
+        "parcel_id": "710",
+        "as_of": "2026-12-15T10:20:00Z",
         "locations": [
           {
             "place_kind": "depot",
-            "place_id": "Entrepôt Lyon",
+            "place_id": "Entrepôt Lyon Saint-Priest",
             "p": 0.611
           },
           {
@@ -117,7 +139,7 @@
         "holder_confirmed": {
           "kind": "vehicle",
           "id": "VAN-TRS-07",
-          "since": "2026-12-16T05:50:00Z"
+          "since": "2026-12-15T04:50:00Z"
         },
         "open_transfer": {
           "from": {
@@ -126,71 +148,79 @@
           },
           "to": {
             "kind": "depot",
-            "id": "Entrepôt Lyon"
+            "id": "Entrepôt Lyon Saint-Priest"
           },
-          "released_at": "2026-12-16T09:20:00Z"
+          "released_at": "2026-12-15T09:20:00Z"
         },
         "silence_h": 1.0,
         "anomaly_p": 0.1271,
         "entropy_bits": 1.8272,
-        "p_on_time": null,
+        "p_on_time": 0.8729,
         "questions": [
           {
             "to_role": "Quai",
-            "target_id": "Entrepôt Lyon",
-            "question": "Le colis DEMO-LYO-0042 est-il physiquement présent sur votre quai (Entrepôt Lyon) ?",
+            "target_id": "Entrepôt Lyon Saint-Priest",
+            "question": "Le colis 710 est-il physiquement présent sur votre quai (Entrepôt Lyon Saint-Priest) ?",
             "expected_entropy_reduction_bits": 0.6846,
-            "stake_eur": 20.0,
-            "score": 13.6921
+            "stake_eur": 7252.9,
+            "score": 4965.3585
           },
           {
             "to_role": "Chauffeur",
             "target_id": "VAN-TRS-07",
-            "question": "Le colis DEMO-LYO-0042 est-il à bord de votre camion (VAN-TRS-07) ?",
+            "question": "Le colis 710 est-il à bord de votre camion (VAN-TRS-07) ?",
             "expected_entropy_reduction_bits": 0.5767,
-            "stake_eur": 20.0,
-            "score": 11.5335
+            "stake_eur": 7252.9,
+            "score": 4182.5704
           }
         ],
         "evidence": [
           {
             "kind": "registered",
-            "at": "2026-12-16T05:00:00Z",
-            "source": "enregistrement (simulé)"
+            "at": "2026-12-14T13:57:00Z",
+            "source": "historique : Enregistre"
           },
           {
             "kind": "picked_up",
-            "at": "2026-12-16T05:30:00Z",
-            "source": "scan quai de Tours (simulé)"
+            "at": "2026-12-14T21:57:00Z",
+            "source": "historique : EnTransit"
           },
           {
             "kind": "transfer_released",
-            "at": "2026-12-16T05:45:00Z",
-            "source": "sortie du quai de Tours (simulé)"
+            "at": "2026-12-15T04:45:00Z",
+            "source": "sortie de quai vers la navette (simulé)"
           },
           {
             "kind": "loaded",
-            "at": "2026-12-16T05:50:00Z",
+            "at": "2026-12-15T04:50:00Z",
             "source": "chargement confirmé par le chauffeur (simulé)"
           },
           {
             "kind": "transfer_released",
-            "at": "2026-12-16T09:20:00Z",
+            "at": "2026-12-15T09:20:00Z",
             "source": "remise déclarée par le chauffeur au quai de Lyon (simulé)"
           }
-        ]
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
       }
     },
     {
       "label": "+3 h sans nouvelles",
+      "simulated": true,
       "belief": {
         "schema": "r4t.belief.v1",
-        "parcel_id": "DEMO-LYO-0042",
-        "as_of": "2026-12-16T12:20:00Z",
+        "parcel_id": "710",
+        "as_of": "2026-12-15T12:20:00Z",
         "locations": [
           {
             "place_kind": "depot",
-            "place_id": "Entrepôt Lyon",
+            "place_id": "Entrepôt Lyon Saint-Priest",
             "p": 0.4672
           },
           {
@@ -207,7 +237,7 @@
         "holder_confirmed": {
           "kind": "vehicle",
           "id": "VAN-TRS-07",
-          "since": "2026-12-16T05:50:00Z"
+          "since": "2026-12-15T04:50:00Z"
         },
         "open_transfer": {
           "from": {
@@ -216,67 +246,75 @@
           },
           "to": {
             "kind": "depot",
-            "id": "Entrepôt Lyon"
+            "id": "Entrepôt Lyon Saint-Priest"
           },
-          "released_at": "2026-12-16T09:20:00Z"
+          "released_at": "2026-12-15T09:20:00Z"
         },
         "silence_h": 3.0,
         "anomaly_p": 0.3326,
         "entropy_bits": 2.836,
-        "p_on_time": null,
+        "p_on_time": 0.6674,
         "questions": [
           {
             "to_role": "Quai",
-            "target_id": "Entrepôt Lyon",
-            "question": "Le colis DEMO-LYO-0042 est-il physiquement présent sur votre quai (Entrepôt Lyon) ?",
+            "target_id": "Entrepôt Lyon Saint-Priest",
+            "question": "Le colis 710 est-il physiquement présent sur votre quai (Entrepôt Lyon Saint-Priest) ?",
             "expected_entropy_reduction_bits": 0.7111,
-            "stake_eur": 20.0,
-            "score": 14.2218
+            "stake_eur": 7252.9,
+            "score": 5157.4537
           },
           {
             "to_role": "Chauffeur",
             "target_id": "VAN-TRS-07",
-            "question": "Le colis DEMO-LYO-0042 est-il à bord de votre camion (VAN-TRS-07) ?",
+            "question": "Le colis 710 est-il à bord de votre camion (VAN-TRS-07) ?",
             "expected_entropy_reduction_bits": 0.492,
-            "stake_eur": 20.0,
-            "score": 9.8396
+            "stake_eur": 7252.9,
+            "score": 3568.2714
           }
         ],
         "evidence": [
           {
             "kind": "registered",
-            "at": "2026-12-16T05:00:00Z",
-            "source": "enregistrement (simulé)"
+            "at": "2026-12-14T13:57:00Z",
+            "source": "historique : Enregistre"
           },
           {
             "kind": "picked_up",
-            "at": "2026-12-16T05:30:00Z",
-            "source": "scan quai de Tours (simulé)"
+            "at": "2026-12-14T21:57:00Z",
+            "source": "historique : EnTransit"
           },
           {
             "kind": "transfer_released",
-            "at": "2026-12-16T05:45:00Z",
-            "source": "sortie du quai de Tours (simulé)"
+            "at": "2026-12-15T04:45:00Z",
+            "source": "sortie de quai vers la navette (simulé)"
           },
           {
             "kind": "loaded",
-            "at": "2026-12-16T05:50:00Z",
+            "at": "2026-12-15T04:50:00Z",
             "source": "chargement confirmé par le chauffeur (simulé)"
           },
           {
             "kind": "transfer_released",
-            "at": "2026-12-16T09:20:00Z",
+            "at": "2026-12-15T09:20:00Z",
             "source": "remise déclarée par le chauffeur au quai de Lyon (simulé)"
           }
-        ]
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
       }
     },
     {
       "label": "+5 h sans nouvelles : question au quai de Lyon",
+      "simulated": true,
       "belief": {
         "schema": "r4t.belief.v1",
-        "parcel_id": "DEMO-LYO-0042",
-        "as_of": "2026-12-16T14:20:00Z",
+        "parcel_id": "710",
+        "as_of": "2026-12-15T14:20:00Z",
         "locations": [
           {
             "place_kind": "unknown",
@@ -285,7 +323,7 @@
           },
           {
             "place_kind": "depot",
-            "place_id": "Entrepôt Lyon",
+            "place_id": "Entrepôt Lyon Saint-Priest",
             "p": 0.1383
           },
           {
@@ -297,7 +335,7 @@
         "holder_confirmed": {
           "kind": "vehicle",
           "id": "VAN-TRS-07",
-          "since": "2026-12-16T05:50:00Z"
+          "since": "2026-12-15T04:50:00Z"
         },
         "open_transfer": {
           "from": {
@@ -306,71 +344,79 @@
           },
           "to": {
             "kind": "depot",
-            "id": "Entrepôt Lyon"
+            "id": "Entrepôt Lyon Saint-Priest"
           },
-          "released_at": "2026-12-16T09:20:00Z"
+          "released_at": "2026-12-15T09:20:00Z"
         },
         "silence_h": 5.0,
         "anomaly_p": 0.8024,
         "entropy_bits": 4.1009,
-        "p_on_time": null,
+        "p_on_time": 0.1976,
         "questions": [
           {
             "to_role": "Quai",
-            "target_id": "Entrepôt Lyon",
-            "question": "Le colis DEMO-LYO-0042 est-il physiquement présent sur votre quai (Entrepôt Lyon) ?",
+            "target_id": "Entrepôt Lyon Saint-Priest",
+            "question": "Le colis 710 est-il physiquement présent sur votre quai (Entrepôt Lyon Saint-Priest) ?",
             "expected_entropy_reduction_bits": 0.3814,
-            "stake_eur": 20.0,
-            "score": 7.6286
+            "stake_eur": 7252.9,
+            "score": 2766.4881
           },
           {
             "to_role": "Chauffeur",
             "target_id": "VAN-TRS-07",
-            "question": "Le colis DEMO-LYO-0042 est-il à bord de votre camion (VAN-TRS-07) ?",
+            "question": "Le colis 710 est-il à bord de votre camion (VAN-TRS-07) ?",
             "expected_entropy_reduction_bits": 0.1931,
-            "stake_eur": 20.0,
-            "score": 3.8622
+            "stake_eur": 7252.9,
+            "score": 1400.6155
           }
         ],
         "evidence": [
           {
             "kind": "registered",
-            "at": "2026-12-16T05:00:00Z",
-            "source": "enregistrement (simulé)"
+            "at": "2026-12-14T13:57:00Z",
+            "source": "historique : Enregistre"
           },
           {
             "kind": "picked_up",
-            "at": "2026-12-16T05:30:00Z",
-            "source": "scan quai de Tours (simulé)"
+            "at": "2026-12-14T21:57:00Z",
+            "source": "historique : EnTransit"
           },
           {
             "kind": "transfer_released",
-            "at": "2026-12-16T05:45:00Z",
-            "source": "sortie du quai de Tours (simulé)"
+            "at": "2026-12-15T04:45:00Z",
+            "source": "sortie de quai vers la navette (simulé)"
           },
           {
             "kind": "loaded",
-            "at": "2026-12-16T05:50:00Z",
+            "at": "2026-12-15T04:50:00Z",
             "source": "chargement confirmé par le chauffeur (simulé)"
           },
           {
             "kind": "transfer_released",
-            "at": "2026-12-16T09:20:00Z",
+            "at": "2026-12-15T09:20:00Z",
             "source": "remise déclarée par le chauffeur au quai de Lyon (simulé)"
           }
-        ]
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
       }
     },
     {
       "label": "Réponse du quai : « oui, étagère B » — certitude rétablie",
+      "simulated": true,
       "belief": {
         "schema": "r4t.belief.v1",
-        "parcel_id": "DEMO-LYO-0042",
-        "as_of": "2026-12-16T14:33:00Z",
+        "parcel_id": "710",
+        "as_of": "2026-12-15T14:33:00Z",
         "locations": [
           {
             "place_kind": "depot",
-            "place_id": "Entrepôt Lyon",
+            "place_id": "Entrepôt Lyon Saint-Priest",
             "p": 0.9977
           },
           {
@@ -381,47 +427,54 @@
         ],
         "holder_confirmed": {
           "kind": "depot",
-          "id": "Entrepôt Lyon",
-          "since": "2026-12-16T14:32:00Z"
+          "id": "Entrepôt Lyon Saint-Priest",
+          "since": "2026-12-15T14:32:00Z"
         },
         "open_transfer": null,
         "silence_h": 0.02,
         "anomaly_p": 0.0023,
         "entropy_bits": 0.0325,
-        "p_on_time": null,
+        "p_on_time": 0.9977,
         "questions": [],
         "evidence": [
           {
             "kind": "registered",
-            "at": "2026-12-16T05:00:00Z",
-            "source": "enregistrement (simulé)"
+            "at": "2026-12-14T13:57:00Z",
+            "source": "historique : Enregistre"
           },
           {
             "kind": "picked_up",
-            "at": "2026-12-16T05:30:00Z",
-            "source": "scan quai de Tours (simulé)"
+            "at": "2026-12-14T21:57:00Z",
+            "source": "historique : EnTransit"
           },
           {
             "kind": "transfer_released",
-            "at": "2026-12-16T05:45:00Z",
-            "source": "sortie du quai de Tours (simulé)"
+            "at": "2026-12-15T04:45:00Z",
+            "source": "sortie de quai vers la navette (simulé)"
           },
           {
             "kind": "loaded",
-            "at": "2026-12-16T05:50:00Z",
+            "at": "2026-12-15T04:50:00Z",
             "source": "chargement confirmé par le chauffeur (simulé)"
           },
           {
             "kind": "transfer_released",
-            "at": "2026-12-16T09:20:00Z",
+            "at": "2026-12-15T09:20:00Z",
             "source": "remise déclarée par le chauffeur au quai de Lyon (simulé)"
           },
           {
             "kind": "scan",
-            "at": "2026-12-16T14:32:00Z",
+            "at": "2026-12-15T14:32:00Z",
             "source": "réponse du quai de Lyon : « oui, étagère B » (simulé)"
           }
-        ]
+        ],
+        "account": {
+          "account_id": "10",
+          "name": "Zara",
+          "segment": "grand compte",
+          "annual_revenue_eur": 6737.9,
+          "at_risk": true
+        }
       }
     }
   ]
