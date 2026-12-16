@@ -1,9 +1,11 @@
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, Response
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+
+from .demo_photos import photo_cards, photo_response
 
 
 def mount_portal(app):
@@ -11,24 +13,11 @@ def mount_portal(app):
     app.mount("/static", StaticFiles(directory=directory), name="static")
     gallery = []
     if os.getenv("R4T_ENVIRONMENT") == "dev" and os.getenv("R4T_DEMO_GALLERY") == "true":
-        from functools import lru_cache
-
-        from r4t_ai.damage_fixtures import PHOTO_CARDS, fixture_image
-
-        gallery = [
-            {"id": case, "label": label, "description": description,
-             "url": f"/demo/photos/{case}.jpg"}
-            for case, label, description in PHOTO_CARDS
-        ]
-        photo_bytes = lru_cache(maxsize=4)(fixture_image)
+        gallery = photo_cards()
 
         @app.get("/demo/photos/{case}.jpg", include_in_schema=False)
         def demo_photo(case: str):
-            if case not in {item[0] for item in PHOTO_CARDS}:
-                raise HTTPException(404, "Visuel de démonstration inconnu")
-            return Response(photo_bytes(case), media_type="image/jpeg", headers={
-                "X-R4T-Synthetic": "true", "Cache-Control": "public, max-age=3600",
-            })
+            return photo_response(case, cache_control="public, max-age=3600")
 
     @app.get("/", include_in_schema=False)
     def index():

@@ -218,8 +218,11 @@ La preuve originale reste privée. `store=false` est conservé. En Azure,
 Terraform configure la MI Operations avec le rôle d'inférence sur le compte
 Foundry existant ; aucun agent ou déploiement de modèle supplémentaire n'est créé.
 Ce circuit ne fait pas passer une session SQL pour Entra et n'ouvre pas `/ai`/OBO.
-En dev Azure, `R4T_DEMO_GALLERY=true` active les quatre visuels publics
-strictement synthétiques ; les raccourcis de connexion restent absents du cloud.
+En dev Azure, `R4T_DEMO_GALLERY=true` active les cinq visuels publics
+strictement synthétiques, également utilisés par le démonstrateur local.
+La trace d’humidité illustre un cas hors des catégories reconnues : le modèle
+est invité à s’abstenir plutôt qu’à proposer un emballage conforme. Les raccourcis
+de connexion restent absents du cloud.
 
 ### Retard client et suivi pendant l'acheminement
 

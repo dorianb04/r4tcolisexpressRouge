@@ -12,8 +12,7 @@ from parcel_core.database import engine_for
 from parcel_core.manage import migrate, seed
 from parcel_core.passwords import ACCOUNTS, bootstrap_accounts
 from parcel_core.settings import Settings
-from portal.main import mount_portal
-from r4t_ai.damage_fixtures import fixture_image
+from portal.main import factory, mount_portal
 from tracking.main import build_app as tracking_app
 
 mount_tools = runpy.run_path(str(Path("tools/run_parcel_demo.py")))["mount_local_demo_tools"]
@@ -40,19 +39,47 @@ def local_portal(tmp_path, monkeypatch):
         yield client
 
 
-def test_local_gallery_reuses_the_damage_pilot_images(local_portal):
+def assert_gallery(client, config, cache_policy):
+    cards = config["demo_photos"]
+    assert [photo["id"] for photo in cards] == ["intact", "crushed", "torn", "wet", "unusable"]
+    images = set()
+    for photo in cards:
+        response = client.get(photo["url"])
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "image/jpeg"
+        assert response.headers["cache-control"].startswith(cache_policy)
+        assert response.headers["x-r4t-synthetic"] == "true"
+        with Image.open(BytesIO(response.content)) as image:
+            assert image.size == (1000, 750) and not image.getexif()
+        images.add(response.content)
+    assert len(images) == 5
+    assert client.get("/demo/photos/missing.jpg").status_code == 404
+
+
+def test_local_gallery_shows_five_realistic_synthetic_images(local_portal):
     config = local_portal.get("/config").json()
     assert config["profile_switcher"] is True
-    assert len(config["demo_photos"]) == 4
     assert config["auth_mode"] == "password"
     assert "Fictitious-mobile-test" not in str(config)
-    for photo in config["demo_photos"]:
-        response = local_portal.get(photo["url"])
-        assert response.status_code == 200
-        assert response.content == fixture_image(photo["id"])
-        assert response.headers["x-r4t-synthetic"] == "true"
-        assert Image.open(BytesIO(response.content)).size == (640, 480)
-    assert local_portal.get("/demo/photos/missing.jpg").status_code == 404
+    assert_gallery(local_portal, config, "no-store")
+    assert local_portal.get(
+        config["demo_photos"][0]["url"], headers={"Origin": "https://external.example"},
+    ).status_code == 403
+
+
+def test_azure_dev_suivi_uses_the_same_gallery_only_when_enabled(monkeypatch):
+    monkeypatch.setenv("R4T_APP", "suivi")
+    monkeypatch.setenv("R4T_ENVIRONMENT", "dev")
+    monkeypatch.setenv("R4T_DEMO_GALLERY", "true")
+    with TestClient(factory()) as client:
+        config = client.get("/config").json()
+        assert config["space"] == "suivi" and config["profile_switcher"] is False
+        assert_gallery(client, config, "public")
+    monkeypatch.setenv("R4T_ENVIRONMENT", "prod")
+    with TestClient(factory()) as client:
+        assert client.get("/config").json()["demo_photos"] == []
+        assert client.get("/demo/photos/intact.jpg").status_code == 404
+        assert client.get("/static/demo-photos/01-carton-intact.jpg").status_code == 404
 
 
 def test_switching_profile_revokes_the_previous_sql_session_and_scopes_the_next(local_portal):

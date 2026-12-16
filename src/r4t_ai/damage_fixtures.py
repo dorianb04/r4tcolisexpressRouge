@@ -6,12 +6,6 @@ from random import Random
 
 FIXTURES = ("intact", "crushed", "torn", "unusable")
 EXPECTED = {"intact": "none_visible", "crushed": "crushed", "torn": "torn", "unusable": "unusable"}
-PHOTO_CARDS = (
-    ("intact", "Emballage intact", "Aucun défaut apparent"),
-    ("crushed", "Colis écrasé", "Un coin du carton est déformé"),
-    ("torn", "Emballage déchiré", "Une déchirure est visible"),
-    ("unusable", "Photo inexploitable", "Image sombre et floue"),
-)
 
 
 def fixture_image(case: str) -> bytes:

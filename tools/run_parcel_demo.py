@@ -10,26 +10,20 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from r4t_ai.damage_fixtures import PHOTO_CARDS as DEMO_PHOTOS
+from portal.demo_photos import photo_cards, photo_response
 
 
 def mount_local_demo_tools(app, settings, passwords, *, profile_switcher=True):
-    from functools import lru_cache
-
-    from fastapi import HTTPException, Request, Response
+    from fastapi import HTTPException, Request
     from sqlalchemy import delete
 
     from parcel_core.auth import DEMO_PROFILES
     from parcel_core.passwords import LoginSession, login, session_digest
-    from r4t_ai.damage_fixtures import fixture_image
 
     if settings.environment != "local" or settings.auth_mode not in {"password", "demo"}:
         raise ValueError("Demonstration tools are restricted to the local fixture runner")
     app.state.local_profile_switcher = profile_switcher
-    app.state.demo_photos = [
-        {"id": case, "label": label, "description": description, "url": f"/demo/photos/{case}.jpg"}
-        for case, label, description in DEMO_PHOTOS
-    ]
+    app.state.demo_photos = photo_cards()
 
     def require_loopback(request):
         if (
@@ -42,18 +36,10 @@ def mount_local_demo_tools(app, settings, passwords, *, profile_switcher=True):
         if origin and origin != str(request.base_url).rstrip("/"):
             raise HTTPException(403, "Origine de démonstration refusée")
 
-    photo_bytes = lru_cache(maxsize=4)(fixture_image)
-
     @app.get("/demo/photos/{case}.jpg", include_in_schema=False)
     def photo(case: str, request: Request):
         require_loopback(request)
-        if case not in {item[0] for item in DEMO_PHOTOS}:
-            raise HTTPException(404, "Visuel de démonstration inconnu")
-        return Response(
-            photo_bytes(case),
-            media_type="image/jpeg",
-            headers={"Cache-Control": "private, max-age=3600", "X-R4T-Synthetic": "true"},
-        )
+        return photo_response(case, cache_control="private, max-age=3600")
 
     if profile_switcher and settings.auth_mode == "password":
 
