@@ -128,6 +128,11 @@ def test_complete_action_is_not_effectiveness_or_release_and_close_requires_cont
     assert command(quality, path, "verify", "superviseur", **verification).status_code == 200
     assert command(quality, path, "close").status_code == 403
     assert command(quality, path, "close", "superviseur").json()["status"] == "closed"
+    release = quality.post("/operations/parcels/A/commands", {
+        "event_id": str(uuid.uuid4()), "expected_version": 1, "action": "release",
+        "occurred_at": datetime.now(UTC).isoformat(), "destination": "DEMO-TRUCK",
+    }, "superviseur")
+    assert release.status_code == 409 and "blocage actif" in release.json()["detail"]
     view = quality.get(path).json()
     assert view["cycle"]["executed_by"] != view["cycle"]["verified_by"]
     assert view["compliance_status"] == "À instruire"
