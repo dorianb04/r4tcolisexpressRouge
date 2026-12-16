@@ -1,0 +1,77 @@
+{
+ "origin": "sanitized live Microsoft-Decision-1.1 response, 2026-12-16 (scope cognitiveservices.azure.com); body only, no headers or tokens",
+ "request": {
+  "state": {
+   "incident": "Neige : PL interdits sur l'A7 entre Montelimar et Valence a partir de 14h, levee possible en soiree."
+  },
+  "questions": {
+   "type": {
+    "type": "choice",
+    "instructions": "Identify the incident type.",
+    "criteria": {
+     "road": "Road disruption.",
+     "weather": "Weather disruption.",
+     "other": "Other."
+    }
+   },
+   "severity": {
+    "type": "score",
+    "instructions": "Rate operational severity for freight.",
+    "criteria": [
+     "faible: limited",
+     "moyenne: delays",
+     "forte: major disruption",
+     "bloquante: blocked"
+    ]
+   },
+   "lm_affected": {
+    "type": "noul",
+    "instructions": "Is traffic on corridor Lyon>Marseille (A7 via Vienne, Valence, Montelimar) disrupted?",
+    "criteria": {
+     "true": "Disrupted.",
+     "false": "Not disrupted."
+    }
+   }
+  }
+ },
+ "response": {
+  "model": "microsoft-decision-1.1",
+  "answers": {
+   "lm_affected": {
+    "type": "noul",
+    "noul": 0.9566376642297945
+   },
+   "severity": {
+    "type": "score",
+    "score": 1.9885017978493367,
+    "confidence": 0.7531017841997004,
+    "legend": {
+     "0": "faible: limited",
+     "1": "moyenne: delays",
+     "2": "forte: major disruption",
+     "3": "bloquante: blocked"
+    },
+    "probabilities": {
+     "0": 0.00976802658634109,
+     "1": 0.0836838921209324,
+     "2": 0.8148263381497753,
+     "3": 0.09172174314295123
+    }
+   },
+   "type": {
+    "type": "choice",
+    "choice": "weather",
+    "confidence": 0.516431912223875,
+    "probabilities": {
+     "other": 0.0391261654498065,
+     "road": 0.2832525597342768,
+     "weather": 0.6776212748159167
+    }
+   }
+  },
+  "usage": {
+   "input_tokens": 169,
+   "output_tokens": 3
+  }
+ }
+}

@@ -5,11 +5,13 @@ The ImpactMatrix v1 contract is consumed by the fleet solver: never rename its f
 
 import hashlib
 import json
+import math
 import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
 
 from .decisions import _BOUNDARY, INCIDENT_TYPES, DecisionService, route_confidence
+from .settings import COGNITIVE_SCOPE
 
 SCHEMA = "r4t.impact-matrix.v1"
 QUESTION_VERSION = "impact-questions.v1"
@@ -190,7 +192,8 @@ def _state(text, received_at):
 
 
 def _fr(value):
-    return f"{value:.2f}".replace(".", ",")
+    # Truncate so that a value just below a threshold never displays as the threshold itself.
+    return f"{math.floor(value * 100 + 1e-9) / 100:.2f}".replace(".", ",")
 
 
 def _reason(answer, policy):
@@ -281,7 +284,10 @@ def assess_incident_impact(
         "policy_version": policy["policy_version"],
         "simulated": bool(simulated),
     }
-    result, answers = service._evaluate(state, questions, "DEC-004-IMPACT", allow_refusals=True)
+    # Verified live on 2026-12-16: systemone accepts the Cognitive Services token, not ai.azure.com.
+    result, answers = service._evaluate(
+        state, questions, "DEC-004-IMPACT", scope=COGNITIVE_SCOPE, allow_refusals=True
+    )
     if not answers:
         return _failed_matrix(matrix, result)
 
