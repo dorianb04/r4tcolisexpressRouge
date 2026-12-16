@@ -434,10 +434,17 @@ Vérification du 16/12 après 7 h, demandée avant reprise du déploiement :
   selon le guide métier, puis faire appliquer et vérifier leur exclusion dans
   Fabric avant toute initialisation de comptes. Aucun DDL n'a été exécuté par
   ce contrôle.
-- **Un seul propriétaire du plan et de l'état.** La publication IA demandée
-  en parallèle réserve la racine principale jusqu'à son passage de relais.
-  Le nouveau plan global doit attendre sa fin et conserver son digest et
-  ses paramètres finaux ; un plan calculé avant ne valide pas la release après.
+- **Plan global neuf effectué après le passage de relais IA.** Initialisation
+  sur le backend canonique avec un répertoire Terraform propre et les nouvelles
+  entrées `ai-republish.tfvars.json`. Le digest de l'API
+  `sha256:b6cae790aff83c30456cc7f676aca2b54f32feffa15f20bbf3675dd0fe6a40bf`
+  est conservé. Le plan annonce **0 création, 0 suppression et 9 mises à jour** :
+  deux ressources APIM, trois applications provisoires, deux jobs, Eventstream
+  et la carte. Les définitions Fabric font donc encore partie du périmètre
+  d'un apply global : ce plan non vide n'a pas été appliqué.
+  Les paramètres `parcel_enabled`, `parcel_password_auth` et l'attestation
+  OneLake restent tous à `false`. Les API métier ne sont pas déployées par
+  ce contrôle ; plans et journaux restent privés.
 - **Câblage du garde-fou de capacité corrigé dans la branche de bilan.**
   L'action `terraform-init` référençait
   `inputs.fabric-skip-capacity-state-validation` sans déclarer cette entrée,
@@ -446,13 +453,21 @@ Vérification du 16/12 après 7 h, demandée avant reprise du déploiement :
   `vars.FABRIC_SKIP_CAPACITY_STATE_VALIDATION` sont ajoutées à la CI, aux deux
   étapes de la CD et à la détection de dérive. Cela ne donne aucun droit
   supplémentaire : la garde ARM doit toujours constater une capacité active.
-  Cette correction locale n'est pas encore publiée ou activée sur GitHub.
-- **Habilitation GitHub manquante pour cet opérateur.** Les permissions du
-  dépôt renvoient `push=false` et `admin=false` ; les lectures des variables
-  et secrets de l'environnement `dev` sont refusées (403). La CD est toujours
-  `disabled_manually`. Cela ne prouve pas l'absence de ces paramètres :
-  leur vérification et la réactivation nécessitent une habilitation adaptée,
-  sans changement d'identité pour contourner un refus.
+  Le correctif et quatre tests ciblés sont publiés sur la branche
+  `noelmors-microsoft-bilan-et-reprise`, pas intégrés à `main`.
+- **Publication débloquée, administration GitHub toujours nécessaire.**
+  Après le refus 403 du compte initial, l'utilisateur a explicitement choisi
+  son compte personnel déjà connecté. Utilisé en portée commande, sans changer
+  le compte actif partagé, il renvoie `push=true` mais `admin=false`.
+  Le push du bilan et du correctif `73f0e4d` est confirmé sur GitHub.
+  Les listes des variables et secrets sont réellement vides, au niveau
+  dépôt comme dans l'environnement `dev`. L'environnement n'a ni règle de
+  protection ni filtre de branche, et la liste des rulesets du dépôt est vide.
+  Le bootstrap GitHub/OIDC sécurisé doit donc être finalisé par un propriétaire
+  habilité avant activation ; ne pas renseigner des valeurs improvisées à la
+  place des identités et permissions prévues par `infra/bootstrap`.
+  La CD est maintenue `disabled_manually` plutôt que de lancer un pipeline
+  sans ses paramètres requis.
 
 La demande de reprise de CD n'autorise pas à positionner l'attestation OneLake
 sans preuve, ni à lancer un autre apply pendant la publication IA.
