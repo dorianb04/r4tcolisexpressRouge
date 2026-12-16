@@ -55,7 +55,36 @@ Les plus gros expéditeurs — Amazon, Leclerc, Auchan et Leroy Merlin — attei
 
 Le volume permet donc une segmentation indicative cohérente avec les profils précédents, **pas une qualification contractuelle d’entreprise**. La projection suppose un rythme constant, sans correction de saisonnalité.
 
-## 4. Coût de l’infrastructure
+## 4. Calcul indemnités dépassement de SLA
+
+**86 colis ont été livrés hors SLA**, selon vos hypothèses **premier « EnTransit » → premier « EnLivraison »**. Cela représente **4,30 % des 2 002 colis actuellement « Livre »**.
+
+Calcul sur la **base Fabric en direct**, extraite le **16 décembre 2026 à 00 h 13, heure de Paris** : **4 302 colis et 14 776 événements** analysés.
+
+| Catégorie | Colis actuellement livrés | Hors SLA |
+| --- | --- | --- |
+| Petits nationaux | 519 | **86** |
+| Petits internationaux | 5 | **0** |
+| Gros colis | 1 478 | **0** |
+| **Total** | **2 002** | **86** |
+
+**Règles appliquées :** décompte à partir du lendemain, en jours ouvrés hors jours fériés français ; report de la prise en charge au prochain jour ouvré après 17 h ; aucune prolongation pour les remises en livraison suivantes.
+
+La distance routière manque, mais **cela ne rend aucun des résultats ci-dessus ambigu** : les 86 petits colis nationaux ont consommé **5 à 8 jours ouvrés**, dépassant même le SLA maximal de **3 jours**. Aucun motif d’exclusion n’est documenté dans leur historique.
+
+**À distinguer :** 2 497 colis ont atteint au moins une fois « EnLivraison », sans être tous actuellement livrés. Sur ce périmètre correspondant exactement à votre point d’arrêt, on retrouve les **mêmes 86 dépassements**, soit **3,44 %**.
+
+Les événements disponibles s’arrêtent au **14 décembre à 23 h 57**. Une incohérence concerne le colis nº 1 — actuellement « Retourne », dernier événement « Livre » — sans incidence sur les 86 dépassements.
+
+Liste détaillée des 86 colis · Analyse des 4 302 colis
+
+Pour **novembre 2026 : 8,49 % de colis livrés hors SLA**.
+
+**9 colis hors SLA ÷ 106 colis livrés × 100 = 8,49 %.**
+
+Périmètre : colis livrés en novembre, selon la date de passage à **« Livre »**. Le délai SLA reste mesuré du **premier « EnTransit » au premier « EnLivraison »**, selon vos hypothèses.
+
+## 5. Coût de l’infrastructure
 
 ### Estimation mensuelle — R4T Colis Express
 
