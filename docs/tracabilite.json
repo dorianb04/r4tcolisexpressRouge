@@ -2,10 +2,10 @@
   "generator": "tools/traceability.py",
   "specification": {
     "path": "docs/specification.md",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "coverage_claim": {
-      "covered": 28,
-      "total": 28
+      "covered": 29,
+      "total": 29
     }
   },
   "targets": {
@@ -18,8 +18,8 @@
     {
       "key": "fr_declared",
       "label": "Exigences FR reliées à au moins un critère (spécification)",
-      "covered": 28,
-      "total": 28,
+      "covered": 29,
+      "total": 29,
       "pct": 100.0,
       "target_pct": 80.0,
       "met": true
@@ -28,8 +28,8 @@
       "key": "fr_automated",
       "label": "Exigences FR reliées à au moins un critère automatisé",
       "covered": 18,
-      "total": 28,
-      "pct": 64.3,
+      "total": 29,
+      "pct": 62.1,
       "target_pct": 80.0,
       "met": false
     },
@@ -37,8 +37,8 @@
       "key": "fr_must_automated",
       "label": "dont exigences MUST reliées à un critère automatisé",
       "covered": 13,
-      "total": 20,
-      "pct": 65.0,
+      "total": 21,
+      "pct": 61.9,
       "target_pct": null,
       "met": null
     },
@@ -63,8 +63,8 @@
     {
       "key": "dec_declared",
       "label": "Décisions DEC reliées à au moins un critère",
-      "covered": 14,
-      "total": 14,
+      "covered": 15,
+      "total": 15,
       "pct": 100.0,
       "target_pct": 80.0,
       "met": true
@@ -73,8 +73,8 @@
       "key": "dec_automated",
       "label": "Décisions DEC reliées à au moins un critère automatisé",
       "covered": 11,
-      "total": 14,
-      "pct": 78.6,
+      "total": 15,
+      "pct": 73.3,
       "target_pct": 80.0,
       "met": false
     },
@@ -82,8 +82,8 @@
       "key": "ac_automated",
       "label": "Critères d'acceptation automatisés (au moins un test relié)",
       "covered": 22,
-      "total": 35,
-      "pct": 62.9,
+      "total": 36,
+      "pct": 61.1,
       "target_pct": null,
       "met": null
     }
@@ -129,8 +129,8 @@
     {
       "number": "2",
       "title": "L'imprévu et la carte en direct",
-      "content": "FR-010 à FR-013, FR-016, FR-024, FR-025, FR-027, FR-028 ; DEC-004, DEC-005, DEC-011, DEC-013",
-      "reason": "Le moment clé : la tour de contrôle voit le blizzard frapper ses camions, en direct (DD-002)",
+      "content": "FR-010 à FR-013, FR-016, FR-024, FR-025, FR-027, FR-028, FR-029 ; DEC-004, DEC-005, DEC-011, DEC-013, DEC-015",
+      "reason": "Le moment clé : la tour de contrôle voit le blizzard frapper ses camions, en direct (DD-002), et arbitre par la valeur en jeu quand la capacité manque",
       "golden_thread": false,
       "requirements": [
         "FR-010",
@@ -141,13 +141,15 @@
         "FR-024",
         "FR-025",
         "FR-027",
-        "FR-028"
+        "FR-028",
+        "FR-029"
       ],
       "decisions": [
         "DEC-004",
         "DEC-005",
         "DEC-011",
-        "DEC-013"
+        "DEC-013",
+        "DEC-015"
       ],
       "automated_requirements": [
         "FR-010",
@@ -308,7 +310,15 @@
         "AC-004",
         "AC-005"
       ],
-      "direct_tests": []
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_deadline_and_risk_are_those_of_the_rules_engine",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "FR-004",
@@ -409,6 +419,13 @@
             "cartographie"
           ],
           "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_incident_received_twice_is_ingested_once",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
         }
       ]
     },
@@ -437,7 +454,15 @@
       "automated_criteria": [
         "AC-022"
       ],
-      "direct_tests": []
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_tour_respects_the_truck_capacity_and_flags_the_oversized_parcel",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "FR-007",
@@ -607,6 +632,13 @@
             "cartographie"
           ],
           "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_replanning_applies_and_notifies_only_the_approved_version",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
         }
       ]
     },
@@ -633,7 +665,15 @@
       "automated_criteria": [
         "AC-024"
       ],
-      "direct_tests": []
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_deadline_and_risk_are_those_of_the_rules_engine",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "FR-014",
@@ -704,7 +744,22 @@
         "AC-009",
         "AC-019"
       ],
-      "direct_tests": []
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_messages_are_simulated_fictitious_and_reveal_no_driver",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_replanning_applies_and_notifies_only_the_approved_version",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "FR-017",
@@ -754,7 +809,15 @@
       "automated_criteria": [
         "AC-012"
       ],
-      "direct_tests": []
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_refund_promise_reply_is_blocked_by_the_guard",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "FR-019",
@@ -863,7 +926,15 @@
       "automated_criteria": [
         "AC-009"
       ],
-      "direct_tests": []
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_every_step_has_a_proof_and_a_journaled_decision",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "FR-023",
@@ -1011,7 +1082,55 @@
         "AC-033"
       ],
       "automated_criteria": [],
-      "direct_tests": []
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_replay_detects_a_tampered_position",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        },
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_replayed_tour_is_identical_and_marked_simulated",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
+    },
+    {
+      "id": "FR-029",
+      "text": "Quand la capacité ne permet pas de servir tous les colis, le système les priorise selon la valeur en jeu, affiche la valeur protégée par rapport à la référence « premier arrivé, premier servi », et soumet l'arbitrage au superviseur, qui le valide ou le refuse.",
+      "group": "C. Imprévus et tour de contrôle",
+      "actor": "Responsable de la tour de contrôle, superviseur de dépôt",
+      "priority": "MUST",
+      "deferred": false,
+      "goals": [
+        "GOAL-003",
+        "GOAL-004"
+      ],
+      "decisions": [
+        "DEC-015"
+      ],
+      "all_decisions": false,
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-028",
+        "AC-036"
+      ],
+      "automated_criteria": [],
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_fleet_solver.py::test_at_risk_account_outranks_a_higher_penalty_and_beats_fifo",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     }
   ],
   "criteria": [
@@ -1652,7 +1771,7 @@
     {
       "id": "AC-028",
       "theme": "Critères ajoutés le 15/12 (validés par l'équipe)",
-      "text": "Étant donné le colis de démonstration de Léa (gros colis, de Tours à Lyon, entre particuliers), quand on exécute le scénario du fil d'or, alors chaque étape produit sa preuve et le dossier du colis est complet de bout en bout.",
+      "text": "Étant donné le colis n° 360 du grand compte Zara (envoi B2B, de Tours au Plessis-Robinson, pris en charge le 14/12/2026 à 19 h 47), dont le compte est signalé à risque après un message au support menaçant d'annuler la commande (`docs/ROI.md` §4), quand on exécute le fil d'or, alors chaque étape produit sa preuve et le dossier du colis est complet de bout en bout.",
       "hypothesis": false,
       "deferred": false,
       "covers": [
@@ -1662,7 +1781,8 @@
         "FR-012",
         "FR-016",
         "FR-022",
-        "FR-026"
+        "FR-026",
+        "FR-029"
       ],
       "mentions": [],
       "automated": false,
@@ -1773,6 +1893,20 @@
       "covers": [
         "FR-017",
         "FR-018"
+      ],
+      "mentions": [],
+      "automated": false,
+      "status": null,
+      "tests": []
+    },
+    {
+      "id": "AC-036",
+      "theme": "Arbitrage par la valeur (ajouté le 16/12)",
+      "text": "Étant donné la vague du jeudi 17/12/2026 à 7 h 30, où la capacité de la flotte ne permet pas d'enlever tous les colis, et le compte Vertbaudet signalé à risque par le support, quand le système propose le plan, alors les 41 colis de Vertbaudet en attente d'enlèvement en France sont enlevés dans la vague, contre 34 avec la référence « premier arrivé, premier servi » affichée à côté ; le plan montre la valeur protégée et le gain par rapport à cette référence, et il n'est appliqué qu'après validation du superviseur.",
+      "hypothesis": false,
+      "deferred": false,
+      "covers": [
+        "FR-029"
       ],
       "mentions": [],
       "automated": false,
@@ -2138,6 +2272,32 @@
       ],
       "automated_criteria": [],
       "direct_tests": []
+    },
+    {
+      "id": "DEC-015",
+      "title": "Arbitrage par la valeur en jeu : quels colis servir d'abord quand la capacité ne permet pas de tout servir",
+      "decider": "Optimiseur (solveur de flotte `r4t_fleet`), ordre lexicographique : garde du colis > valeur en jeu > kilomètres > CO₂",
+      "deferred": false,
+      "requirements": [
+        "FR-029"
+      ],
+      "slices": [
+        "2"
+      ],
+      "criteria": [
+        "AC-028",
+        "AC-036"
+      ],
+      "automated_criteria": [],
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_fleet_solver.py::test_at_risk_account_outranks_a_higher_penalty_and_beats_fifo",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     }
   ],
   "nfrs": [
@@ -2197,7 +2357,15 @@
       "automated_criteria": [
         "AC-019"
       ],
-      "direct_tests": []
+      "direct_tests": [
+        {
+          "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_messages_are_simulated_fictitious_and_reveal_no_driver",
+          "sources": [
+            "cartographie"
+          ],
+          "status": "non exécuté"
+        }
+      ]
     },
     {
       "id": "NFR-007",
@@ -2336,7 +2504,8 @@
         "FR-006",
         "FR-013",
         "FR-023",
-        "FR-025"
+        "FR-025",
+        "FR-029"
       ],
       "fabs": [],
       "direct_tests": []
@@ -2352,7 +2521,8 @@
         "FR-011",
         "FR-012",
         "FR-016",
-        "FR-027"
+        "FR-027",
+        "FR-029"
       ],
       "fabs": [
         "FAB-004"
@@ -2579,6 +2749,10 @@
     ],
     "FR-028": [
       "AC-033"
+    ],
+    "FR-029": [
+      "AC-028",
+      "AC-036"
     ]
   },
   "map": [
@@ -2639,6 +2813,15 @@
       "found": true
     },
     {
+      "test": "tests/unit/test_fleet_solver.py::test_at_risk_account_outranks_a_higher_penalty_and_beats_fifo",
+      "ids": [
+        "FR-029",
+        "DEC-015"
+      ],
+      "why": "Sur un cas synthétique, le colis d'un compte signalé à risque passe avant un colis plus ancien à pénalité plus forte ; la valeur en jeu vaut pénalité + (chiffre d'affaires + 500 €) × 0,10, et le plan expose la valeur protégée, la référence FIFO et le gain. Les chiffres de la vague du 17/12 d'AC-036 ne sont pas vérifiés.",
+      "found": true
+    },
+    {
       "test": "tests/unit/test_http.py::test_optimizer_proposal_is_explained_not_applied",
       "ids": [
         "DEC-005"
@@ -2692,6 +2875,81 @@
         "FR-008"
       ],
       "why": "Une remise « livré » sans preuve est refusée (422), puis acceptée avec la photo enregistrée par le chauffeur ; le cas « absent » d'AC-008 reste à tester.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_deadline_and_risk_are_those_of_the_rules_engine",
+      "ids": [
+        "FR-003",
+        "FR-013"
+      ],
+      "why": "Répétition C2C de Léa : la date limite (06/01/2027) et le risque de dépassement viennent de r4t_rules, et un colis touché apparaît « à risque » avec son écart et la décision proposée.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_every_step_has_a_proof_and_a_journaled_decision",
+      "ids": [
+        "FR-022"
+      ],
+      "why": "Répétition C2C de Léa : chaque étape porte une preuve scellée et chaque décision son décideur, sa version, sa confiance, son seuil et sa validation humaine ; le dossier est complet. Ce n'est pas AC-028 (colis 360 de Zara).",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_incident_received_twice_is_ingested_once",
+      "ids": [
+        "FR-005"
+      ],
+      "why": "Répétition C2C de Léa : un imprévu reçu deux fois n'est enregistré qu'une fois, et une version modifiée du même identifiant est refusée.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_messages_are_simulated_fictitious_and_reveal_no_driver",
+      "ids": [
+        "FR-016",
+        "NFR-006"
+      ],
+      "why": "Répétition C2C de Léa : les messages partent par le canal simulé vers une adresse @example.invalid, sans révéler le chauffeur ni le camion ; une adresse hors liste autorisée est bloquée.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_refund_promise_reply_is_blocked_by_the_guard",
+      "ids": [
+        "FR-018"
+      ],
+      "why": "Répétition C2C de Léa : la réponse qui promet un remboursement est bloquée par la garde DEC-007 et part en revue humaine ; aucun message envoyé ne parle de remboursement.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_replanning_applies_and_notifies_only_the_approved_version",
+      "ids": [
+        "FR-012",
+        "FR-016"
+      ],
+      "why": "Répétition C2C de Léa : seule la replanification approuvée (version 2) est appliquée, et le destinataire n'est prévenu qu'après cette approbation.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_replay_detects_a_tampered_position",
+      "ids": [
+        "FR-028"
+      ],
+      "why": "Répétition C2C de Léa : une position modifiée dans le dossier fait échouer le rejeu (« NON identique »).",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_replayed_tour_is_identical_and_marked_simulated",
+      "ids": [
+        "FR-028"
+      ],
+      "why": "Répétition C2C de Léa, hors démonstrateur : chaque position est marquée simulée, sans chauffeur, et la tournée rejouée depuis la trace est identique. Le fil d'or d'AC-028 porte désormais sur le colis 360 de Zara.",
+      "found": true
+    },
+    {
+      "test": "tests/unit/test_scenario_lea.py::test_lea_scenario_tour_respects_the_truck_capacity_and_flags_the_oversized_parcel",
+      "ids": [
+        "FR-006"
+      ],
+      "why": "Répétition C2C de Léa : la tournée respecte 1 040 kg et 3,65 m³, chaque colis n'y figure qu'une fois, le colis hors gabarit est signalé, et le superviseur valide.",
       "found": true
     }
   ],
@@ -3162,6 +3420,29 @@
       ]
     },
     {
+      "id": "tests/unit/test_fleet_solver.py::test_at_risk_account_outranks_a_higher_penalty_and_beats_fifo",
+      "path": "tests/unit/test_fleet_solver.py",
+      "name": "test_at_risk_account_outranks_a_higher_penalty_and_beats_fifo",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "DEC-015",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        },
+        {
+          "id": "FR-029",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
       "id": "tests/unit/test_http.py::test_optimizer_proposal_is_explained_not_applied",
       "path": "tests/unit/test_http.py",
       "name": "test_optimizer_proposal_is_explained_not_applied",
@@ -3496,6 +3777,171 @@
           "known": true
         }
       ]
+    },
+    {
+      "id": "tests/unit/test_scenario_lea.py::test_lea_scenario_deadline_and_risk_are_those_of_the_rules_engine",
+      "path": "tests/unit/test_scenario_lea.py",
+      "name": "test_lea_scenario_deadline_and_risk_are_those_of_the_rules_engine",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-003",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        },
+        {
+          "id": "FR-013",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_scenario_lea.py::test_lea_scenario_every_step_has_a_proof_and_a_journaled_decision",
+      "path": "tests/unit/test_scenario_lea.py",
+      "name": "test_lea_scenario_every_step_has_a_proof_and_a_journaled_decision",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-022",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_scenario_lea.py::test_lea_scenario_incident_received_twice_is_ingested_once",
+      "path": "tests/unit/test_scenario_lea.py",
+      "name": "test_lea_scenario_incident_received_twice_is_ingested_once",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-005",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_scenario_lea.py::test_lea_scenario_messages_are_simulated_fictitious_and_reveal_no_driver",
+      "path": "tests/unit/test_scenario_lea.py",
+      "name": "test_lea_scenario_messages_are_simulated_fictitious_and_reveal_no_driver",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-016",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        },
+        {
+          "id": "NFR-006",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_scenario_lea.py::test_lea_scenario_refund_promise_reply_is_blocked_by_the_guard",
+      "path": "tests/unit/test_scenario_lea.py",
+      "name": "test_lea_scenario_refund_promise_reply_is_blocked_by_the_guard",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-018",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_scenario_lea.py::test_lea_scenario_replanning_applies_and_notifies_only_the_approved_version",
+      "path": "tests/unit/test_scenario_lea.py",
+      "name": "test_lea_scenario_replanning_applies_and_notifies_only_the_approved_version",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-012",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        },
+        {
+          "id": "FR-016",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_scenario_lea.py::test_lea_scenario_replay_detects_a_tampered_position",
+      "path": "tests/unit/test_scenario_lea.py",
+      "name": "test_lea_scenario_replay_detects_a_tampered_position",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-028",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_scenario_lea.py::test_lea_scenario_replayed_tour_is_identical_and_marked_simulated",
+      "path": "tests/unit/test_scenario_lea.py",
+      "name": "test_lea_scenario_replayed_tour_is_identical_and_marked_simulated",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-028",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "tests/unit/test_scenario_lea.py::test_lea_scenario_tour_respects_the_truck_capacity_and_flags_the_oversized_parcel",
+      "path": "tests/unit/test_scenario_lea.py",
+      "name": "test_lea_scenario_tour_respects_the_truck_capacity_and_flags_the_oversized_parcel",
+      "kind": "python",
+      "status": "non exécuté",
+      "links": [
+        {
+          "id": "FR-006",
+          "sources": [
+            "cartographie"
+          ],
+          "known": true
+        }
+      ]
     }
   ],
   "findings": [
@@ -3558,12 +4004,12 @@
     },
     {
       "check": "couverture_annoncee",
-      "label": "Couverture annoncée sous la matrice (28 exigences sur 28)",
+      "label": "Couverture annoncée sous la matrice (29 exigences sur 29)",
       "items": []
     },
     {
       "check": "version",
-      "label": "Version du front matter et du texte (0.3.0)",
+      "label": "Version du front matter et du texte (0.3.1)",
       "items": []
     },
     {
