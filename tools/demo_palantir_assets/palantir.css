@@ -487,3 +487,4 @@ body.pz-qcol #pz-tab{display:flex}#pz-tab b{color:#fde68a;font-size:15px}
 #pz-svgmap .stale .pz-livec{stroke:#64748b;fill:none}#pz-svgmap .stale .pz-lived{fill:#64748b}#pz-svgmap .stale .pz-livet{fill:#fde68a}
 @media (max-width:1500px){#pz-band .clk{display:none}#pz-band .pz-id small{display:none}}
 @media (max-width:1280px){#pz-band .fab{display:none}}
+#pz-svgmap .dep text,#pz-svgmap .lbl{stroke-width:calc(var(--u) * 3px)}#pz-svgmap .pz-livet{stroke-width:3px}
