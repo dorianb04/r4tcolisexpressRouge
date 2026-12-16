@@ -28,14 +28,14 @@ Le compte Azure Maps, l'APIM partagée et l'environnement Container Apps existen
 ```mermaid
 flowchart LR
     U[Mobile ou ordinateur] --> W[terrain : React / nginx]
-    W -->|Jeton Entra transmis sans stockage serveur| A[api : FastAPI]
+    W -->|Session temporaire ou jeton Entra| A[api : FastAPI]
     A --> R[Règles et placement déterministes]
     A -->|Identité managée, TLS| D[(SQL Fabric : tables de simulation)]
     A --> I[Identity partagé : comptes temporaires de démo]
     U -. option Entra .-> E[Microsoft Entra : connexion et consentement]
 ```
 
-- `src/terrain` : React, TypeScript, Vite, MSAL ; pas de secret dans le navigateur.
+- `src/terrain` : React, TypeScript, Vite, MSAL ; aucun secret embarqué, sessions en mémoire uniquement.
 - `src/api/app/planner.py` : règles saisonnières et heuristique de placement bornée à 100 colis.
 - `src/api/app/packing.py` : géométrie 3D, orientations, supports, charges cumulées et séquences de chargement et déchargement.
 - `src/api/app/sla.py` : exposition pédagogique conditionnelle aux remboursements de transport, sans décision d'indemnisation.
@@ -240,7 +240,11 @@ Le formulaire appelle un relais fixe `/api/identity/login` vers `POST /identity/
 
 Ce mode ne remplace ni les identités techniques Fabric/Maps, ni les frontières Entra de `/ai` et OBO Fabric. Le mode anonyme `local` demeure interdit dans Container Apps. Les plans créés sous `local-simulator` ne sont pas automatiquement transférés à un compte temporaire.
 
-**État du raccordement :** l'adaptateur et le formulaire sont vérifiés contre le contrat partagé ; les tests simulent ses réponses sans créer de comptes. L'activation sur une instance partagée et le parcours réel login/chargement restent à effectuer quand cette instance est annoncée disponible.
+Pour la démonstration **locale uniquement**, activer `R4T_SIMULATION_LOCAL_PROFILE_SWITCHER=1` avec l'URL HTTP loopback de l'instance partagée existante. Le bouton **« Entrer dans l’atelier »** appelle `/api/identity/workshop`, qui relaie exclusivement `POST /demo/session/atelier` au runner partagé. Ce dernier ouvre une véritable session du compte Atelier existant ; aucun mot de passe n'est copié ou envoyé par le navigateur. Les requêtes d'une autre origine, d'un hôte non loopback ou d'un client distant sont refusées. Sans activation explicite, et en Azure même si la variable est positionnée, cette route n'existe pas. Le formulaire classique reste disponible sous « Utiliser un autre compte ».
+
+Le profil Atelier conserve les droits `Workshop`, sans approbation superviseur. Une session antérieure explicitement fournie au relais est transmise au sélecteur partagé pour révocation ; le bouton de déconnexion utilise toujours `/identity/logout`. Le sélecteur ne crée ni compte ni autorité locale de remplacement.
+
+**État du raccordement :** le choix du profil Atelier et l'accès réel au catalogue ont été vérifiés avec l'instance locale partagée. Les tests de contrat ne créent pas de comptes supplémentaires. Le parcours complet de chargement multi-profils et le déploiement Azure restent à valider séparément ; l'accès local ne prouve pas une activation Azure.
 
 ### Option Entra, non requise pour la démo
 

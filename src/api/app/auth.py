@@ -2,7 +2,7 @@ import logging
 import re
 from dataclasses import dataclass
 from os import environ
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 from uuid import UUID
 
 import httpx
@@ -21,6 +21,7 @@ class Principal:
 class Auth:
     def __init__(self):
         self.mode = environ.get("R4T_AUTH_MODE", "entra")
+        self.local_profile_switcher = False
         self.tenant = environ.get("R4T_TENANT_ID", "")
         self.audience = environ.get("R4T_API_AUDIENCE", "")
         self.client = environ.get("R4T_SPA_CLIENT_ID", "")
@@ -51,6 +52,8 @@ class Auth:
                     or parsed.path != "/identity"):
                 raise RuntimeError("URL HTTPS du service Identity partage requise "
                                    "(HTTP loopback uniquement en local).")
+            self.local_profile_switcher = (
+                local_http and environ.get("R4T_SIMULATION_LOCAL_PROFILE_SWITCHER") == "1")
         else:
             raise RuntimeError("Mode d'authentification inconnu.")
 
@@ -61,7 +64,7 @@ class Auth:
         try:
             with httpx.Client(timeout=5, follow_redirects=False, trust_env=False) as client:
                 response = client.request(
-                    method, f"{self.identity_url}/{action}", headers=headers, json=body)
+                    method, urljoin(f"{self.identity_url}/", action), headers=headers, json=body)
                 if response.status_code in {400, 401, 403, 422, 429}:
                     raise HTTPException(response.status_code, "Connexion ou session refusee "
                                         "par le service partage.")
@@ -86,6 +89,16 @@ class Auth:
     def password_login(self, username: str, password: str) -> dict:
         data = self.identity_request("POST", "login",
                                      body={"username": username, "password": password})
+        return self._login_session(data)
+
+    def workshop_login(self, authorization: str | None) -> dict:
+        if not self.local_profile_switcher:
+            raise HTTPException(404, "Selection de profil indisponible.")
+        previous = self.session_header(authorization) if authorization else None
+        data = self.identity_request("POST", "/demo/session/atelier", previous)
+        return self._login_session(data)
+
+    def _login_session(self, data: dict) -> dict:
         token, expires = data.get("access_token"), data.get("expires_in")
         if (not isinstance(token, str) or data.get("token_type") != "Bearer"
                 or type(expires) is not int or not 0 < expires <= 900):
