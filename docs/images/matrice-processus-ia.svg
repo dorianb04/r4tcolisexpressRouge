@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1440" viewBox="0 0 1400 1440" role="img" aria-labelledby="title description">
-<title id="title">R4T — Impact, effort et preuves métier</title>
+<title id="title">Box Radar — Impact, effort et preuves métier</title>
 <desc id="description">24 processus spécifiés en brouillon. 0 parcours complet vérifié, 12 sous-parcours exercés, 0 partiels à recetter, 12 parcours non démontrés. 8 contours violets indiquent des recommandations indépendantes.</desc>
 <rect width="1400" height="1440" fill="#FFFFFF"/>
-<text x="50" y="59.5" font-family="Arial,sans-serif" font-size="30" fill="#0F172A" font-weight="700" text-anchor="start">R4T · Où réinventer le métier avec l&#x27;IA ?</text>
+<text x="50" y="59.5" font-family="Arial,sans-serif" font-size="30" fill="#0F172A" font-weight="700" text-anchor="start">Box Radar · Où réinventer le métier avec l&#x27;IA ?</text>
 <text x="50" y="97.0" font-family="Arial,sans-serif" font-size="19" fill="#475569" font-weight="400" text-anchor="start">24 processus · spécifications MOA/MOE rédigées, non approuvées</text>
 <text x="50" y="129.0" font-family="Arial,sans-serif" font-size="16" fill="#64748B" font-weight="400" text-anchor="start">Revue du 16/12/2026 · 06:04 +0100 · code local et preuves datées des sessions</text>
 <rect x="50" y="150" width="1300" height="40" rx="12" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>

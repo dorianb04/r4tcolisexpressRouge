@@ -1,4 +1,4 @@
-# Référentiel MOA/MOE des 24 processus R4T
+# Référentiel MOA/MOE des 24 processus Box Radar
 
 > Version 0.1 — 16 décembre 2026 — **Brouillon de conception à valider**, pas un constat de livraison.
 >

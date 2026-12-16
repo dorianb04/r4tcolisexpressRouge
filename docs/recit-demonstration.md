@@ -29,7 +29,7 @@ Pourquoi ce choix :
 
 Le schéma du brouillon de l'équipe revient dans chaque acte : d'abord gris et plein de questions, puis prouvé à chaque étape, puis annoté par les agents qui l'ont construit. Revoir la même image transformée est ce que le jury retiendra.
 
-**Acte 1 — Ce que R4T ne voit pas**
+**Acte 1 — Ce que Box Radar ne voit pas**
 
 ```mermaid
 flowchart LR
@@ -40,7 +40,7 @@ flowchart LR
   E -.->|"Où est mon colis ? Dans quel état ? Qui appeler ?"| S["☎️ Support"]
 ```
 
-**Acte 2 — Ce que R4T voit, prouve et décide**
+**Acte 2 — Ce que Box Radar voit, prouve et décide**
 
 ```mermaid
 flowchart LR
@@ -73,15 +73,15 @@ Le **service client transverse** du brouillon devient la tour de contrôle des d
 
 | Temps | Acte | Ce qu'on dit | Ce qu'on montre | Preuves |
 |---|---|---|---|---|
-| 0:00 – 0:30 | **Accroche** | « Le 14 décembre, 46 clients ont écrit à R4T. Personne ne pouvait simplement leur répondre. » Puis : « Voici le colis de Léa. » | Les mails, l'adresse « ne pas répondre » | Boîte mail du client |
-| 0:30 – 1:30 | **1. Problématique** | Le contrat promet début janvier, Léa attend le 24 décembre. R4T ne voit rien : 276 colis attendent leur enlèvement depuis plus de 24 heures, certains depuis 17 jours ; aucune preuve de passage ; des réclamations impossibles à trancher. | Ligne de vie grise ; les trois questions du client mènent toutes au support | Données de la base |
+| 0:00 – 0:30 | **Accroche** | « Le 14 décembre, 46 clients ont écrit à Box Radar. Personne ne pouvait simplement leur répondre. » Puis : « Voici le colis de Léa. » | Les mails, l'adresse « ne pas répondre » | Boîte mail du client |
+| 0:30 – 1:30 | **1. Problématique** | Le contrat promet début janvier, Léa attend le 24 décembre. Box Radar ne voit rien : 276 colis attendent leur enlèvement depuis plus de 24 heures, certains depuis 17 jours ; aucune preuve de passage ; des réclamations impossibles à trancher. | Ligne de vie grise ; les trois questions du client mènent toutes au support | Données de la base |
 | 1:30 – 3:30 | **2. Solution** | Le moment « Uber » : sur la carte de la tour de contrôle, tous les camions roulent en direct. Le blizzard arrive, en direct : les tournées touchées passent à l'orange, le système propose une replanification qui redessine les itinéraires et recalcule les heures d'arrivée, et le superviseur valide. La famille de Léa reçoit sa nouvelle date et choisit un point relais. L'IA sait aussi dire non : une réponse qui promettait un remboursement est bloquée, une réclamation incohérente part chez un humain. | Ligne de vie verte ; carte de la tour de contrôle ; page de suivi ; dossier de preuve | AC-009, AC-010, AC-012, AC-013, AC-031 |
 | 3:30 – 4:30 | **3. Implémentation via Copilot** | Le métier écrit les décisions, les agents écrivent le code, les tests disent la vérité. L'imprévu est rejoué comme un changement de spécification : agents relancés, tests au vert, décision consignée. | Ligne de vie annotée ; quelques secondes d'accéléré de l'historique des agents ; journal des décisions | FAB-001 à FAB-004 |
 | 4:30 – 5:00 | **Impact** | Les chiffres mesurés, une phrase de perspective, puis la phrase de clôture. | Tableau des indicateurs | Indicateurs de la spécification |
 
 **Phrase de perspective (robotique) :** « Demain, qu'un colis soit trié par un humain ou par un robot, il produira le même événement de preuve : notre tour de contrôle est prête. »
 
-**Phrase de clôture :** « Le cadeau de Léa est arrivé, et personne n'a eu besoin d'appeler. Nous n'avons pas écrit une ligne de code : nous avons écrit des décisions, pour R4T et pour nos agents. »
+**Phrase de clôture :** « Le cadeau de Léa est arrivé, et personne n'a eu besoin d'appeler. Nous n'avons pas écrit une ligne de code : nous avons écrit des décisions, pour Box Radar et pour nos agents. »
 
 ## Moment interactif (facultatif)
 

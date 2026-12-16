@@ -1,4 +1,4 @@
-# R4T — Matrice des processus : impact, effort et réalisation
+# Box Radar — Matrice des processus : impact, effort et réalisation
 
 > Revue du 16 décembre 2026 à 06 h 04 +01:00 (R7). Base `main` : `9d4f520e1f460653c33f55c6402dad0fa3559d67` ; incréments intégrés **localement** jusqu'à `1486c33595c912d92466a0b56b2e0f6c77148c01`. Les constats cloud restent attribués au bilan de reprise, sans nouvelle lecture Azure ici. Photographie, pas suivi en temps réel ; ces incréments ne sont pas publiés sur GitHub.
 >
@@ -17,7 +17,7 @@ Les quatre quadrants adaptent le principe d'une matrice marketing sans reprendre
 - **Leviers immédiats** : impact métier potentiel élevé, refonte relativement limitée si les dépendances sont disponibles.
 - **Paris de transformation** : impact élevé, mais changements plus structurants dans l'exécution, les données ou l'organisation.
 - **Gains de confort** : améliorations plus circonscrites et accessibles.
-- **Chantiers à cibler** : travaux structurants dont le bénéfice est moins directement différenciant pour la crise décrite chez R4T.
+- **Chantiers à cibler** : travaux structurants dont le bénéfice est moins directement différenciant pour la crise décrite chez Box Radar.
 
 **L'axe horizontal représente un effort relatif de refonte et d'intégration, pas un nombre de jours.** Il tient compte des données, interfaces, changements opérationnels et équipements nécessaires. Le classement porte sur un premier périmètre métier utile, pas sur l'industrialisation exhaustive ni sur le seul temps restant de hackathon. L'impact vertical combine promesses tenues, remises réussies, coûts évités et confiance. Ce sont des jugements qualitatifs proposés, non des mesures ou des devis. L'ordre des cartes dans un quadrant ne constitue pas un classement supplémentaire.
 

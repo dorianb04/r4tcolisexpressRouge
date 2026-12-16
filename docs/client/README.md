@@ -1,8 +1,12 @@
 # Copies datées des documents du client
 
-Ce dossier conserve, **à l'identique**, les documents contractuels du client R4TColisExpress
+Ce dossier conserve, **à l'identique**, les documents contractuels du client Box Radar
 (exigence FAB-005). Ce sont les sources du moteur de règles contractuelles
 (`src/r4t_rules/`, voir [`docs/moteur-regles.md`](../moteur-regles.md)).
+
+La marque actuelle est **Box Radar**. Les copies datées conservent le nom publié
+à leur date de récupération ; leur contenu et leurs empreintes ne sont pas
+réécrits lors d'un changement de marque.
 
 | Fichier | Document | Version | Établi le | Récupéré le | SHA-256 |
 |---|---|---|---|---|---|

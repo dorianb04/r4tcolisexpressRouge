@@ -34,6 +34,13 @@ OBSERVATION_CONDITIONS = {
     Observation.UNUSABLE: None,
     Observation.UNCERTAIN: None,
 }
+OBSERVATION_LABELS = {
+    Observation.NONE_VISIBLE: "Aucun défaut apparent sur les faces visibles.",
+    Observation.CRUSHED: "Emballage écrasé ou déformé.",
+    Observation.TORN: "Emballage déchiré.",
+    Observation.UNUSABLE: "Photo inexploitable : reprendre une photo.",
+    Observation.UNCERTAIN: "État incertain : nouvelle photo ou contrôle humain requis.",
+}
 
 
 class Command(BaseModel):
@@ -139,7 +146,7 @@ def apply_command(session, principal, parcel_id, command):
             or assessment.data.get("parcel_version") != parcel.version
         ):
             raise HTTPException(422, "Analyse liée à cette photo et à cette version requise")
-        expected = OBSERVATION_CONDITIONS[Observation(assessment.data["observation"])]
+        expected = assessment.data["condition"]
         if expected is None:
             raise HTTPException(422, "Photo incertaine ou inexploitable ; reprendre le contrôle")
         if expected != command.condition:
@@ -416,8 +423,16 @@ def build_app(settings=None, engine=None):
         outcome = {
             "proof_id": proof.id, "parcel_version": parcel.version,
             "observation": assessment.observation.value,
-            "condition": OBSERVATION_CONDITIONS[assessment.observation],
-            "comment": assessment.comment,
+            "condition": (
+                OBSERVATION_CONDITIONS[assessment.observation] if assessment.can_confirm else None
+            ),
+            "comment": (
+                OBSERVATION_LABELS[assessment.observation] if assessment.can_confirm
+                or assessment.observation in (Observation.UNUSABLE, Observation.UNCERTAIN)
+                else "Score insuffisant : nouvelle photo ou contrôle humain requis."
+            ),
+            "confidence": assessment.confidence, "probabilities": assessment.probabilities,
+            "model_version": "microsoft-decision-1.1",
             "model": app.state.vision.deployment, "prompt_version": PROMPT_VERSION,
             "proof_sha256": proof.digest, "advisory_only": True,
         }

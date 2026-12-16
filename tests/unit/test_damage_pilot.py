@@ -1,4 +1,3 @@
-import json
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import Mock, call
@@ -15,7 +14,6 @@ from r4t_ai.damage_pilot import (
     Observation,
     PilotProofs,
     PilotSql,
-    VisionAssessment,
     VisionUnavailable,
     assess_parcel,
 )
@@ -31,57 +29,57 @@ def test_synthetic_fixture_images_are_reproducible_distinct_and_have_no_exif():
             assert not photo.getexif()
 
 
+def decision_response(observed, confidence=0.96):
+    return {"model": "microsoft-decision-1.1", "answers": {"packaging": {
+        "type": "choice", "choice": observed, "probabilities": {
+            label.value: confidence if label.value == observed else (1 - confidence) / 4
+            for label in Observation
+        },
+    }}}
+
+
 @pytest.mark.parametrize("observed", ["crushed", "unusable"])
-def test_advisory_vision_sends_private_bytes_and_returns_model_observation_and_comment(observed):
+def test_decision_vision_sends_only_private_pixels_and_bounded_questions(observed):
     client = Mock()
-    comment = "Le coin supérieur droit présente un pli marqué sur la photo."
-    client.request.return_value = {"status": "completed", "output": [{
-        "type": "message", "content": [{
-            "type": "output_text", "text": json.dumps({"observation": observed, "comment": comment}),
-        }],
-    }]}
-    vision = DamageVision(client, "https://sandbox.openai.azure.com", "llm")
-    assert vision.assess(b"synthetic-image") == VisionAssessment(Observation(observed), comment)
+    client.request.return_value = decision_response(observed)
+    vision = DamageVision(client, "https://sandbox.services.ai.azure.com", "decision")
+    result = vision.assess(b"synthetic-image")
+    assert result.observation == Observation(observed)
+    assert result.confidence == 0.96
+    assert result.can_confirm == (observed != "unusable")
+    assert client.request.call_args.args[1].endswith("/providers/microsoft/v1/systemone")
+    assert client.request.call_args.kwargs["scope"] == "https://cognitiveservices.azure.com/.default"
     payload = client.request.call_args.kwargs["json"]
-    assert payload["store"] is False
-    assert payload["input"][0]["content"][0]["image_url"] == (
-        "data:image/jpeg;base64,c3ludGhldGljLWltYWdl"
-    )
-    assert "tools" not in payload
+    assert set(payload) == {"model", "state", "questions", "assets"}
+    assert payload["model"] == "decision"
+    assert payload["assets"]["parcel.jpeg"] == {
+        "type": "image", "format": "jpeg", "data_base64": "c3ludGhldGljLWltYWdl",
+    }
 
 
-@pytest.mark.parametrize("comment", ["", "  ", None, 42, "a" * 501])
-def test_vision_rejects_missing_or_invalid_comment_instead_of_using_a_template(comment):
+def test_low_decision_score_requires_another_photo_instead_of_human_confirmation():
     client = Mock()
-    client.request.return_value = {"status": "completed", "output": [{
-        "type": "message", "content": [{
-            "type": "output_text",
-            "text": json.dumps({"observation": "none_visible", "comment": comment}),
-        }],
-    }]}
-    with pytest.raises(VisionUnavailable):
-        DamageVision(client, "https://sandbox.openai.azure.com", "llm").assess(b"synthetic")
+    client.request.return_value = decision_response("none_visible", 0.55)
+    result = DamageVision(
+        client, "https://sandbox.services.ai.azure.com", "decision",
+    ).assess(b"synthetic")
+    assert result.observation == Observation.NONE_VISIBLE and not result.can_confirm
 
 
 @pytest.mark.parametrize("response", [
-    {"status": "incomplete", "output": []},
-    {"status": "completed", "output": [{"type": "message", "content": [
-        {"type": "refusal", "refusal": "Cannot inspect."},
-    ]}]},
-    {"status": "completed", "output": [{"type": "message", "content": [
-        {"type": "output_text", "text": '{"observation":"release_parcel"}'},
-    ]}]},
-    {"status": "completed", "output": [{"type": "message", "content": [
-        {"type": "output_text", "text": '{"observation":"none_visible"}'},
-    ]}]},
-    {"status": "completed", "output": [{"type": "message", "content": [
-        {"type": "output_text", "text": '{"observation":"release_parcel","comment":"Sortir."}'},
-    ]}]},
+    {},
+    {"model": "llm", "answers": {}},
+    {"model": "microsoft-decision-1.1", "answers": {"packaging": {
+        "type": "choice", "choice": "release_parcel", "probabilities": {"release_parcel": 1.0},
+    }}},
+    {"model": "microsoft-decision-1.1", "answers": {"packaging": {
+        "type": "choice", "choice": "none_visible", "probabilities": {"none_visible": 1.0},
+    }}},
 ])
 def test_vision_abstains_on_unusable_or_out_of_contract_response(response):
     vision = DamageVision(
         SimpleNamespace(request=lambda *args, **kwargs: response),
-        "https://sandbox.openai.azure.com", "llm",
+        "https://sandbox.services.ai.azure.com", "decision",
     )
     with pytest.raises(VisionUnavailable):
         vision.assess(b"synthetic-image")
@@ -122,7 +120,7 @@ def test_transport_timeout_is_converted_to_vision_unavailable():
     client = Mock()
     client.request.side_effect = Timeout()
     with pytest.raises(VisionUnavailable):
-        DamageVision(client, "https://sandbox.openai.azure.com", "llm").assess(b"synthetic")
+        DamageVision(client, "https://sandbox.services.ai.azure.com", "decision").assess(b"synthetic")
 
 
 def test_fabric_metadata_endpoint_retains_exactly_one_trusted_port():

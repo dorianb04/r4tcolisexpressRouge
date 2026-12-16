@@ -1,13 +1,27 @@
 # Pilote avarie au dépôt
 
-Le pilote se lance depuis la CLI `r4t-ai` par un opérateur interne Entra. Il réutilise le déploiement Foundry `llm`, le conteneur Blob privé `preuves` et la base SQL Fabric `R4TColisExpress`. Il ne nécessite ni API supplémentaire, ni Redis, ni Eventstream. Il ne modifie pas les statuts logistiques, ne bloque pas une remise et n’envoie rien au client.
+Le pilote se lance depuis la CLI `r4t-ai` par un opérateur interne Entra. Il réutilise le déploiement Foundry `decision` (Microsoft-Decision-1.1), le conteneur Blob privé `preuves` et la base SQL Fabric `R4TColisExpress`. Il ne nécessite ni API supplémentaire, ni Redis, ni Eventstream. Il ne modifie pas les statuts logistiques, ne bloque pas une remise et n’envoie rien au client.
+
+## Contrôle photo dans l'application atelier
+
+La photo privée est transmise comme image au modèle de décision, sans catégorie saisie,
+nom de fichier, numéro de colis ou état préexistant. Le modèle renvoie une observation et
+une distribution de scores, pas un commentaire libre. L'interface affiche un libellé
+fixe et le score ; le responsable vérifie la photo puis utilise **Envoyer**.
+Aucun modèle génératif n'est appelé pour ce contrôle.
+
+Une photo incertaine ou inexploitable, ou un score inférieur au seuil `human_validates`
+de la [politique locale versionnée](../src/r4t_ai/policy-v1.json), ne permet pas de confirmer
+un état. Une indisponibilité ou une distribution invalide renvoie une erreur explicite,
+sans inventer de résultat. Même avec un score élevé, le modèle ne valide ni une sortie,
+ni une livraison, ni le contenu du colis ; les blocages métier restent appliqués.
 
 ## Préparation en dev
 
-1. Installer l’extra opérateur : `python -m pip install -e ".[damage-pilot]"`. Se connecter au tenant du hackathon avec Azure CLI et vérifier que le pilote cible bien R4T dev. Le pilote ne reçoit aucun secret ni jeton en argument.
+1. Installer l’extra opérateur : `python -m pip install -e ".[damage-pilot]"`. Se connecter au tenant du hackathon avec Azure CLI et vérifier que le pilote cible bien Box Radar dev. Le pilote ne reçoit aucun secret ni jeton en argument.
 2. Le responsable SQL applique la [migration](../infra/fabric/migrations/001_avarie_pilote.sql) dans la base transactionnelle dev, pas dans le registre des paramètres ni dans le point de terminaison analytique. Elle ajoute un schéma indépendant et ne modifie ni les données ni les procédures historiques.
 3. Le responsable des accès attribue le rôle SQL `avarie_pilote_operateur` à l’utilisateur Entra dédié, puis renseigne `avarie_pilote.Perimetre` avec ses **colis de test autorisés** et son identifiant de connexion SQL exact (`ORIGINAL_LOGIN()`). Le rôle ne donne pas accès aux tables métier. L’opérateur a aussi besoin d’inférer sur le déploiement Foundry existant et de lire/écrire les preuves sous le préfixe `pilote-avarie/` dans Blob. Ne pas élargir les droits sur tout le compte de stockage pour cette démo.
-4. Configurer `R4T_DAMAGE_PILOT=dev`, `R4T_DAMAGE_FOUNDRY_ENDPOINT` (racine `https://<compte>.openai.azure.com`), `R4T_DAMAGE_FOUNDRY_DEPLOYMENT=llm`, `R4T_DAMAGE_BLOB_ENDPOINT` (racine HTTPS du compte Blob), `R4T_DAMAGE_SQL_SERVER` (serveur Fabric, `,1433` facultatif) et `R4T_DAMAGE_SQL_DATABASE` (nom physique de la base). En mode CLI, les identités doivent toutes provenir du tenant dev autorisé.
+4. Configurer `R4T_DAMAGE_PILOT=dev`, `R4T_DAMAGE_FOUNDRY_ENDPOINT` (racine `https://<compte>.services.ai.azure.com`), `R4T_DAMAGE_FOUNDRY_DEPLOYMENT=decision`, `R4T_DAMAGE_BLOB_ENDPOINT` (racine HTTPS du compte Blob), `R4T_DAMAGE_SQL_SERVER` (serveur Fabric, `,1433` facultatif) et `R4T_DAMAGE_SQL_DATABASE` (nom physique de la base). En mode CLI, les identités doivent toutes provenir du tenant dev autorisé.
 
 ## Démonstration
 

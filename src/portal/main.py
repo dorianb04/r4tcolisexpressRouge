@@ -87,7 +87,7 @@ def mount_portal(app):
 
 
 def factory():
-    app = FastAPI(title="R4T Portail")
+    app = FastAPI(title="Box Radar Portail")
 
     @app.get("/healthz")
     def health():
