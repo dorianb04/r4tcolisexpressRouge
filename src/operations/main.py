@@ -101,6 +101,17 @@ def apply_command(session, principal, parcel_id, command):
     )
     if last and occurred < last.occurred_at:
         raise HTTPException(409, "Événement ancien : réconciliation humaine requise")
+    if command.action == "inspect" and command.proof_id:
+        proof = session.get(Proof, str(command.proof_id))
+        if (
+            not proof
+            or proof.parcel_id != parcel_id
+            or proof.purpose != "inspect"
+            or proof.used_by is not None
+            or proof.actor != principal.subject
+        ):
+            raise HTTPException(422, "Preuve de contrôle enregistrée pour ce colis requise")
+        proof.used_by = str(command.event_id)
     blocked = session.scalars(
         select(Constraint).where(Constraint.parcel_id == parcel_id, Constraint.active.is_(True))
     ).all()
@@ -353,7 +364,7 @@ def build_app(settings=None, engine=None):
         request: Request,
         principal: Caller,
         session: Database,
-        purpose: Literal["deliver", "return", "fail"],
+        purpose: Literal["deliver", "return", "fail", "inspect"],
     ):
         principal.require("Driver", "Workshop", "Tour")
         get_parcel(session, principal, parcel_id)

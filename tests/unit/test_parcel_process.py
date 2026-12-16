@@ -145,6 +145,17 @@ def test_s1_custody_then_delivery_requires_distinct_receipt_and_private_proof(de
     assert demo.detail(actor="chauffeur")["stage"] == "Livré"
 
 
+def test_inspection_can_attach_an_optional_private_photo_without_reusing_another_proof(demo):
+    assert demo.command("receive").status_code == 200
+    wrong_purpose = demo.proof(purpose="deliver", actor="atelier")
+    assert demo.command("inspect", proof_id=wrong_purpose).status_code == 422
+    proof = demo.proof(purpose="inspect", actor="atelier")
+    assert demo.command("inspect", proof_id=proof).status_code == 200
+    assert demo.detail()["events"][-1]["data"]["proof_id"] == proof
+    assert demo.command("inspect", proof_id=proof).status_code == 422
+    assert demo.get(f"/operations/parcels/DEMO-001/proofs/{proof}", "client").status_code == 403
+
+
 def test_departure_is_not_receipt_and_only_receiver_can_accept_next_workshop(demo):
     with sessions_for(demo.engine)() as session:
         session.add(Access(subject="receiver", kind="warehouse", resource="SECOND"))

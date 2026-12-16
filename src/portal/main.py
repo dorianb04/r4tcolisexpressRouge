@@ -31,6 +31,8 @@ def mount_portal(app):
             "tracking": gateway or os.getenv("R4T_TRACKING_URL", ""),
             "mobility": gateway or os.getenv("R4T_MOBILITY_URL", ""),
             "identity": gateway,
+            "profile_switcher": getattr(app.state, "local_profile_switcher", False),
+            "demo_photos": getattr(app.state, "demo_photos", []),
         }
 
 

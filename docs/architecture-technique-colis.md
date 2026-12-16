@@ -150,8 +150,13 @@ python tools\run_parcel_demo.py --port 8080
 ```
 
 Ouvrir `http://127.0.0.1:8080`. Le lanceur écoute uniquement sur la boucle locale.
-Le mode par défaut affiche une connexion identifiant/mot de passe. Il utilise
-SQLite et des trajets de test
+Le mode par défaut utilise les comptes SQL temporaires et propose six raccourcis
+de profils fictifs. Le sélecteur reste visible en haut de l'écran pour changer de
+persona sans ressaisir de mot de passe ; l'ancienne session est révoquée et le
+dossier, les photos sélectionnées et la flotte sont effacés avant le changement.
+Les droits restent issus du serveur, sans rôle fourni par le navigateur.
+`--no-profile-switcher` désactive ces raccourcis et conserve uniquement la
+connexion identifiant/mot de passe. Le lanceur utilise SQLite et des trajets de test
 explicitement étiquetés, sans appel Azure Maps. Les données synthétiques persistent
 dans `.local` ; une relance ne remet pas les colis à leur état initial.
 
@@ -166,8 +171,22 @@ Protéger ce fichier ; ne pas le joindre à une issue ou à un message public.
 Les clients/expéditeurs ne voient que `DEMO-001`, l'atelier le
 dépôt de test, le chauffeur sa tournée et ses transferts attendus. Les profils
 Tour et Support ont une vue globale ; Support n'a pas les actions de décision.
-Les anciens boutons fictifs restent accessibles avec `--auth-mode demo`,
-uniquement sur la boucle locale ; ils n'existent pas en mode mot de passe.
+L'ancien fournisseur JWT fictif reste accessible avec `--auth-mode demo`.
+Les raccourcis du mode SQL n'émettent pas ces JWT : ils créent des sessions opaques
+avec les mêmes comptes que le formulaire normal. Tous les raccourcis sont
+réservés au lanceur loopback ; les portails déployés ne les montent jamais.
+
+Sur mobile, la navigation distingue « Mes colis », « Dossier » et, pour Tour ou
+Support, « Tournées ». Le dossier met en avant la prochaine opération et replie
+les informations secondaires et l'historique.
+Les quatre petites cartes photo réutilisent exactement `damage_fixtures.py`
+du pilote de détection : intact, écrasé, déchiré et inexploitable.
+Elles sont explicitement synthétiques et ne déclenchent aucun diagnostic IA.
+Une sélection charge une image comme un fichier importé, avec aperçu et retrait.
+Elle peut être jointe facultativement au contrôle ; les preuves de livraison,
+d'échec et de retour restent obligatoires. La photo ne valide jamais seule
+l'état du colis et n'est pas jointe à une simple réception.
+L'import PNG/JPEG reste disponible ; aucune prise de vue directe n'est annoncée.
 
 Pour le fil d'or : atelier → réception → contrôle → sortie vers `DEMO-T12` avec
 `DEMO-TOUR` ; chauffeur → chargement → preuve photo → livraison.

@@ -173,7 +173,8 @@
               "enum": [
                 "deliver",
                 "return",
-                "fail"
+                "fail",
+                "inspect"
               ],
               "type": "string",
               "title": "Purpose"
