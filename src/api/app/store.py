@@ -261,8 +261,8 @@ class Store:
                  ) if budget else None
         budget_status = "passed"
         if budget is None:
-            budget_status = "pending"
-            budget_detail = "Ouvrir une enveloppe depot/journee avant validation, meme sans surcout."
+            budget_detail = ("Aucune enveloppe renseignee : approbation de simulation possible. "
+                             "Les couts restent estimes, sans autorisation financiere reelle.")
         elif budget["mode"] != request["mode"]:
             budget_status = "blocked"
             budget_detail = ("Politique differente de l'enveloppe journaliere. Les comparaisons "
@@ -290,7 +290,7 @@ class Store:
                             "Aucun conflit constate ; reservation atomique a la validation. "
                             "Un scenario seul ne reserve rien."),
                  "parcel_ids": conflicts or assigned},
-                {"id": "daily-budget", "title": "4. Un budget commun au depot pour la journee",
+                {"id": "daily-budget", "title": "4. Suivi budgetaire facultatif de simulation",
                  "status": budget_status, "detail": budget_detail, "parcel_ids": []},
             ],
         }
@@ -408,12 +408,14 @@ class Store:
                     raise Conflict(" ".join(failures))
                 # The guarded update and global parcel PK cover approvals on
                 # different plans/owners/replicas, within this same transaction.
-                charged = conn.execute(update(budgets).where(
-                    *key, budgets.c.mode == data["request"]["mode"],
-                    budgets.c.committed_cents + extra <= context["budget"]["limit_cents"],
-                ).values(committed_cents=budgets.c.committed_cents + extra))
-                if charged.rowcount != 1:
-                    raise Conflict("Cumul depot/journee depasse lors d'une validation concurrente.")
+                if context["budget"] is not None:
+                    charged = conn.execute(update(budgets).where(
+                        *key, budgets.c.mode == data["request"]["mode"],
+                        budgets.c.committed_cents + extra <= context["budget"]["limit_cents"],
+                    ).values(committed_cents=budgets.c.committed_cents + extra))
+                    if charged.rowcount != 1:
+                        raise Conflict("Cumul depot/journee depasse lors d'une validation concurrente.")
+                data["budget_charge_cents"] = extra if context["budget"] is not None else 0
                 conn.execute(insert(reservations), [
                     {"parcel_id": p["id"], "plan_id": identifier}
                     for p in sorted(data["result"]["placements"], key=lambda p: p["id"])
@@ -432,11 +434,13 @@ class Store:
                 if data["status"] == "approved":
                     if not context["reserved"]:
                         raise Conflict("Reservations incoherentes : annulation non confirmee.")
-                    released = conn.execute(update(budgets).where(
-                        *key, budgets.c.committed_cents >= extra,
-                    ).values(committed_cents=budgets.c.committed_cents - extra))
-                    if released.rowcount != 1:
-                        raise Conflict("Budget incoherent : annulation non confirmee.")
+                    charge = data.get("budget_charge_cents", extra)
+                    if charge:
+                        released = conn.execute(update(budgets).where(
+                            *key, budgets.c.committed_cents >= charge,
+                        ).values(committed_cents=budgets.c.committed_cents - charge))
+                        if released.rowcount != 1:
+                            raise Conflict("Budget incoherent : annulation non confirmee.")
                     conn.execute(delete(reservations).where(reservations.c.plan_id == identifier))
                     conn.execute(delete(return_reservations).where(
                         return_reservations.c.plan_id == identifier))
