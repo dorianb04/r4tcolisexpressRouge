@@ -1,11 +1,13 @@
 import type { PublicClientApplication } from "@azure/msal-browser";
 
 export interface Config {
-  auth_mode: "local" | "entra";
+  auth_mode: "local" | "entra" | "password";
   tenant_id: string;
   client_id: string;
   scope: string;
   policy_version: string;
+  orders_source?: "generated" | "fabric";
+  maps_client_id?: string;
 }
 export interface Robot {
   id: string; name: string; max_kg: number; max_side_cm: number; fragile: boolean;
@@ -28,6 +30,14 @@ export interface PlanRequest {
   service_date: string; parcels: Parcel[];
   additional_cost_cents: number;
   planning_source?: "provided" | "fictitious-calendar";
+  route_stops?: RouteStop[] | null;
+}
+export interface RouteStop {
+  stop: number; name: string; longitude: number; latitude: number;
+}
+export interface MapRoute {
+  geometry: [number, number][]; duration_seconds: number; source: string;
+  stops: RouteStop[]; order_optimized: boolean; simulation: true;
 }
 export interface RuleCheck {
   id: string; title: string; status: "passed" | "blocked" | "pending";
@@ -100,6 +110,7 @@ export interface SimulationPlan {
 let identity: PublicClientApplication | undefined;
 let configuration: Config;
 let initialization: Promise<Config> | undefined;
+let temporarySession: string | undefined;
 
 export function initialize(): Promise<Config> {
   initialization ??= initializeIdentity();
@@ -130,7 +141,22 @@ async function initializeIdentity(): Promise<Config> {
 }
 
 export function signedIn(): boolean {
-  return configuration.auth_mode === "local" || Boolean(identity?.getActiveAccount());
+  return configuration.auth_mode === "local" || (configuration.auth_mode === "password"
+    ? Boolean(temporarySession) : Boolean(identity?.getActiveAccount()));
+}
+
+export async function passwordSignIn(username: string, password: string): Promise<void> {
+  const value = await request<{ access_token: string; token_type: string }>(
+    "/api/identity/login", { username, password }, false);
+  if (!value.access_token || value.token_type !== "Bearer") {
+    throw new Error("Session de démonstration invalide.");
+  }
+  temporarySession = value.access_token;
+}
+
+export async function passwordSignOut(): Promise<void> {
+  try { await request("/api/identity/logout", {}); }
+  finally { temporarySession = undefined; }
 }
 
 export async function signIn(): Promise<void> {
@@ -141,7 +167,11 @@ export async function request<T>(
   path: string, body?: unknown, authenticated = true,
 ): Promise<T> {
   const headers: Record<string, string> = {};
-  if (authenticated && identity) {
+  const session = temporarySession;
+  if (authenticated && configuration?.auth_mode === "password") {
+    if (!session) throw new Error("Connectez-vous avec votre compte de démonstration.");
+    headers.Authorization = `Bearer ${session}`;
+  } else if (authenticated && identity) {
     const account = identity.getActiveAccount();
     if (!account) throw new Error("Connectez-vous pour accéder au simulateur.");
     const result = await identity.acquireTokenSilent({
@@ -157,6 +187,7 @@ export async function request<T>(
     credentials: "same-origin",
   });
   if (!response.ok) {
+    if (response.status === 401 && session === temporarySession) temporarySession = undefined;
     const data: { detail?: unknown } = await response.json().catch(() => ({}));
     throw new Error(typeof data.detail === "string" ? data.detail
       : `Action refusée (${response.status}). Vérifiez les données ou reconnectez-vous.`);

@@ -71,6 +71,9 @@ inputs:
   parcel-enabled:
     description: vars.PARCEL_ENABLED
     default: ""
+  parcel-password-auth:
+    description: vars.PARCEL_PASSWORD_AUTH (comptes fictifs, dev uniquement)
+    default: ""
   parcel-auth-audience:
     description: vars.PARCEL_AUTH_AUDIENCE
     default: ""
@@ -131,6 +134,7 @@ runs:
         IN_FABRIC_REGISTRY_BACKEND_URL: ${{ inputs.fabric-registry-backend-url }}
         IN_FABRIC_REGISTRY_PUBLISHABLE_KEY: ${{ inputs.fabric-registry-publishable-key }}
         IN_PARCEL_ENABLED: ${{ inputs.parcel-enabled }}
+        IN_PARCEL_PASSWORD_AUTH: ${{ inputs.parcel-password-auth }}
         IN_PARCEL_AUTH_AUDIENCE: ${{ inputs.parcel-auth-audience }}
         IN_PARCEL_PORTAL_CLIENT_ID: ${{ inputs.parcel-portal-client-id }}
         IN_PARCEL_DELAY_MINUTES: ${{ inputs.parcel-delay-minutes }}
@@ -196,6 +200,7 @@ runs:
         export_if_set TF_VAR_fabric_registry_backend_url     "${IN_FABRIC_REGISTRY_BACKEND_URL}"
         export_if_set TF_VAR_fabric_registry_publishable_key "${IN_FABRIC_REGISTRY_PUBLISHABLE_KEY}"
         export_if_set TF_VAR_parcel_enabled                  "${IN_PARCEL_ENABLED}"
+        export_if_set TF_VAR_parcel_password_auth            "${IN_PARCEL_PASSWORD_AUTH}"
         export_if_set TF_VAR_parcel_auth_audience            "${IN_PARCEL_AUTH_AUDIENCE}"
         export_if_set TF_VAR_parcel_portal_client_id         "${IN_PARCEL_PORTAL_CLIENT_ID}"
         export_if_set TF_VAR_parcel_delay_minutes            "${IN_PARCEL_DELAY_MINUTES}"

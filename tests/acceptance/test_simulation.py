@@ -6,12 +6,105 @@ from uuid import uuid4
 import jwt
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import update
+from sqlalchemy import insert, update
 from sqlalchemy.exc import OperationalError
 
 from app.auth import Auth
 from app.main import create_app
-from app.store import Conflict, Store, plans
+from app.fixtures import simulation_lot
+from app.store import Conflict, Store, lots, plans
+
+
+def test_fabric_lot_is_replayed_without_modifying_the_source(local, monkeypatch):
+    _, store = local
+    lot = simulation_lot(date(2026, 12, 24))
+    with store.engine.begin() as conn:
+        conn.execute(insert(lots).values(id="fixture", payload=json.dumps(lot)))
+    monkeypatch.setenv("R4T_SIMULATION_ORDERS_SOURCE", "fabric")
+    monkeypatch.setenv("R4T_SIMULATION_LOT_ID", "fixture")
+    with TestClient(create_app(store)) as client:
+        imported = client.get("/api/orders/demo").json()
+        distinct = client.get("/api/orders/demo?distinct=true").json()
+        assert imported["data_source"] == "fabric-simulation"
+        assert imported["parcels"] == lot["parcels"]
+        assert imported["route_stops"] == lot["route_stops"]
+        assert imported["service_date"] == "2026-12-24"
+        assert {p["id"] for p in distinct["parcels"]}.isdisjoint(
+            p["id"] for p in imported["parcels"])
+        assert distinct["route_stops"] == imported["route_stops"]
+        assert store.read_lot("fixture") == lot
+    monkeypatch.setenv("R4T_SIMULATION_LOT_ID", "missing")
+    with pytest.raises(RuntimeError, match="Lot de simulation Fabric requis"):
+        with TestClient(create_app(store)):
+            pass
+
+
+def test_route_uses_only_selected_stops_and_never_approves_loading(local, payload, monkeypatch):
+    client, _ = local
+    payload["route_stops"] = [
+        {"stop": i, "name": f"Fictif {i}", "longitude": 2.35 + i / 100, "latitude": 48.85}
+        for i in range(3)
+    ]
+    calls = []
+
+    def fake_route(settings, waypoints):
+        assert settings.maps_mode == "azure"
+        calls.append(waypoints)
+        return [list(p) for p in waypoints], 600, "Azure Maps"
+
+    monkeypatch.setattr("mobility.maps.route", fake_route)
+    plan = client.post("/api/plans", json=payload).json()
+    url = f"/api/plans/{plan['id']}"
+    result = client.post(url + "/route", json={})
+    assert result.status_code == 200
+    data = result.json()
+    assert [s["stop"] for s in data["stops"]] == [0, 1, 0]
+    assert len(calls) == 1
+    assert data["order_optimized"] is False
+    restored = client.get(url).json()
+    assert restored["status"] == "proposed" and restored["loaded"] == []
+    assert restored["version"] == plan["version"]
+    payload.pop("route_stops")
+    archived = client.post("/api/plans", json=payload).json()
+    assert client.post(f"/api/plans/{archived['id']}/route", json={}).status_code == 409
+    assert len(calls) == 1
+
+
+def test_fabric_source_rejects_corrupted_lot_without_generated_fallback(local, monkeypatch):
+    _, store = local
+    lot = simulation_lot(date(2026, 12, 24))
+    with store.engine.begin() as conn:
+        conn.execute(insert(lots).values(id="fixture", payload=json.dumps(lot)))
+    monkeypatch.setenv("R4T_SIMULATION_ORDERS_SOURCE", "fabric")
+    monkeypatch.setenv("R4T_SIMULATION_LOT_ID", "fixture")
+    with TestClient(create_app(store)) as client:
+        for invalid in ([], {**lot, "simulation": False}, {**lot, "route_stops": []}):
+            with store.engine.begin() as conn:
+                conn.execute(update(lots).where(lots.c.id == "fixture")
+                             .values(payload=json.dumps(invalid)))
+            response = client.get("/api/orders/demo")
+            assert response.status_code == 503
+            assert "parcels" not in response.json()
+            assert client.get("/readyz").status_code == 503
+
+
+def test_route_provider_failure_is_not_replaced_by_a_synthetic_route(local, payload, monkeypatch):
+    from fastapi import HTTPException
+
+    client, _ = local
+    payload["route_stops"] = [
+        {"stop": i, "name": f"Fictif {i}", "longitude": 2.35 + i / 100, "latitude": 48.85}
+        for i in range(2)
+    ]
+
+    def unavailable(*args):
+        raise HTTPException(502, "Calcul Azure Maps indisponible")
+
+    monkeypatch.setattr("mobility.maps.route", unavailable)
+    plan = client.post("/api/plans", json=payload).json()
+    response = client.post(f"/api/plans/{plan['id']}/route", json={})
+    assert response.status_code == 502
+    assert "geometry" not in response.json()
 
 
 def test_persistent_end_to_end_and_stale_action_rejected(local, payload):
@@ -134,6 +227,8 @@ def test_entra_signature_scopes_role_and_ownership(monkeypatch, local, payload):
 
     with TestClient(create_app(store)) as api:
         assert api.get("/api/catalog").status_code == 401
+        assert api.get("/api/maps-token").status_code == 401
+        assert api.post(f"/api/plans/{uuid4()}/route").status_code == 401
         assert api.get("/api/catalog", headers={"Authorization": "Bearer forged"}).status_code == 401
         assert api.get("/api/catalog", headers=headers(aud="wrong")).status_code == 401
         assert api.get("/api/catalog", headers=headers(scp="Other.Scope")).status_code == 403
@@ -143,6 +238,7 @@ def test_entra_signature_scopes_role_and_ownership(monkeypatch, local, payload):
         data = api.post("/api/plans", json=payload, headers=headers()).json()
         url = f"/api/plans/{data['id']}"
         assert api.get(url, headers=headers(oid=str(uuid4()))).status_code == 404
+        assert api.post(url + "/route", headers=headers(oid=str(uuid4()))).status_code == 404
         assert api.post(url + "/approve", json={"version": 0}, headers=headers()).status_code == 403
         assert api.post(url + "/approve", json={"version": 0},
                         headers=headers(roles=["Simulation.Supervisor"])).status_code == 200

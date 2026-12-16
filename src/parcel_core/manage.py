@@ -11,8 +11,12 @@ from parcel_core.database import Access, Base, Parcel, Route, engine_for, now, s
 from parcel_core.settings import Settings
 
 
-def migrate(engine):
+def migrate(engine, password_auth=False):
     Base.metadata.create_all(engine)
+    if password_auth:
+        from parcel_core.passwords import IdentityBase
+
+        IdentityBase.metadata.create_all(engine)
 
 
 def grant_sql_permissions(engine, client_ids):
@@ -54,6 +58,34 @@ def grant_sql_permissions(engine, client_ids):
                         "UPDATE, DELETE" if component == "simulator" else "INSERT, UPDATE, DELETE"
                     )
                     connection.execute(text(f"GRANT {verbs} ON OBJECT::dbo.[{table}] TO [{name}]"))
+            if "identity" in client_ids and component in {"operations", "tracking", "mobility"}:
+                for table in ["r4t_login_account", "r4t_login_session"]:
+                    connection.execute(text(f"GRANT SELECT ON OBJECT::dbo.[{table}] TO [{name}]"))
+            if "identity" in client_ids:
+                connection.execute(
+                    text(
+                        f"DENY SELECT, INSERT, UPDATE, DELETE "
+                        f"ON OBJECT::dbo.[r4t_login_credential] TO [{name}]"
+                    )
+                )
+        if "identity" in client_ids:
+            from parcel_core.passwords import IdentityBase
+
+            client_id = uuid.UUID(client_ids["identity"])
+            name = "r4t-identity"
+            sid = connection.scalar(
+                text("SELECT sid FROM sys.database_principals WHERE name=:name"), {"name": name}
+            )
+            if sid is not None and bytes(sid) != client_id.bytes_le:
+                raise ValueError("Existing SQL identity principal has a different SID")
+            if sid is None:
+                connection.execute(
+                    text(f"CREATE USER [{name}] WITH SID=0x{client_id.bytes_le.hex()}, TYPE=E")
+                )
+            for table in IdentityBase.metadata.tables:
+                connection.execute(
+                    text(f"GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::dbo.[{table}] TO [{name}]")
+                )
 
 
 def seed(engine, settings, bindings=None):
@@ -128,12 +160,23 @@ def import_existing(engine):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["migrate", "seed", "import-existing"])
+    parser.add_argument("command", choices=["migrate", "seed", "import-existing", "rotate-accounts"])
     args = parser.parse_args()
     settings = Settings.from_env()
+    settings.validate(require_gateway=False)
     engine = engine_for(settings)
     if args.command == "migrate":
-        migrate(engine)
+        migrate(engine, password_auth=settings.auth_mode == "password")
+        if settings.auth_mode == "password":
+            import json
+
+            from parcel_core.passwords import bootstrap_accounts
+
+            bootstrap_accounts(
+                engine,
+                json.loads(os.environ["R4T_BOOTSTRAP_PASSWORDS"]),
+                expires_at=os.getenv("R4T_PASSWORD_EXPIRES_AT"),
+            )
         if os.getenv("R4T_SQL_CLIENT_IDS"):
             import json
 
@@ -142,7 +185,24 @@ def main():
         import json
 
         bindings = json.loads(os.getenv("R4T_DEMO_BINDINGS", "{}"))
-        seed(engine, settings, bindings if settings.environment != "local" else None)
+        seed(
+            engine,
+            settings,
+            bindings if settings.environment != "local" and settings.auth_mode != "password" else None,
+        )
+    elif args.command == "rotate-accounts":
+        import json
+
+        from parcel_core.passwords import bootstrap_accounts
+
+        if settings.auth_mode != "password":
+            raise ValueError("Account rotation requires explicit password authentication")
+        bootstrap_accounts(
+            engine,
+            json.loads(os.environ["R4T_BOOTSTRAP_PASSWORDS"]),
+            rotate=True,
+            expires_at=os.getenv("R4T_PASSWORD_EXPIRES_AT"),
+        )
     else:
         print(f"Imported {import_existing(engine)} parcels; no legacy states overwritten")
     engine.dispose()

@@ -72,7 +72,7 @@ flowchart LR
 
 ### 1. Prérequis
 
-- Terraform 1.8 ou plus récent (1.17.3 en CI), Azure CLI, `gh`.
+- Terraform 1.9 ou plus récent (1.17.3 en CI), Azure CLI, `gh`.
 - Connexion au tenant du hackathon, souscription fixée explicitement :
 
   ```bash
@@ -168,31 +168,15 @@ Les machines virtuelles, le réseau et Bastion présents dans le groupe de resso
 | AI Search Basic, 1 partition, 1 réplique | `srch-dev-swc-r4t-clxp-0f36` |
 | Connexion du projet à AI Search | `ai-search`, authentification Entra ID, identité du projet |
 
-Les trois déploiements `GlobalStandard` sont versionnés dans `infra/environments/dev.tfvars` : `llm` (GPT-6 Luna, `2026-09-22`, capacité 50), `decision` (Microsoft-Decision-1.1, `1`, capacité 10), `embeddings` (text-embedding-3-small, `1`, capacité 10). Decision avait été amorcé à capacité 1 (1 requête/min et 1000 jetons/min), insuffisante pour la garde avec preuves documentaires ; le quota disponible permet son passage à 10. Le modèle de `llm` a été remplacé par une autre intervention de l'équipe, puis explicitement conservé. Ne pas le rétablir à GPT-4.1 mini.
+Les trois déploiements de modèles sont versionnés dans `infra/environments/dev.tfvars` : `llm` (GPT-6 Luna, `2026-09-22`, **DataZoneStandard**, capacité 50, soit 50 000 jetons par minute, traitement dans l'UE), `decision` (Microsoft-Decision-1.1, `1`, GlobalStandard, capacité 10) et `embeddings` (text-embedding-3-small, `1`, GlobalStandard, capacité 10). Decision avait été amorcé à capacité 1 (1 requête/min et 1000 jetons/min), insuffisante pour la garde avec preuves documentaires ; le quota disponible permet son passage à 10. Le modèle de `llm` a été remplacé par une autre intervention de l'équipe, puis explicitement conservé. Ne pas le rétablir à GPT-4.1 mini.
 
-Les clés locales sont désactivées sur Foundry et AI Search. Le rôle d'exécution s'appelle désormais **Foundry User** dans ce tenant ; `Azure AI Developer` seul ne couvre pas `Microsoft.CognitiveServices/accounts/AIServices/providers/action`, nécessaire à Decision-1.1. Le compte de développement et l'identité du projet reçoivent Foundry User **sur le seul compte Foundry**. L'identité du projet reçoit Search Service Contributor et Search Index Data Contributor sur AI Search ; celle de Search reçoit Cognitive Services OpenAI User sur Foundry. Le compte de développement dispose aussi de Search Index Data Contributor. Aucun agent métier, index documentaire ou connecteur Work IQ n'est créé par ce bootstrap.
+Les clés locales sont désactivées sur Foundry et AI Search. Le rôle d'exécution s'appelle désormais **Foundry User** dans ce tenant ; `Azure AI Developer` seul ne couvre pas `Microsoft.CognitiveServices/accounts/AIServices/providers/action`, nécessaire à Decision-1.1. Le projet reçoit Foundry User **sur le seul compte Foundry** ; sur AI Search, il reçoit Search Service Contributor et Search Index Data Contributor, et l'identité de Search reçoit Cognitive Services OpenAI User sur Foundry. Ces affectations sont désormais dans `infra/rbac.tf`. Le compte de développement, lui, reçoit Foundry User sur le seul compte Foundry et Search Index Data Contributor : ces accès restent hors Terraform. Ce bootstrap ne crée ni agent, ni index documentaire, ni connecteur Work IQ.
 
 **Audiences Entra ID vérifiées sur cet environnement :** `https://ai.azure.com` pour Agent Service et l'API Decision (`/providers/microsoft/v1/systemone`), `https://cognitiveservices.azure.com` pour les appels OpenAI (LLM, embeddings), `https://search.azure.com` pour AI Search. Le jeton Cognitive Services renvoie un refus 403 sur Decision malgré le rôle Foundry User ; utiliser l'audience Foundry pour cette route.
 
-**Avant tout `terraform apply` global**, initialiser le backend prévu et renseigner les mêmes variables d'adoption que dans la section précédente, puis importer les ressources suivantes. Exemple PowerShell :
+**Les ressources de cette section, à l'exception de la connexion `ai-search`, figurent dans l'état Terraform local du 16/12 : ne pas relancer les commandes `terraform import` qui figuraient ici.** Les quatre affectations de rôle du projet et d'AI Search ont été recréées à l'identique par Terraform le 16/12, dans cet état local : leur portée était écrite en minuscules (`resourcegroups`), ce qui forçait leur remplacement. Leurs anciens identifiants n'existent plus. Si l'état distant est retenu comme référence, tout import doit viser les identifiants actuels, à relire dans Azure, et non ceux qui figuraient ici. Le choix de l'état de référence pour dev reste ouvert, deux états se chevauchant : voir la section 5 et [`exploitation.md`](exploitation.md).
 
-```powershell
-$rg = "/subscriptions/51398503-2173-4ae0-a22c-70ba3e7ba2c8/resourceGroups/rg-dev-swc-r4t-clxp-0f36"
-$ai = "$rg/providers/Microsoft.CognitiveServices/accounts/ais-dev-swc-r4t-clxp-0f36"
-$search = "$rg/providers/Microsoft.Search/searchServices/srch-dev-swc-r4t-clxp-0f36"
-terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_cognitive_account.foundry' $ai
-terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_cognitive_account_project.this' "$ai/projects/proj-dev-swc-r4t-clxp-0f36"
-terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_search_service.this[0]' $search
-terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_cognitive_deployment.this["llm"]' "$ai/deployments/llm"
-terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_cognitive_deployment.this["decision"]' "$ai/deployments/decision"
-terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_cognitive_deployment.this["embeddings"]' "$ai/deployments/embeddings"
-terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_role_assignment.this["project-foundry-user"]' "$ai/providers/Microsoft.Authorization/roleAssignments/62b648f9-918f-5f05-b74a-56bf4aa35f3f"
-terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_role_assignment.this["project-search-index-contributor"]' "$search/providers/Microsoft.Authorization/roleAssignments/cf00a5c9-8794-5ca4-b146-9f65f4b23b58"
-terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_role_assignment.this["project-search-service-contributor"]' "$search/providers/Microsoft.Authorization/roleAssignments/087a6580-43d7-5d5d-a03b-84a2766ea0b4"
-terraform -chdir=infra import -var-file=environments/dev.tfvars 'azurerm_role_assignment.this["search-foundry-openai-user"]' "$ai/providers/Microsoft.Authorization/roleAssignments/a35f5aae-889e-5f92-9969-8d9983d1d7c7"
-```
-
-Les accès directs du compte de développement et la connexion `ai-search` restent administrés hors de Terraform à ce stade. Le passage au groupe d'équipe doit préserver les accès nécessaires. Relire le plan : aucune suppression ni recréation de ces services ou des données Fabric n'est attendue ; le remplacement de l'étiquette `TypeOfDeployment=arm-bootstrap` par `terraform` est normal. AI Search Basic a un coût fixe tant qu'il existe.
+Restent hors Terraform : les accès directs du compte de développement et la connexion `ai-search` du projet. Le groupe de l'équipe reçoit ses rôles dans `infra/rbac.tf` lorsque `TEAM_GROUP_OBJECT_ID` est renseigné. AI Search Basic a un coût fixe tant qu'il existe.
 
 ### 5. État au 16/12/2026 : dev déployé depuis un poste
 

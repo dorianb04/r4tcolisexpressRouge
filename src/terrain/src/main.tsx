@@ -5,11 +5,13 @@ import {
   Package, Play, RotateCcw, ShieldCheck, Truck, Wifi, AlertTriangle,
 } from "lucide-react";
 import {
-  initialize, request, signIn, signedIn, type Config, type Parcel, type Robot,
-  type SimulationPlan, type Vehicle, type DailyBudget, type SlaSummary,
+  initialize, request, signIn, signedIn, passwordSignIn, passwordSignOut,
+  type Config, type Parcel, type Robot,
+  type SimulationPlan, type Vehicle, type DailyBudget, type SlaSummary, type RouteStop,
 } from "./api";
 import "./style.css";
 import { LoadView } from "./LoadView";
+import { RouteMap } from "./RouteMap";
 
 const money = (cents: number) => new Intl.NumberFormat("fr-FR", {
   style: "currency", currency: "EUR", maximumFractionDigits: 2,
@@ -38,6 +40,7 @@ function App() {
   const [serviceDate, setServiceDate] = useState("");
   const [nextPresentation, setNextPresentation] = useState("");
   const [planningSource, setPlanningSource] = useState<"provided" | "fictitious-calendar">("provided");
+  const [routeStops, setRouteStops] = useState<RouteStop[] | null>(null);
   const [extra, setExtra] = useState("0");
   const [depotId, setDepotId] = useState("DEPOT-SIM");
   const [dailyReference, setDailyReference] = useState("200");
@@ -48,31 +51,48 @@ function App() {
   const [focus, setFocus] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<"loading" | "orders">("loading");
+  const [tab, setTab] = useState<"loading" | "orders" | "route">("loading");
   const resultRef = useRef<HTMLElement>(null);
   const budgetRef = useRef<HTMLDetailsElement>(null);
   const preparationRef = useRef<HTMLDetailsElement>(null);
+  const sessionGeneration = useRef(0);
 
   useEffect(() => {
     initialize().then(async value => {
       setConfig(value);
-      if (!signedIn()) return;
-      const catalog = await request<{ robots: Robot[]; vehicles: Vehicle[]; can_approve: boolean }>("/api/catalog");
-      setRobots(catalog.robots); setVehicles(catalog.vehicles); setCanApprove(catalog.can_approve);
-      // Only an opaque ID is stored in the URL; the API rechecks ownership.
-      const saved = new URLSearchParams(location.search).get("plan");
-      if (saved && /^[0-9a-f-]{36}$/.test(saved)) {
-        const restored = await request<SimulationPlan>(`/api/plans/${saved}`);
-        setPlan(restored); setParcels(restored.request.parcels);
-        setServiceDate(restored.request.service_date);
-        setRobotId(restored.request.robot_id); setVehicleId(restored.request.vehicle_id);
-        setMode(restored.request.mode); setExtra(String(restored.request.additional_cost_cents / 100));
-        setNextPresentation(restored.request.next_presentation_date ?? "");
-        setPlanningSource(restored.request.planning_source ?? "provided");
-        setDepotId(restored.request.depot_id ?? "DEPOT-SIM"); setConnected(true);
-      }
+      await loadWorkshop();
     }).catch(e => setError(e instanceof Error ? e.message : "Initialisation impossible."));
   }, []);
+
+  async function loadWorkshop() {
+    if (!signedIn()) return;
+    const generation = sessionGeneration.current;
+    const catalog = await request<{ robots: Robot[]; vehicles: Vehicle[]; can_approve: boolean }>("/api/catalog");
+    if (generation !== sessionGeneration.current || !signedIn()) return;
+    setRobots(catalog.robots); setVehicles(catalog.vehicles); setCanApprove(catalog.can_approve);
+    // Only an opaque ID is stored in the URL; the API rechecks ownership.
+    const saved = new URLSearchParams(location.search).get("plan");
+    if (saved && /^[0-9a-f-]{36}$/.test(saved)) {
+      const restored = await request<SimulationPlan>(`/api/plans/${saved}`);
+      if (generation !== sessionGeneration.current || !signedIn()) return;
+      setPlan(restored); setParcels(restored.request.parcels);
+      setServiceDate(restored.request.service_date);
+      setRobotId(restored.request.robot_id); setVehicleId(restored.request.vehicle_id);
+      setMode(restored.request.mode); setExtra(String(restored.request.additional_cost_cents / 100));
+      setNextPresentation(restored.request.next_presentation_date ?? "");
+      setPlanningSource(restored.request.planning_source ?? "provided");
+      setRouteStops(restored.request.route_stops ?? null);
+      setDepotId(restored.request.depot_id ?? "DEPOT-SIM"); setConnected(true);
+    }
+  }
+
+  function clearWorkshop() {
+    sessionGeneration.current += 1;
+    setRobots([]); setVehicles([]); setCanApprove(false); setConnected(false);
+    setParcels([]); setPlan(undefined); setFocus(undefined); setDailyBudget(null);
+    setServiceDate(""); setNextPresentation(""); setRouteStops(null);
+    setExtra("0"); setDepotId("DEPOT-SIM"); setDailyReference("200"); setDailyCap("50");
+  }
 
   useEffect(() => {
     if (!config || !signedIn() || !serviceDate || !/^[a-zA-Z0-9_-]{1,64}$/.test(depotId)) {
@@ -130,10 +150,12 @@ function App() {
   async function importOrders(distinct = false) {
     await action(async () => {
       const data = await request<{ service_date: string; parcels: Parcel[];
-        next_presentation_date: string | null; planning_source: "fictitious-calendar" }>(
+        next_presentation_date: string | null; planning_source: "fictitious-calendar";
+        route_stops?: RouteStop[] }>(
         `/api/orders/demo${distinct ? "?distinct=true" : ""}`);
       invalidate(); setParcels(data.parcels); setServiceDate(data.service_date);
       setNextPresentation(data.next_presentation_date ?? ""); setPlanningSource(data.planning_source);
+      setRouteStops(data.route_stops ?? null);
     });
   }
   function cents(value: string) {
@@ -166,6 +188,7 @@ function App() {
         depot_id: depotId, robot_id: robotId, vehicle_id: vehicleId, mode, service_date: serviceDate,
         parcels, additional_cost_cents: cents(extra),
         next_presentation_date: nextPresentation || null, planning_source: planningSource,
+        route_stops: routeStops,
       }));
       setTab("loading"); resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -184,13 +207,36 @@ function App() {
   }
 
   return <div className="app-shell"><div className="main-shell workshop">
-    <header className="topbar"><span><Package size={20} /><strong>R4T Colis Express</strong></span><span className="demo-pill">SIMULATION • DONNÉES FICTIVES</span></header>
+    <header className="topbar"><span><Package size={20} /><strong>R4T Colis Express</strong></span><div className="session-tools"><span className="demo-pill">SIMULATION • DONNÉES FICTIVES</span>
+      {config?.auth_mode === "password" && signedIn() && <button className="text-button" disabled={busy} onClick={() => action(async () => {
+        try { await passwordSignOut(); } finally { clearWorkshop(); }
+      })}>Se déconnecter</button>}</div></header>
     <main>
       <div className="page-heading"><div><p className="eyebrow">PRÉPARER LE PROCHAIN DÉPART</p><h1>Atelier de chargement</h1></div><Truck size={30} /></div>
       {error && <div role="alert" className="error"><AlertTriangle size={20} /><span>{error} Une action en erreur n’est pas confirmée ; rechargez le plan avant de la répéter.</span></div>}
       {!config ? <div className="empty"><LoaderCircle className="spin" /> Connexion au service…</div>
-        : config.auth_mode === "entra" && !signedIn()
-          ? <div className="login-card"><h2>Votre atelier est protégé</h2><p>Connectez-vous avec votre compte d’équipe.</p><button className="primary" onClick={() => action(signIn)}>Se connecter avec Microsoft</button></div>
+        : !signedIn()
+          ? <div className="login-card"><h2>Votre atelier est protégé</h2>
+            {config.auth_mode === "password" ? <><p>Utilisez le compte temporaire partagé de la démonstration. Connexion limitée à 15 minutes.</p>
+              <form onSubmit={event => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const fields = new FormData(form);
+                const username = String(fields.get("username") ?? "");
+                const password = String(fields.get("password") ?? "");
+                form.reset();
+                void action(async () => {
+                  clearWorkshop();
+                  await passwordSignIn(username, password);
+                  await loadWorkshop();
+                });
+              }}>
+                <label htmlFor="login-username">Identifiant</label><input id="login-username" name="username" autoComplete="username" maxLength={64} required disabled={busy} />
+                <label htmlFor="login-password">Mot de passe</label><input id="login-password" name="password" type="password" autoComplete="current-password" maxLength={256} required disabled={busy} />
+                <button className="primary" disabled={busy} type="submit">{busy ? "Connexion…" : "Se connecter"}</button>
+              </form></>
+              : <><p>Connectez-vous avec votre compte d’équipe.</p><button className="primary" onClick={() => action(signIn)}>Se connecter avec Microsoft</button></>}
+          </div>
           : <>
             <div className="period-bar"><span>Période</span><div className="period-toggle" role="group" aria-label="Période de simulation">
               <button aria-pressed={mode === "normal"} disabled={busy || locked} onClick={() => chooseMode("normal")}>Courante</button>
@@ -227,8 +273,9 @@ function App() {
             <section className="results" ref={resultRef} aria-label="Résultat du chargement">
               <div className="result-heading"><h2>Le plan proposé</h2>{plan && <span className="tag connected">{statuses[plan.status]}</span>}</div>
               {plan && <p className="field-note planning-note">{planningSource === "fictitious-calendar" ? "Calendrier fictif fourni" : "Planning fourni"} · départ {serviceDate} · prochain passage {nextPresentation || "inconnu"} · trajet non optimisé.</p>}
-              <div className="tabs" role="group" aria-label="Vue du résultat"><button aria-pressed={tab === "loading"} className={tab === "loading" ? "tab active-tab" : "tab"} onClick={() => setTab("loading")}><Layers3 size={16} /> Chargement</button><button aria-pressed={tab === "orders"} className={tab === "orders" ? "tab active-tab" : "tab"} onClick={() => setTab("orders")}><ClipboardList size={16} /> Commandes <span>{parcels.length}</span></button></div>
-              {tab === "orders" ? <div className="panel table-wrap"><table><caption>Lot fictif à préparer</caption><thead><tr><th>Colis</th><th>Gabarit (cm)</th><th>Poids</th><th>Échéance</th><th>Charge au-dessus</th><th>Vigilance</th></tr></thead><tbody>{parcels.map(p => <tr key={p.id}><td>{p.id}</td><td>{p.length_cm} × {p.width_cm} × {p.height_cm}</td><td>{p.weight_kg} kg</td><td>{p.due}</td><td>{p.stackable ? `${p.max_supported_load_kg} kg max.` : "Interdite"}</td><td>{p.damage_hold ? "Contrôle avarie" : !p.available ? "Indisponible" : p.reports ? `${p.reports} reports` : p.fragile ? "Fragile" : "Standard"}</td></tr>)}</tbody></table></div>
+              <div className="tabs" role="group" aria-label="Vue du résultat"><button aria-pressed={tab === "loading"} className={tab === "loading" ? "tab active-tab" : "tab"} onClick={() => setTab("loading")}><Layers3 size={16} /> Chargement</button><button aria-pressed={tab === "route"} className={tab === "route" ? "tab active-tab" : "tab"} onClick={() => setTab("route")}>Trajet</button><button aria-pressed={tab === "orders"} className={tab === "orders" ? "tab active-tab" : "tab"} onClick={() => setTab("orders")}><ClipboardList size={16} /> Commandes <span>{parcels.length}</span></button></div>
+              {tab === "route" ? plan ? <RouteMap key={plan.id} plan={plan} config={config} /> : <div className="empty"><p>Calculez un chargement pour retrouver ses clients sur la carte.</p></div>
+                : tab === "orders" ? <div className="panel table-wrap"><table><caption>Lot fictif à préparer</caption><thead><tr><th>Colis</th><th>Gabarit (cm)</th><th>Poids</th><th>Échéance</th><th>Charge au-dessus</th><th>Vigilance</th></tr></thead><tbody>{parcels.map(p => <tr key={p.id}><td>{p.id}</td><td>{p.length_cm} × {p.width_cm} × {p.height_cm}</td><td>{p.weight_kg} kg</td><td>{p.due}</td><td>{p.stackable ? `${p.max_supported_load_kg} kg max.` : "Interdite"}</td><td>{p.damage_hold ? "Contrôle avarie" : !p.available ? "Indisponible" : p.reports ? `${p.reports} reports` : p.fragile ? "Fragile" : "Standard"}</td></tr>)}</tbody></table></div>
                 : !plan ? <div className="empty result-empty"><Truck size={44} /><h3>Le camion et son déchargement apparaîtront ici.</h3><p>Connectez le robot simulé, récupérez les commandes, puis calculez le chargement.</p></div>
                   : <>
                     {legacy && <div className="blockers"><h3>{legacy2d ? "Ancien plan 2D — recalcul nécessaire" : "Nouvelles règles de chargement — recalcul nécessaire"}</h3><p>Résultats archivés, non réinterprétés avec les nouvelles règles. Approbation et chargement interdits.</p><button className="secondary" disabled={busy} onClick={() => importOrders()}>Récupérer un nouveau lot 3D</button></div>}

@@ -56,6 +56,7 @@ jobs:
           fabric-registry-backend-url: ${{ vars.FABRIC_REGISTRY_BACKEND_URL }}
           fabric-registry-publishable-key: ${{ vars.FABRIC_REGISTRY_PUBLISHABLE_KEY }}
           parcel-enabled: ${{ vars.PARCEL_ENABLED }}
+          parcel-password-auth: ${{ vars.PARCEL_PASSWORD_AUTH }}
           parcel-auth-audience: ${{ vars.PARCEL_AUTH_AUDIENCE }}
           parcel-portal-client-id: ${{ vars.PARCEL_PORTAL_CLIENT_ID }}
           parcel-delay-minutes: ${{ vars.PARCEL_DELAY_MINUTES }}

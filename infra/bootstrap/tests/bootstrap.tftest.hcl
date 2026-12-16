@@ -185,3 +185,33 @@ run "cicd_group_cannot_be_a_workload_group" {
 
   expect_failures = [data.azurerm_resource_group.cicd]
 }
+
+run "temporary_login_is_passed_to_the_dev_workflows" {
+  command = plan
+
+  variables {
+    environments = {
+      dev = {
+        parcel_password_auth = true
+      }
+    }
+  }
+
+  assert {
+    condition     = github_actions_variable.this["PARCEL_PASSWORD_AUTH"].value == "true" && github_actions_environment_variable.this["dev-PARCEL_PASSWORD_AUTH"].value == "true"
+    error_message = "The selected temporary provider must reach both plan and deployment workflows."
+  }
+}
+
+run "temporary_login_is_rejected_outside_dev" {
+  command = plan
+
+  variables {
+    environments = {
+      dev = {}
+      pro = { parcel_password_auth = true }
+    }
+  }
+
+  expect_failures = [var.environments]
+}

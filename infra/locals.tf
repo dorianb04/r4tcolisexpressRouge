@@ -112,7 +112,7 @@ locals {
       PORT        = tostring(var.app_port)
       }, var.parcel_enabled ? {
       R4T_BUSINESS_GATEWAY_URL = local.parcel_gateway_url
-      R4T_PARCEL_AUTH_MODE     = "entra"
+      R4T_PARCEL_AUTH_MODE     = local.password_auth_enabled ? "password" : "entra"
       R4T_API_TENANT_ID        = var.tenant_id
       R4T_API_AUDIENCE         = var.parcel_auth_audience
       R4T_PORTAL_CLIENT_ID     = var.parcel_portal_client_id

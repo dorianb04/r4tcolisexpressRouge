@@ -170,6 +170,14 @@ resource "azurerm_container_app_job" "simulator" {
     server   = azurerm_container_registry.this.login_server
     identity = azurerm_user_assigned_identity.workload["simulator"].id
   }
+  dynamic "secret" {
+    for_each = local.password_auth_enabled ? [1] : []
+    content {
+      name                = "worker-password"
+      identity            = azurerm_user_assigned_identity.workload["simulator"].id
+      key_vault_secret_id = azurerm_key_vault_secret.parcel_password["worker"].id
+    }
+  }
 
   template {
     container {
@@ -182,6 +190,13 @@ resource "azurerm_container_app_job" "simulator" {
         name  = "AZURE_CLIENT_ID"
         value = azurerm_user_assigned_identity.workload["simulator"].client_id
       }
+      dynamic "env" {
+        for_each = local.password_auth_enabled ? [1] : []
+        content {
+          name        = "R4T_WORKER_PASSWORD"
+          secret_name = "worker-password"
+        }
+      }
 
       dynamic "env" {
         for_each = local.job_env.simulator
@@ -193,5 +208,5 @@ resource "azurerm_container_app_job" "simulator" {
     }
   }
 
-  depends_on = [azurerm_role_assignment.this]
+  depends_on = [azurerm_role_assignment.this, azurerm_role_assignment.password_reader]
 }

@@ -10,7 +10,7 @@ server {
     add_header Referrer-Policy no-referrer always;
     add_header Strict-Transport-Security "max-age=31536000" always;
     # MSAL talks only to Microsoft Entra; all business calls are same-origin.
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://login.microsoftonline.com; frame-src https://login.microsoftonline.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://login.microsoftonline.com" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://*.atlas.microsoft.com https://atlas.microsoft.com; connect-src 'self' https://login.microsoftonline.com https://atlas.microsoft.com https://*.atlas.microsoft.com; frame-src https://login.microsoftonline.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://login.microsoftonline.com" always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
 
     location = /healthz { access_log off; return 200 "alive"; }

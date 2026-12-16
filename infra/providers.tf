@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.8.0, < 2.0.0"
+  required_version = ">= 1.9.0, < 2.0.0"
 
   required_providers {
     azurerm = {
@@ -10,6 +10,11 @@ terraform {
     random = {
       source  = "hashicorp/random"
       version = "= 3.9.1"
+    }
+
+    time = {
+      source  = "hashicorp/time"
+      version = "= 0.13.1"
     }
 
     fabric = {

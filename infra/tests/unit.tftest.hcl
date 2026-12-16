@@ -54,6 +54,12 @@ mock_provider "azurerm" {
       vault_uri = "https://kv.vault.azure.net/"
     }
   }
+  mock_resource "azurerm_key_vault_secret" {
+    defaults = {
+      id             = "https://kv.vault.azure.net/secrets/demo/00000000000000000000000000000001"
+      versionless_id = "https://kv.vault.azure.net/secrets/demo"
+    }
+  }
   mock_resource "azurerm_container_registry" {
     defaults = {
       id           = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/cr"
@@ -181,6 +187,43 @@ run "parcel_services_are_isolated_behind_the_existing_gateway" {
     )
     error_message = "Parcel jobs must follow the actual Container Apps environment region, not the resource group region."
   }
+}
+
+run "temporary_password_identity_preserves_gateway_and_secret_boundaries" {
+  command = apply
+  variables {
+    environment          = "dev"
+    parcel_enabled       = true
+    parcel_password_auth = true
+    apim_enabled         = true
+    apim_publisher_email = "platform@example.test"
+    api_auth_audience    = "00000000-0000-0000-0000-000000000010"
+  }
+  assert {
+    condition     = length(azurerm_container_app.parcel) == 4 && contains(keys(azurerm_container_app.parcel), "identity")
+    error_message = "Password mode needs its own identity service without replacing the three business APIs."
+  }
+  assert {
+    condition     = local.web_env.suivi.R4T_PARCEL_AUTH_MODE == "password" && local.parcel_env.R4T_PARCEL_AUTH_MODE == "password" && !contains(keys(fabric_workspace_role_assignment.parcel), "identity")
+    error_message = "The explicit provider must reach the portals and APIs; identity must not inherit workspace data access."
+  }
+  assert {
+    condition     = strcontains(azurerm_api_management_api_policy.parcel["tracking"].xml_content, "send-request") && !strcontains(azurerm_api_management_api_policy.parcel["tracking"].xml_content, "authentication-managed-identity") && strcontains(azurerm_api_management_api_policy.parcel["identity"].xml_content, "context.Request.IpAddress")
+    error_message = "Temporary sessions must be introspected, not interpreted as Entra tokens; login is rate limited."
+  }
+  assert {
+    condition     = endswith(azurerm_role_assignment.password_reader["simulator"].scope, "/secrets/parcel-demo-worker") && !contains(keys(local.password_readers), "collector") && azurerm_key_vault.parcel_password[0].name != azurerm_key_vault.this.name
+    error_message = "Passwords require an isolated vault and secret-scoped readers; collector must not obtain bootstrap credentials."
+  }
+}
+
+run "temporary_password_identity_is_forbidden_in_production" {
+  command = plan
+  variables {
+    environment          = "pro"
+    parcel_password_auth = true
+  }
+  expect_failures = [var.parcel_password_auth]
 }
 
 run "governed_ai_gateway_preserves_backend_boundary" {

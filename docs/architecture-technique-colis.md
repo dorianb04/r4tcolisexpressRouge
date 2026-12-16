@@ -9,7 +9,7 @@ Il décrit le code du démonstrateur, pas un environnement Azure déjà opérati
 |---|---|---|
 | Réception, contrôle apparent, sortie, réception du transfert | API Operations et portail | Scénarios locaux automatisés ; réception, contrôle et sortie depuis le profil atelier dans le navigateur |
 | Chargement, remise avec photo, tentative, rappel ciblé et retour approuvé | API Operations, preuves privées et journal | Scénarios locaux automatisés ; chargement/livraison depuis le profil chauffeur et rappel/refus/retour depuis Tour vérifiés dans le navigateur |
-| Accès client, expéditeur, atelier, chauffeur, superviseur et support | Entra en cloud ; profils fictifs uniquement en local | Filtrage métier et validation JWT testés localement ; connexion au tenant à valider |
+| Accès client, expéditeur, atelier, chauffeur, superviseur et support | Entra par défaut ; fournisseur SQL temporaire pour le démonstrateur local/dev | Connexion par mot de passe, rôles, périmètres et révocation testés localement ; connexion client/atelier vérifiée dans le navigateur ; déploiement cloud à valider |
 | Carte, positions simulées, fraîcheur et dérive d'ETA | API Mobility et Tracking | Tracé local et alerte après bouchon simulé vérifiés dans le navigateur ; Azure Maps réel à valider |
 | Proposition de trajet puis approbation | API Mobility et portail Tour | Scénario local automatisé ; aucune optimisation multi-arrêts annoncée |
 | Collecte des imprévus des coachs | Job Collector ; conservation idempotente et boîte de qualification | Adaptateur du format JSON à confirmer avec leur Swagger et leur clé |
@@ -34,11 +34,19 @@ Entra refuse avec un HTTP 403 l'URI d'API, la création des service principals e
 la correction de leur propriété. Aucun accès utilisateur ni routage métier
 opérationnel n'est annoncé sur cette base partielle.
 
+Un fournisseur SQL indépendant est désormais disponible pour éviter cette
+dépendance Entra **sur les connexions métier du démonstrateur uniquement**.
+Son code et sa configuration Terraform ne constituent pas une preuve de
+déploiement Azure. Il ne finalise pas les inscriptions refusées et ne résout pas
+la consolidation de l'état Terraform historique.
+
 ## Frontières techniques
 
 ```mermaid
 flowchart LR
-    U["Portails Suivi / Terrain / Tour"] --> G["APIM partagé · JWT Entra"]
+    U["Portails Suivi / Terrain / Tour"] --> G["APIM partagé · identité vérifiée"]
+    G --> I["Identity · comptes SQL temporaires, dev seulement"]
+    I --> S
     G --> O["Operations · garde, contrôles, rappels, preuves"]
     G --> T["Tracking · vues filtrées"]
     G --> M["Mobility · trajets, ETA, propositions"]
@@ -60,6 +68,8 @@ Les services `src\operations`, `src\tracking` et `src\mobility` ont chacun leur
 processus, image, identité et Container App. Ils réutilisent l'APIM de
 `infra\apim.tf` ; `infra\apim_business.tf` ajoute les préfixes `/operations`,
 `/tracking` et `/mobility` sans remplacer la policy `/ai` ni le code `src\api`.
+Le mode temporaire ajoute `src\identity` et `/identity`, sans fusionner les
+services ni interpréter une session SQL comme un jeton Microsoft.
 
 La séparation permet une mise à jour ou une panne applicative indépendante.
 Elle ne crée pas trois plateformes physiquement isolées : l'environnement ACA,
@@ -140,14 +150,24 @@ python tools\run_parcel_demo.py --port 8080
 ```
 
 Ouvrir `http://127.0.0.1:8080`. Le lanceur écoute uniquement sur la boucle locale.
-Il génère un secret de session éphémère, utilise SQLite et des trajets de test
+Le mode par défaut affiche une connexion identifiant/mot de passe. Il utilise
+SQLite et des trajets de test
 explicitement étiquetés, sans appel Azure Maps. Les données synthétiques persistent
 dans `.local` ; une relance ne remet pas les colis à leur état initial.
 
-Les six boutons de profils sont des identités fictives locales, pas un mécanisme
-de connexion cloud. Les clients/expéditeurs ne voient que `DEMO-001`, l'atelier le
+Les identifiants sont `client`, `expediteur`, `atelier`, `chauffeur`, `superviseur`
+et `support`. Les mots de passe distincts sont générés au premier démarrage dans
+`%LOCALAPPDATA%\R4TColisExpress\parcel-demo-accounts.json`, hors du dépôt et de
+OneDrive. Le lanceur affiche uniquement le chemin, jamais les mots de passe.
+Protéger ce fichier ; ne pas le joindre à une issue ou à un message public.
+`--accounts-file` permet de choisir un autre fichier privé. Le compte technique
+`worker` est réservé au simulateur.
+
+Les clients/expéditeurs ne voient que `DEMO-001`, l'atelier le
 dépôt de test, le chauffeur sa tournée et ses transferts attendus. Les profils
 Tour et Support ont une vue globale ; Support n'a pas les actions de décision.
+Les anciens boutons fictifs restent accessibles avec `--auth-mode demo`,
+uniquement sur la boucle locale ; ils n'existent pas en mode mot de passe.
 
 Pour le fil d'or : atelier → réception → contrôle → sortie vers `DEMO-T12` avec
 `DEMO-TOUR` ; chauffeur → chargement → preuve photo → livraison.
@@ -172,9 +192,10 @@ Les valeurs de souscription, tenant et configuration d'environnement restent
 obligatoires ; il ne faut pas leur substituer l'inscription API métier.
 
 Réutiliser le backend canonique et vérifier `terraform state list` avant tout
-apply. Au contrôle du 16 décembre, `dev.tfstate` ne contient que la passerelle
+apply. Au contrôle initial du 16 décembre, `dev.tfstate` ne contenait que la passerelle
 APIM et deux data sources : les autres ressources Azure existantes ne sont pas
-encore adoptées. Conserver `apim_enabled = true`, identifier leur état propriétaire
+encore adoptées. Une reconstruction contrôlée de cet état est coordonnée séparément :
+relire son contenu à jour avant toute mutation. Conserver `apim_enabled = true`, identifier leur état propriétaire
 et examiner les imports et le plan avant de déployer le reste. Le CAE existant est
 en France Central et Azure Maps en North Europe malgré leurs noms `swc` :
 ne pas les remplacer implicitement par des ressources en Sweden Central.
@@ -186,7 +207,79 @@ propriétaire peuvent nécessiter la reprise par un administrateur d'application
 Entra autorisé ; le refus 403 observé ne se résout pas en désactivant les rôles,
 en réutilisant un mauvais identifiant ou en exposant le mode local en cloud.
 
-### 1. Établir le bootstrap et Entra
+### Alternative temporaire : comptes SQL du démonstrateur
+
+Avec Terraform **1.9 ou ultérieur**, activer explicitement
+`parcel_enabled = true`, `apim_enabled = true` et `parcel_password_auth = true`.
+Le dernier paramètre vaut `false` par défaut et est refusé pour `stg`/`pro`.
+Il peut être fourni par `TF_VAR_parcel_password_auth` en manuel ou la variable
+GitHub `PARCEL_PASSWORD_AUTH`, gérée par `environments.dev.parcel_password_auth`
+dans le bootstrap Terraform. Il n'existe aucun basculement automatique après
+un refus Entra.
+
+Ce mode ne nécessite ni `parcel_auth_audience`, ni `parcel_portal_client_id`,
+ni application/SP ou attribution de rôle dans `infra\parcel-access`.
+Les prérequis Entra propres à `/ai`, à l'OBO Fabric et aux identités managées
+Azure restent inchangés. Un utilisateur SQL ne reçoit pas, par ce mécanisme,
+un accès à l'assistant IA ou à Microsoft 365.
+
+Le service Identity vérifie les mots de passe en base : PBKDF2-HMAC-SHA256,
+600 000 itérations, sel distinct. Le rôle et le sujet proviennent du serveur,
+jamais du formulaire. Les sujets fixes `demo-*` sont distincts des `oid` Entra.
+Pas d'inscription publique, de compte administrateur universel ou de mot de
+passe partagé versionné. Après cinq échecs, le compte est verrouillé quinze minutes ;
+APIM limite aussi les appels de connexion par adresse IP.
+
+Les sessions sont des secrets opaques aléatoires de quinze minutes, avec cinq
+sessions actives au maximum par compte. Seule leur empreinte SHA-256 est stockée
+en SQL. La déconnexion, la désactivation du compte, sa date d'expiration ou une
+rotation invalident les accès côté serveur. Les jetons restent uniquement en
+mémoire du navigateur ; les réponses ne sont pas mises en cache. Les comptes
+et secrets du démonstrateur expirent après **72 heures**, sans renouvellement
+implicite lors d'un redémarrage.
+
+APIM vérifie la session auprès d'Identity et remplace systématiquement l'en-tête
+de confiance. Chaque API contrôle à nouveau la session et ses droits SQL.
+Le secret passerelle reste hors du navigateur. Les comptes et sessions sont
+dans les tables additives `r4t_login_account` / `r4t_login_session` ; les
+empreintes des mots de passe sont dans `r4t_login_credential`, avec refus SQL
+explicite pour Operations/Tracking/Mobility et les jobs historiques.
+Les administrateurs SQL restent de confiance : ces refus ne limitent pas
+un propriétaire de base. Vérifier également les héritages Fabric et la
+réplication analytique automatique avant activation cloud ; un refus SQL
+ne prouve pas l'absence de copie dans OneLake ou dans son endpoint analytique.
+Identity n'obtient aucun rôle workspace Fabric et
+ne reçoit que les droits SQL sur ses trois tables.
+
+`infra\parcel_password.tf` déclare un coffre **séparé** de celui du collecteur,
+les mots de passe générés, leurs lecteurs limités au secret nécessaire et la
+référence APIM. Le simulateur n'accède qu'au mot de passe Worker ; seul le
+migrateur reçoit le document d'initialisation des sept comptes. Leurs valeurs
+figurent dans l'état Terraform privé : protéger l'état et les plans, ne jamais
+les publier ni en afficher le JSON dans les journaux.
+La sortie `parcel_password_bootstrap` ne donne que le nom du coffre et du secret.
+Un opérateur autorisé peut récupérer ce document dans un fichier privé via Key
+Vault, pas dans Git. Aucun mot de passe n'est livré dans cette documentation.
+
+Après publication des images immuables (dont `identity`) et la reprise de l'état
+historique, le job `migrator` crée les tables, les comptes hachés et leurs droits.
+Exécuter ensuite explicitement `seed` pour les colis et périmètres fictifs.
+Une migration ne remplace jamais silencieusement les mots de passe existants.
+Pour une prolongation après les 72 heures : examiner un plan remplaçant seulement
+`time_static.parcel_password[0]`, puis exécuter le job avec
+`parcel_migration_command = "rotate-accounts"` ; cette opération renouvelle
+l'échéance et révoque les sessions. Rétablir ensuite `"migrate"`.
+Pour changer les mots de passe eux-mêmes, remplacer explicitement les ressources
+`random_password.parcel_login` concernées dans le même déploiement contrôlé.
+La rotation de la clé passerelle nécessite également une release coordonnée.
+
+Ce fournisseur n'est ni Entra ni un fournisseur OIDC. Il est réservé aux données
+fictives du démonstrateur. Pour le mode standard, remettre
+`parcel_password_auth = false`, rétablir les inscriptions et affectations Entra,
+examiner le plan de retrait du service temporaire et supprimer les comptes
+temporaires selon la politique de conservation retenue.
+
+### 1. Établir le bootstrap et Entra (mode standard)
 
 Suivre le [guide de déploiement](deploiement.md) pour le backend Terraform distant,
 l'OIDC GitHub, les rôles Azure/Fabric et les variables des environnements protégés.
@@ -212,12 +305,13 @@ explicitement habilités ; ce n'est pas une authentification publique par simple
 
 ### 2. Déployer les ressources puis affecter les identités
 
-Reporter les sorties `parcel_auth_audience` et `parcel_portal_client_id` dans
+En mode Entra, reporter les sorties `parcel_auth_audience` et `parcel_portal_client_id` dans
 la configuration Terraform du bootstrap pour `dev`, et configurer :
 
 | Variable bootstrap | Utilisation |
 |---|---|
 | `parcel_enabled = true` | Active les trois backends et le job de migration |
+| `parcel_password_auth` | Ajoute Identity et les comptes temporaires en dev ; `false` conserve Entra |
 | `apim_enabled = true` | Réutilise l'APIM partagé, prérequis obligatoire |
 | `parcel_auth_audience` | Client UUID de l'API métier, distinct de l'API IA |
 | `parcel_portal_client_id` | Client UUID de la SPA |
@@ -229,7 +323,7 @@ L'APIM partagé conserve ses propres prérequis IA : `api_auth_audience` et cont
 Le premier apply peut utiliser les images provisoires, puis le CD publie les
 images applicatives. Les inscriptions Entra peuvent être créées avant ces ressources.
 
-Après création des identités Azure, appliquer à nouveau `infra\parcel-access`
+En mode Entra uniquement, après création des identités Azure, appliquer à nouveau `infra\parcel-access`
 avec `gateway_principal_id` égal à la sortie `apim_principal_id` et
 `worker_principal_ids` contenant l'identifiant objet du simulateur.
 Les backends comparent l'`oid` du JWT passerelle à cette identité système,

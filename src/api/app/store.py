@@ -11,6 +11,11 @@ from sqlalchemy.pool import StaticPool
 from .models import PACKING_VERSION, POLICY_VERSION, DailyBudgetRequest
 
 metadata = MetaData()
+lots = Table(
+    "TransportSimulationLots", metadata,
+    Column("id", String(64), primary_key=True),
+    Column("payload", UnicodeText, nullable=False),
+)
 plans = Table(
     "TransportSimulationPlans", metadata,
     Column("id", String(36), primary_key=True),
@@ -72,6 +77,11 @@ class Store:
         with self.engine.connect() as conn:
             for table in (plans, reservations, budgets):
                 conn.execute(select(next(iter(table.c))).limit(1))
+
+    def read_lot(self, identifier: str) -> dict | None:
+        with self.engine.connect() as conn:
+            row = conn.execute(select(lots.c.payload).where(lots.c.id == identifier)).first()
+        return json.loads(row.payload) if row else None
 
     @staticmethod
     def budget_key(depot_id: str, service_date: date):

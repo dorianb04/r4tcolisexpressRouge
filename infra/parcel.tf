@@ -1,6 +1,6 @@
 # The existing AI API and shared APIM remain owned by their original modules.
 variable "parcel_enabled" {
-  description = "Deploy the parcel demonstrator after APIM and Entra prerequisites are configured"
+  description = "Deploy the parcel demonstrator after APIM and the selected identity provider are configured"
   type        = bool
   default     = false
 }
@@ -50,7 +50,7 @@ variable "parcel_migration_command" {
   type        = string
   default     = "migrate"
   validation {
-    condition     = contains(["migrate", "seed", "import-existing"], var.parcel_migration_command)
+    condition     = contains(["migrate", "seed", "import-existing", "rotate-accounts"], var.parcel_migration_command)
     error_message = "Unsupported data job command."
   }
 }
@@ -63,18 +63,23 @@ variable "parcel_demo_bindings" {
 
 locals {
   parcel_gateway_url = var.apim_enabled ? azurerm_api_management.gateway[0].gateway_url : ""
-  parcel_services = var.parcel_enabled ? {
+  parcel_services = var.parcel_enabled ? merge({
     operations = { personas = "Atelier, chauffeur, superviseur", identity = "operations" }
     tracking   = { personas = "Client, expediteur, support", identity = "tracking" }
     mobility   = { personas = "Tour de controle, simulateur", identity = "mobility" }
-  } : {}
-  parcel_identities = var.parcel_enabled ? toset(["operations", "tracking", "mobility", "migrator"]) : toset([])
+    }, local.password_auth_enabled ? {
+    identity = { personas = "Comptes fictifs du demonstrateur", identity = "identity" }
+  } : {}) : {}
+  parcel_identities = var.parcel_enabled ? toset(concat(
+    ["operations", "tracking", "mobility", "migrator"],
+    local.password_auth_enabled ? ["identity"] : []
+  )) : toset([])
   parcel_names = {
-    for key in ["operations", "tracking", "mobility", "migrator"] :
+    for key in ["operations", "tracking", "mobility", "migrator", "identity"] :
     key => format("ca-%s-%s", key, local.resource_suffix_short)
   }
   parcel_urls = {
-    for key in ["operations", "tracking", "mobility"] :
+    for key in keys(local.parcel_services) :
     key => format("https://%s.%s", local.parcel_names[key], azurerm_container_app_environment.this.default_domain)
   }
   parcel_origins = [
@@ -82,13 +87,14 @@ locals {
     format("https://%s.%s", local.app_names[key], azurerm_container_app_environment.this.default_domain)
   ]
   parcel_env = merge(local.common_env, local.fabric_env, {
-    R4T_API_TENANT_ID     = var.tenant_id
-    R4T_API_AUDIENCE      = var.parcel_auth_audience
-    R4T_PARCEL_AUTH_MODE  = "entra"
-    R4T_APIM_PRINCIPAL_ID = var.apim_enabled ? azurerm_api_management.gateway[0].identity[0].principal_id : ""
-    R4T_ALLOWED_ORIGINS   = join(",", local.parcel_origins)
-    R4T_MAPS_MODE         = "azure"
-    R4T_DELAY_MINUTES     = tostring(var.parcel_delay_minutes)
+    R4T_API_TENANT_ID       = var.tenant_id
+    R4T_API_AUDIENCE        = var.parcel_auth_audience
+    R4T_PARCEL_AUTH_MODE    = local.password_auth_enabled ? "password" : "entra"
+    R4T_APIM_PRINCIPAL_ID   = var.apim_enabled ? azurerm_api_management.gateway[0].identity[0].principal_id : ""
+    R4T_ALLOWED_ORIGINS     = join(",", local.parcel_origins)
+    R4T_MAPS_MODE           = "azure"
+    R4T_DELAY_MINUTES       = tostring(var.parcel_delay_minutes)
+    R4T_PASSWORD_EXPIRES_AT = local.password_expiration
   })
   parcel_job_env = merge(local.parcel_env, {
     R4T_BUSINESS_GATEWAY_URL = var.apim_enabled ? azurerm_api_management.gateway[0].gateway_url : ""
@@ -138,7 +144,7 @@ resource "azurerm_role_assignment" "migrator_maps" {
 }
 
 resource "fabric_workspace_role_assignment" "parcel" {
-  for_each     = local.parcel_identities
+  for_each     = toset([for key in local.parcel_identities : key if key != "identity"])
   workspace_id = fabric_workspace.this.id
   role         = each.key == "migrator" ? "Contributor" : "Viewer"
   principal = {
@@ -164,6 +170,14 @@ resource "azurerm_container_app" "parcel" {
     server   = azurerm_container_registry.this.login_server
     identity = azurerm_user_assigned_identity.parcel[each.key].id
   }
+  dynamic "secret" {
+    for_each = local.password_auth_enabled ? [1] : []
+    content {
+      name                = "password-gateway"
+      identity            = azurerm_user_assigned_identity.parcel[each.key].id
+      key_vault_secret_id = azurerm_key_vault_secret.parcel_password["gateway"].id
+    }
+  }
   ingress {
     external_enabled           = true
     target_port                = var.app_port
@@ -185,6 +199,13 @@ resource "azurerm_container_app" "parcel" {
       env {
         name  = "AZURE_CLIENT_ID"
         value = azurerm_user_assigned_identity.parcel[each.key].client_id
+      }
+      dynamic "env" {
+        for_each = local.password_auth_enabled ? [1] : []
+        content {
+          name        = "R4T_PASSWORD_GATEWAY_SECRET"
+          secret_name = "password-gateway"
+        }
       }
       dynamic "env" {
         for_each = merge(local.parcel_env,
@@ -216,11 +237,11 @@ resource "azurerm_container_app" "parcel" {
   }
   lifecycle {
     precondition {
-      condition     = var.apim_enabled && can(regex("^[0-9a-fA-F-]{36}$", var.parcel_auth_audience)) && var.parcel_portal_client_id != ""
-      error_message = "Parcel services require shared APIM and the Terraform-managed business API / SPA registrations."
+      condition     = var.apim_enabled && (local.password_auth_enabled || (can(regex("^[0-9a-fA-F-]{36}$", var.parcel_auth_audience)) && var.parcel_portal_client_id != ""))
+      error_message = "Parcel services require shared APIM and either Entra registrations or explicit dev password authentication."
     }
   }
-  depends_on = [azurerm_role_assignment.parcel_acr]
+  depends_on = [azurerm_role_assignment.parcel_acr, azurerm_role_assignment.password_reader]
 }
 
 resource "azurerm_container_app_job" "migrator" {
@@ -245,6 +266,14 @@ resource "azurerm_container_app_job" "migrator" {
     server   = azurerm_container_registry.this.login_server
     identity = azurerm_user_assigned_identity.parcel["migrator"].id
   }
+  dynamic "secret" {
+    for_each = local.password_auth_enabled ? [1] : []
+    content {
+      name                = "bootstrap-passwords"
+      identity            = azurerm_user_assigned_identity.parcel["migrator"].id
+      key_vault_secret_id = azurerm_key_vault_secret.parcel_password["bootstrap"].id
+    }
+  }
   template {
     container {
       name    = "migrator"
@@ -255,6 +284,13 @@ resource "azurerm_container_app_job" "migrator" {
       env {
         name  = "AZURE_CLIENT_ID"
         value = azurerm_user_assigned_identity.parcel["migrator"].client_id
+      }
+      dynamic "env" {
+        for_each = local.password_auth_enabled ? [1] : []
+        content {
+          name        = "R4T_BOOTSTRAP_PASSWORDS"
+          secret_name = "bootstrap-passwords"
+        }
       }
       dynamic "env" {
         for_each = merge(local.parcel_env, {
@@ -272,7 +308,7 @@ resource "azurerm_container_app_job" "migrator" {
       }
     }
   }
-  depends_on = [azurerm_role_assignment.parcel_acr]
+  depends_on = [azurerm_role_assignment.parcel_acr, azurerm_role_assignment.password_reader]
 }
 
 output "parcel_urls" {
