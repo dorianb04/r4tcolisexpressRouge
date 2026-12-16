@@ -1,0 +1,195 @@
+{
+  "policy_version": "contract-rules-2026-12-15.v1",
+  "as_of": "2026-12-14T23:59:59",
+  "rows": 4302,
+  "picked_up": 3444,
+  "deadline_computed": 3444,
+  "sla_status": {
+    "breached": 87,
+    "met": 2217,
+    "pending": 1140
+  },
+  "sla_status_by_category": {
+    "big": {
+      "met": 1676,
+      "pending": 836
+    },
+    "small": {
+      "breached": 87,
+      "met": 541,
+      "pending": 304
+    }
+  },
+  "not_computable": {},
+  "distance_basis": {
+    "route": 913,
+    "sans_objet": 2531
+  },
+  "unpicked_over_threshold": 276,
+  "monthly": [
+    {
+      "month": "2026-09",
+      "categories": [
+        {
+          "category": "small",
+          "picked_up": 153,
+          "excluded": 0,
+          "measured": 153,
+          "on_time": 118,
+          "late": 35,
+          "pending": 0,
+          "not_computable": 0,
+          "rate_percent": 77.12,
+          "best_case_percent": 77.12,
+          "target_percent": 95,
+          "meets_target": false,
+          "provisional": false
+        },
+        {
+          "category": "big",
+          "picked_up": 343,
+          "excluded": 0,
+          "measured": 343,
+          "on_time": 343,
+          "late": 0,
+          "pending": 0,
+          "not_computable": 0,
+          "rate_percent": 100.0,
+          "best_case_percent": 100.0,
+          "target_percent": 95,
+          "meets_target": true,
+          "provisional": false
+        }
+      ]
+    },
+    {
+      "month": "2026-10",
+      "categories": [
+        {
+          "category": "small",
+          "picked_up": 116,
+          "excluded": 0,
+          "measured": 116,
+          "on_time": 67,
+          "late": 49,
+          "pending": 0,
+          "not_computable": 0,
+          "rate_percent": 57.76,
+          "best_case_percent": 57.76,
+          "target_percent": 95,
+          "meets_target": false,
+          "provisional": false
+        },
+        {
+          "category": "big",
+          "picked_up": 372,
+          "excluded": 0,
+          "measured": 372,
+          "on_time": 372,
+          "late": 0,
+          "pending": 0,
+          "not_computable": 0,
+          "rate_percent": 100.0,
+          "best_case_percent": 100.0,
+          "target_percent": 95,
+          "meets_target": true,
+          "provisional": false
+        }
+      ]
+    },
+    {
+      "month": "2026-11",
+      "categories": [
+        {
+          "category": "small",
+          "picked_up": 25,
+          "excluded": 0,
+          "measured": 25,
+          "on_time": 8,
+          "late": 3,
+          "pending": 14,
+          "not_computable": 0,
+          "rate_percent": 32.0,
+          "best_case_percent": 88.0,
+          "target_percent": 95,
+          "meets_target": false,
+          "provisional": true
+        },
+        {
+          "category": "big",
+          "picked_up": 48,
+          "excluded": 0,
+          "measured": 48,
+          "on_time": 20,
+          "late": 0,
+          "pending": 28,
+          "not_computable": 0,
+          "rate_percent": 41.67,
+          "best_case_percent": 100.0,
+          "target_percent": 95,
+          "meets_target": null,
+          "provisional": true
+        }
+      ]
+    },
+    {
+      "month": "2026-12",
+      "categories": [
+        {
+          "category": "small",
+          "picked_up": 638,
+          "excluded": 0,
+          "measured": 638,
+          "on_time": 348,
+          "late": 0,
+          "pending": 290,
+          "not_computable": 0,
+          "rate_percent": 54.55,
+          "best_case_percent": 100.0,
+          "target_percent": 95,
+          "meets_target": null,
+          "provisional": true
+        },
+        {
+          "category": "big",
+          "picked_up": 1749,
+          "excluded": 0,
+          "measured": 1749,
+          "on_time": 941,
+          "late": 0,
+          "pending": 808,
+          "not_computable": 0,
+          "rate_percent": 53.8,
+          "best_case_percent": 100.0,
+          "target_percent": 95,
+          "meets_target": null,
+          "provisional": true
+        }
+      ]
+    }
+  ],
+  "exposure": {
+    "a confirmer": {
+      "count": 1,
+      "cents": 0,
+      "human": 0,
+      "unestimated": 1
+    },
+    "grand compte": {
+      "count": 86,
+      "cents": 74400,
+      "human": 0,
+      "unestimated": 0
+    }
+  },
+  "hypotheses": {
+    "HYP-005": "La prise en charge est datée par le premier passage « EnTransit » : les données n'ont pas de scan d'enlèvement.",
+    "HYP-006": "Les dates de la base sont lues comme des heures de Paris.",
+    "H-DIST": "Distance : itinéraire routier le plus court (Azure Maps, voiture) entre les centres des communes d'enlèvement et de livraison, les adresses exactes n'étant pas géocodées. À défaut, borne à vol d'oiseau : 200 km ou plus si la distance à vol d'oiseau atteint 200 km, moins de 200 km si 1,5 fois cette distance reste sous 200 km, sinon date limite non calculable.",
+    "H-PRES": "La première présentation est la première issue d'une mise en livraison : livré, destinataire absent, accès impossible ou refus. Un colis perdu ou retourné sans présentation n'est jamais présenté.",
+    "H-PROFIL": "Profil du barème lu dans dbo.TypologieClients : « particulier » donne un envoi entre particuliers (25 %), « grand compte » un envoi entre entreprises d'un grand compte (75 %) ; « a confirmer » n'est pas chiffré. Le volume annuel estimé tient lieu des colis des douze mois précédents (aucun client ne dépasse 1 000).",
+    "H-PRIX": "Prix du transport : grille fictive de la spécification (HYP-002). La vue dbo.v_TarificationColis tarife autrement (5 € pour un petit colis en France, le poids en euros pour un gros colis, 20 € à l'international) : écart à soumettre aux coachs.",
+    "H-EXPO": "Aucune réclamation n'est enregistrée et dbo.Colis.MontantRemboursementHT est vide : l'exposition est ce qui serait dû si chaque retard était réclamé dans les 30 jours, sans exclusion de l'article 6. Ce n'est ni une dette constatée ni une décision.",
+    "H-ATTENTE": "Seuls les colis encore « Enregistre » attendent leur enlèvement ; un colis annulé ou perdu avant sa prise en charge n'est pas en attente."
+  }
+}
