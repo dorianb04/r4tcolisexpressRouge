@@ -1,4 +1,9 @@
 mock_provider "azuread" {
+  mock_data "azuread_client_config" {
+    defaults = {
+      object_id = "00000000-0000-0000-0000-000000000008"
+    }
+  }
   mock_resource "azuread_application" {
     defaults = {
       id        = "/applications/00000000-0000-0000-0000-000000000001"
@@ -24,6 +29,17 @@ variables {
 }
 run "business_personas_are_explicit_and_app_roles_are_not_user_roles" {
   command = apply
+  assert {
+    condition = alltrue([
+      for owners in [
+        azuread_application.api.owners,
+        azuread_application.portal.owners,
+        azuread_service_principal.api.owners,
+        azuread_service_principal.portal.owners
+      ] : contains(owners, data.azuread_client_config.current.object_id)
+    ])
+    error_message = "The deployment principal must explicitly own its applications and service principals."
+  }
   assert {
     condition     = azuread_application.api.api[0].requested_access_token_version == 2
     error_message = "Business API tokens must use Entra v2 and UUID audiences."

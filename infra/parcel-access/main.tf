@@ -46,6 +46,8 @@ provider "azuread" {
   use_oidc  = var.use_oidc
 }
 
+data "azuread_client_config" "current" {}
+
 locals {
   scope_id = uuidv5("url", "r4t-parcel/access_as_user")
   roles = {
@@ -62,6 +64,11 @@ locals {
 resource "azuread_application" "api" {
   display_name     = "r4t-parcel-api"
   sign_in_audience = "AzureADMyOrg"
+  owners           = [data.azuread_client_config.current.object_id]
+  lifecycle {
+    # The dedicated identifier URI resource owns this attribute.
+    ignore_changes = [identifier_uris]
+  }
   api {
     requested_access_token_version = 2
     oauth2_permission_scope {
@@ -95,10 +102,12 @@ resource "azuread_application_identifier_uri" "api" {
 resource "azuread_service_principal" "api" {
   client_id                    = azuread_application.api.client_id
   app_role_assignment_required = true
+  owners                       = [data.azuread_client_config.current.object_id]
 }
 resource "azuread_application" "portal" {
   display_name     = "r4t-parcel-portals"
   sign_in_audience = "AzureADMyOrg"
+  owners           = [data.azuread_client_config.current.object_id]
   single_page_application {
     redirect_uris = var.redirect_uris
   }
@@ -112,6 +121,7 @@ resource "azuread_application" "portal" {
 }
 resource "azuread_service_principal" "portal" {
   client_id = azuread_application.portal.client_id
+  owners    = [data.azuread_client_config.current.object_id]
 }
 resource "azuread_service_principal_delegated_permission_grant" "portal" {
   service_principal_object_id          = azuread_service_principal.portal.object_id

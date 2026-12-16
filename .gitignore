@@ -16,6 +16,10 @@ crash.*.log
 # APM dependencies
 apm_modules/
 
+# Application build outputs and local simulation state
+test-results/
+playwright-report/
+*.tsbuildinfo
 # Python build/test output and local AI operational data (never customer records).
 __pycache__/
 *.egg-info/
